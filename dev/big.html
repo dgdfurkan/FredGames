@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#161a2b}canvas{display:block}</style></head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="../js/core/util.js"></script><script src="../js/core/chars.js"></script>
+<script>
+const g=document.getElementById('c').getContext('2d');
+const q=new URLSearchParams(location.search);const off=+q.get('o')||0;
+const cols=['#ff5b4a','#3d7bff','#22b573','#ffc12e','#b45ce0','#ff8a2a','#ff6fa8','#2ec4e6'];
+g.fillStyle='#161a2b';g.fillRect(0,0,1920,1080);
+for(let i=0;i<4;i++){const s=FG.Char.SPECIES[(off+i)%12];const look={sp:s.id,hat:FG.Char.HATS[(off+i)%12].id,color:cols[(off+i)%8]};
+['down','right','up'].forEach((d,j)=>FG.Char.draw(g,240+i*480,340+j*0,0,look,{}));
+FG.Char.draw(g,130+i*480,420,330,look,{t:1,dir:'down'});
+FG.Char.draw(g,350+i*480,420,330,look,{t:1,dir:'right',expr:'happy'});
+FG.Char.draw(g,130+i*480,900,330,look,{t:1,dir:'up'});
+FG.Char.draw(g,350+i*480,900,330,look,{t:1,dir:'down',expr:'sad',carry:true});
+}
+</script></body></html>

@@ -1,0 +1,10 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#161a2b}canvas{display:block}</style></head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="../js/core/util.js"></script><script src="../js/core/art.js"></script>
+<script>
+const g=document.getElementById('c').getContext('2d');
+g.fillStyle='#2a3150';g.fillRect(0,0,1920,1080);
+const names=Object.keys(FG.Art).filter(k=>typeof FG.Art[k]==='function'&&!['draw','dish','has'].includes(k));
+names.forEach((n,i)=>{const x=80+(i%14)*130,y=80+Math.floor(i/14)*150;FG.Art.draw(g,n,x,y,90,{t:1});g.fillStyle='#fff';g.font='14px sans-serif';g.textAlign='center';g.fillText(n,x,y+70);});
+const icons=Object.keys(FG.Icons.list);icons.forEach((n,i)=>{const x=60+i*44,y=1040;FG.Icons.draw(g,n,x,y,32,'#fff');});
+</script></body></html>

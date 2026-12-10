@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#cfe3b4}canvas{display:block}</style></head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="../js/core/util.js"></script><script src="../js/core/chars.js"></script>
+<script>
+// 8 yön önizlemesi: her satır bir tür, sütunlar sağdan saat yönünde
+const g=document.getElementById('c').getContext('2d');
+const cols=['#ff5b4a','#3d7bff','#22b573','#ffc12e','#b45ce0','#ff8a2a','#ff6fa8','#2ec4e6','#8a6bff','#2bb5a0','#e0573d','#5a8dee'];
+const dirs=['down','downright','right','upright','up','upleft','left','downleft'];
+const sp=FG.Char.SPECIES, rows=+(new URLSearchParams(location.search).get('n')||6), off=+(new URLSearchParams(location.search).get('o')||0);
+g.fillStyle='#cfe3b4';g.fillRect(0,0,1920,1080);
+for(let r=0;r<rows;r++){const s=sp[(r+off)%sp.length];const look={sp:s.id,hat:FG.Char.HATS[(r+off)%FG.Char.HATS.length].id,color:cols[(r+off)%12]};
+dirs.forEach((d,j)=>{FG.Char.draw(g,140+j*225,150+r*(1000/rows)+40,1000/rows*0.95,look,{t:1,dir:d,walk:1.2,moving:0.6,expr:'idle'});});}
+g.fillStyle='#1b1e2e';g.font='bold 22px sans-serif';g.textAlign='center';dirs.forEach((d,j)=>g.fillText(d,140+j*225,26));
+</script></body></html>

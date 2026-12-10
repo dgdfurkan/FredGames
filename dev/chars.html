@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#161a2b}canvas{display:block}</style></head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="../js/core/util.js"></script><script src="../js/core/chars.js"></script>
+<script>
+const g=document.getElementById('c').getContext('2d');
+const cols=['#ff5b4a','#3d7bff','#22b573','#ffc12e','#b45ce0','#ff8a2a','#ff6fa8','#2ec4e6'];
+function frame(ts){const t=ts/1000;g.fillStyle='#161a2b';g.fillRect(0,0,1920,1080);
+FG.Char.SPECIES.forEach((s,i)=>{const x=90+i*150;const look={sp:s.id,hat:FG.Char.HATS[i].id,color:cols[i%8]};
+['down','right','up','left'].forEach((d,j)=>{FG.Char.draw(g,x,170+j*170,120,look,{t,dir:d,walk:t*10,moving:j===1?1:0,expr:['idle','happy','sad','hurt'][j%4]});});
+FG.Char.drawPortrait(g,look,x,900,50);
+g.fillStyle='#fff';g.font='16px sans-serif';g.textAlign='center';g.fillText(s.n+' / '+FG.Char.HATS[i].n,x,980);
+});
+requestAnimationFrame(frame);}requestAnimationFrame(frame);
+</script></body></html>

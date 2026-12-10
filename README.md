@@ -1,0 +1,129 @@
+# Fred Party
+
+Fred Games imzalı, aynı ekranda 1 ile 4 kişinin oynadığı 13 oyunluk bir parti koleksiyonu. Oyun kolu, klavye ya da ikisi karışık oynanır. Kurulum, internet bağlantısı ve hesap gerekmez. Bütün görseller ve sesler kodla üretilir, dışarıdan dosya yüklenmez.
+
+## Nasıl Açılır
+
+**İnternetten:** [dgdfurkan.github.io/FredGames](https://dgdfurkan.github.io/FredGames/) adresini Chrome ya da Edge'de aç. Kurulum gerekmez.
+
+**Windows:** `index.html` dosyasına çift tıkla. Chrome ya da Edge önerilir.
+
+**Mac:** `Oyunu Başlat.command` dosyasına çift tıkla, oyun Chrome'da açılır. "Güvenlik nedeniyle açılamadı" uyarısı çıkarsa dosyaya sağ tıklayıp **Aç** de.
+
+**Yerel sunucuyla (önerilen):** klasörde terminal açıp şunu çalıştır, sonra tarayıcıda `http://localhost:8642` adresine git.
+
+```
+python3 dev/serve.py
+```
+
+Bu sunucu dosyaları önbelleğe almadan verir, güncellemeden sonra her zaman son sürüm açılır. Windows'ta `python3` yerine `python` yazman gerekebilir.
+
+Açılış ekranında bir tuşa basınca oyun başlar. Tam ekran için **F11** ya da Ayarlar'daki **Tam Ekran** satırı.
+
+## Oyuncular
+
+Oyuncular ekranında kolda **A**'ya, klavyede kendi düzeninin A tuşuna basan oyuna katılır. Herkes kendi kartında karakter, şapka, renk, isim ve grup (Kız / Erkek) seçer.
+
+- **İsim:** kolla ekran klavyesinden, klavyeyle doğrudan yazılır.
+- **Yer değiştirme:** kartın **Sıra** satırında sağa sola basarak başka bir oyuncuyla yer değiştirirsin.
+- **Vazgeçme:** Hazır olduktan sonra **B** ile geri dönersin. **B**'yi basılı tutarsan oyundan ayrılırsın.
+- **Kol koparsa:** oyun duraklar. Kol yeniden bağlanınca aynı oyuncuya kendiliğinden döner, oyun kaldığı yerden devam eder.
+
+Her oyundan önce o oyunun tanıtım ekranı çıkar. Her oyuncunun kendi sütununda kendi tuşları yazar: klavyedekine klavye tuşları, koldakine kol düğmeleri. Oyun süresi de burada sağ ve sol ile seçilir (**Kısa / Normal / Uzun**). Herkes A'ya basınca oyun başlar.
+
+## Tuşlar
+
+| Düzen | Hareket | A | B | X | Y | L / R |
+|---|---|---|---|---|---|---|
+| WASD | W A S D | Boşluk | E | Q | R | Z / X |
+| Oklar | Ok tuşları | Enter | Sağ Shift | Sağ Ctrl | / | yok |
+| IJKL | I J K L | H | U | Y | O | N / M |
+| Numpad | Num 8 4 5 6 | Num 0 | Num , | Num 7 | Num 9 | Num 1 / Num 3 |
+| Oyun kolu | Sol çubuk, D-Pad | A | B | X | Y | LB / RB |
+
+- Tek klavyede iki kişi rahat oynar: biri WASD, biri Oklar.
+- Xbox, PlayStation ve Switch Pro kolları kendiliğinden tanınır. Ekranda o kolun kendi düğme adları görünür.
+- Bluetooth kolu önce bilgisayarla eşleştir, sonra oyundayken herhangi bir tuşuna bas.
+- **Esc** ya da kolda **Start / Menu** oyunu duraklatır. Duraklatma ekranında herkesin tuşları yazar.
+
+## Modlar
+
+- **Herkes Kendine:** herkes kendi puanı için oynar.
+- **Çiftler:** ikiye iki. Çiftleri siz eşleştirirsiniz.
+- **Kızlar ve Erkekler:** oyuncu kartındaki gruba göre takım kurulur.
+
+Her oyunun sonunda kürsü ve turnuva tablosu çıkar. Puanlar tarayıcıda saklanır, **Turnuva Tablosu** ekranındaki **Tabloyu Sıfırla** ile sıfırlanır.
+
+## Oyunlar
+
+| Oyun | Tür | Kişi | Kısaca |
+|---|---|---|---|
+| Kanat Çırp | Refleks | 1-4 | Sütunların arasından geç, altın topla, rakibini çarparak yoldan çıkar. Her tur başka bir bölgede. |
+| Sumo Arenası | Kapışma | 2-4 | Halatın dışına basan elenir, halka daralır. Elenen kenardan tuz atarak oyuna karışır. |
+| Işık Motoru | Strateji | 2-4 | Arkanda ışık duvarı bırakırsın. Rakibin önünü kes, onu köşeye sıkıştır. Turbo ve zıplama var. |
+| Bomba Labirenti | Kapışma | 2-4 | Bomba bırak, sandıkları patlat, güçlendirme topla. Bir süre sonra duvarlar içeri kapanır. |
+| Dört Kale | Spor | 2-4 | Takım modunda ikiye iki futbol. Herkes kendine modunda herkesin kendi kalesi ve canı var. |
+| Mini Ralli | Yarış | 1-4 | Farklı pistlerde kart yarışı. Kayarak viraja gir, hız oklarından geç, rakibini çimlere it. |
+| Lav Kulesi | Platform | 1-4 | Yükselen lavdan kaçarak tırman. Rakibin kafasına bas, yumrukla aşağı it. |
+| Beyin Fırtınası | Zeka | 1-4 | Hesap, renk tuzağı, sayma, sayı dizisi, hafıza ve genel kültür. Hızlı cevap daha çok puan. |
+| Ritim Ustası | Müzik | 1-4 | Ok çizgiye değdiği an aynı yöne bas. Seri büyüdükçe çarpan artar. |
+| Mutfak Kaosu | Ortak | 1-4 | Mutfakta doğra, pişir, tabakla. Garson önlüğünü giyip salona çık, müşteriyi oturt, siparişi al, yemeği sıcak götür. Bekleyen müşteri sinirlenir. |
+| Yapboz Yarışı | Bulmaca | 1-4 | Fırça darbeli tabloları gerçek yapboz parçalarıyla tamamla. Parçayı al, yerine götür, bırak. Her tabloda parça sayısı artar. Çiftler aynı tabloyu iki imleçle birlikte çözer. |
+| Hazine Adası | Macera | 1-4 | Bölünmüş ekranda ortak macera: maden, mağara, batık gemi, köy. Aşağıda ayrıntılı anlatılıyor. |
+| Blok Dünya 3D | 3D Macera | 1-4 | Blok dünyasında kaz, kendi renginde blok koy, kule yapıp gökteki altın kristallere ulaş. |
+
+Menüdeki **Rastgele** kartı oyunu sizin yerinize seçer.
+
+### Hazine Adası
+
+Kaptan Rıza hazinesini adaya gömmüş, yerini gösteren haritayı da dört parçaya bölüp saklamış. Parçaları toplayın, haritada beliren çarpıyı kazın, sandığı köy meydanındaki ateşin yanına taşıyın. Kısa oyunda iki parça aranır.
+
+- **Köy Meydanı:** Nuri Usta'nın dükkânı, posta kutusu, ilan tahtası. Ateşin yanında canın yavaş yavaş dolar.
+- **Maden:** dağın eteğinde. Her katta bir kayanın altında aşağı inen merdiven saklı. Asansör ilk katta ve her beş katta bir durur. En dipte Kral Balçık var, o yenilmeden sandık açılmaz.
+- **Ballıca Mağarası:** doğudaki tepenin altında, zifiri karanlık. Kapalı odanın parmaklığı iki taş plakaya bağlı. İki kişi aynı anda basar ya da biri iri taşı plakanın üstüne iter.
+- **Batık Gemi:** iskelenin ucundan dalınır. Hava sınırlı. Biri iskeledeki pompada A'yı basılı tutarsa aşağıdakilerin havası dolar.
+- **Yaşlı Çınar:** ormanda birkaç kazı izi var, hepsi doğru değil. Doğru yeri madendeki bir not söylüyor.
+
+Kaya kır, balık tut, mantar ve böğürtlen topla, bostana tohum ek. Topladıklarını Nuri Usta'ya sat, daha iyi kazma, oksijen tüpü, fener, çizme ve kılıç al. Balıkları Balıkçı Hasan daha iyi fiyata alır. Takıldığınızda deniz fenerindeki Melek'e uğrayın. Gün ilerledikçe posta kutusuna yeni mektuplar gelir, gece olunca ormandan balçıklar çıkar.
+
+Ekranın sol üstündeki **Hedef** kartı sıradaki adımı yazar, hedef ekran dışındaysa kenardaki ok yönü ve mesafeyi gösterir. Köylülerle ilk karşılaşmada uzun konuşursunuz. Sonrasında yalnızca kısa bir cümle söylerler, yeni bir şey anlatacakları varsa başlarında sarı ünlem çıkar. İlan tahtasında her sabah üç sipariş asılır: istenen eşyayı getirene altın, bazen de hediye eşya verilir.
+
+Yardımlaşma için eşyalar:
+
+- **İz İksiri:** ayak izi yalnızca bu iksiri içen oyuncudan çıkar. Bir dakika boyunca arkanda yerde parlayan izler bırakırsın, arkadaşlarının ekranında haber çıkar ve izler haritada görünür. Karanlıkta da seçilir.
+- **Meşale:** yere dikilir, orayı herkes için aydınlatır.
+- **İşaret Fişeği:** herkes 45 saniye boyunca nerede olduğunu görür. Başka bölgedeysen ekranlarında yazar.
+- **Can İksiri, Işık İksiri, Dönüş Tüyü:** canını doldurur, etrafı aydınlatır, seni köye götürür.
+
+Canı biten oyuncu bayılır. Bir arkadaşı yanına gelip A'yı basılı tutarsa kalkar. Kimse gelmezse köyde uyanır, çantasındakilerin bir kısmını kaybeder. Hazine sandığı ağırdır: tek kişi zor sürükler, iki kişi tutunca hızlı gider.
+
+| Tuş | Görevi |
+|---|---|
+| Hareket | Yürü |
+| A | Konuş, kaz, kır, vur, aç, balık tut |
+| B (basılı) | Koş |
+| X | Seçili eşyayı kullan |
+| Y | Kısa bas: eşya değiştir. Basılı tut: büyük harita |
+
+### Blok Dünya 3D'de Klavye
+
+Sağ ve sol tuşları döndürür, ileri ve geri yürütür. **B**'yi basılı tutup ileri ya da geri basınca yukarı ya da aşağı bakarsın, **B**'ye kısa basınca blok koyarsın. Tek bloklu basamaklara kendiliğinden çıkarsın. Aşağı bakıp blok koyunca bir blok yükselirsin, kule böyle yapılır. Kolda sağ çubukla bakılır.
+
+## Sorun Giderme
+
+- **Ses gelmiyor:** tarayıcılar sesi ilk tuştan sonra açar. Bir tuşa bas. Müzik ve efekt sesi Ayarlar'dan ayrı ayrı ayarlanır.
+- **Kol algılanmıyor:** kolda bir tuşa bas. Hâlâ yoksa kolu çıkarıp tak ya da Bluetooth eşleşmesini yenile. Oyuncular ekranında her kartın altında o oyuncunun cihazı yazar.
+- **Güncellemeden sonra eski sürüm açılıyor:** `python3 dev/serve.py` ile aç ya da tarayıcıda Ctrl+F5 yap.
+- **Blok Dünya 3D açılmıyor:** WebGL gerekir. Chrome ya da Edge'in güncel sürümünü kullan.
+- **Ekranın kenarlarında boşluk var:** oyun 16:9 çizilir. Tam ekran aç.
+
+## Geliştirici Notları
+
+- Saf HTML, CSS ve JavaScript. Derleme adımı ve bağımlılık yok.
+- `js/core`: giriş, ses, efekt, karakterler, çizimler, oyun yürütücü. `js/games`: her oyun ayrı dosya (Hazine Adası üç dosya: dünya, oyun, çizim). `js/ui`: menüler.
+- `dev/`: önbelleksiz yerel sunucu, test araçları ve çizim önizleme sayfaları. Oyun için gerekli değildir.
+- Yapboz tabloları (`js/games/puzzle-art.js`) koddan çizilir. Oyun açılırken "Nasıl oynanır" ekranında kare başına birkaç milisaniye ayrılarak üretilir, oyun sırasında takılma olmaz.
+- `index.html?dev=1` açılışı atlar. `index.html?game=island&p=4&mode=couples` bir oyunu sanal oyuncularla doğrudan açar.
+- Dosya değiştirince `index.html` içindeki `?v=` sayısını artır, tarayıcı eski dosyayı göstermesin.
+
+Fred Games
