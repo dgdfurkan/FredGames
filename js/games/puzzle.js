@@ -313,7 +313,7 @@
       }
       if (b.finished) return;
       if (b.solvedT > 0) {
-        b.solvedT -= dt;
+        if (!this.devFreeze) b.solvedT -= dt;
         if (b.solvedT <= 0) {
           if (b.level + 1 >= this.levels.length) {
             b.finished = true;
@@ -680,10 +680,16 @@
       FX.rr(g, tx, by2, Math.max(14, bw * (cor / (b.n * b.n))), 14, 7); g.fill();
       FX.text(g, cor + ' / ' + b.n * b.n, tx + bw + 12, by2 + 7, 20, CREAM, { align: 'left', body: true, weight: 700 });
       Art.draw(g, 'star', tx + 15, by2 + 52, 28);
-      FX.text(g, this.total(b) + ' puan', tx + 38, by2 + 52, 30, GOLD, { align: 'left' });
-      let ly = by2 + 88;
-      if (b.firsts) { FX.text(g, b.firsts + ' tabloyu ilk bitirdi', tx, ly, 20, '#9be59a', { align: 'left', body: true, weight: 700 }); ly += 28; }
-      if (b.bonus) { FX.text(g, 'Uyum puanı ' + b.bonus, tx, ly, 20, GOLD, { align: 'left', body: true, weight: 700 }); ly += 28; }
+      const sc = this.total(b) + ' puan';
+      FX.text(g, sc, tx + 38, by2 + 52, 30, GOLD, { align: 'left' });
+      const extras = [];
+      if (b.firsts) extras.push(b.firsts + ' tabloyu ilk bitirdi');
+      if (b.bonus) extras.push('uyum ' + b.bonus);
+      if (extras.length) {
+        const ex = tx + 38 + FX.textWidth(g, sc, 30) + 18;
+        FX.text(g, FX.fit(g, extras.join(' · '), 19, tx + tw - ex, 700, true), ex, by2 + 53, 19, '#9be59a', { align: 'left', body: true, weight: 700 });
+      }
+      const ly = by2 + 88;
       const hint = b.cur.some((c) => c.carry >= 0) ? 'Aksiyon: bırak · Geri: vazgeç' : 'Aksiyon: parçayı al · Geri basılı: resme bak';
       FX.text(g, FX.fit(g, hint, 19, tw, 600, true), tx, Math.min(v.y + v.h - 24, ly + 14), 19, 'rgba(244,236,220,0.55)', { align: 'left', body: true, weight: 600 });
     }
@@ -734,7 +740,7 @@
           if (bb.cur[1]) { const c = bb.cur[1]; c.cx = mess[2] % bb.n; c.cy = Math.floor(mess[2] / bb.n); c.vx = c.cx; c.vy = c.cy; }
         }
       }
-      if (name === 'solved') { const N = b.n * b.n; b.perm = [...Array(N).keys()]; b.solvedT = SOLVE_T - 1.6; }
+      if (name === 'solved') { const N = b.n * b.n; b.perm = [...Array(N).keys()]; this.solved(b); b.solvedT = SOLVE_T - 1.6; this.devFreeze = true; }
     }
   }
 
