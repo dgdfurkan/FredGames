@@ -37,6 +37,7 @@
       def, players, teams, W: FG.W, H: FG.H,
       mode: S.mode === 'ffa' ? 'ffa' : 'team',
       len: def.lengths ? S.lenOf(def) : 'normal',
+      opt: S.optOf(def),
       end: (res) => R.finish(res),
     };
     try {
@@ -59,6 +60,7 @@
     else {
       R.state = 'howto';
       R.ready = {};
+      R.howRow = 0;
       FG.UI.openHowto(def, players, () => R.beginCountdown());
     }
   };
@@ -71,6 +73,7 @@
     }
     FX.clear();
     R.ctx.len = S.lenOf(R.def);
+    R.ctx.opt = S.optOf(R.def);
     try {
       R.game = R.def.create(R.ctx);
     } catch (e) {
@@ -206,16 +209,34 @@
     g.restore();
   };
 
+  // Tanıtım ekranındaki seçim satırları: süre ve varsa oyunun ikinci seçimi
+  R.howRows = function () {
+    const rows = [];
+    if (R.def.lengths) rows.push('len');
+    const o = R.def.option;
+    if (o && R.ctx.players.length >= (o.minPlayers || 1)) rows.push('opt');
+    return rows;
+  };
+
   R.howtoInput = function () {
-    if (R.def.lengths) {
+    const rows = R.howRows();
+    if (rows.length) {
+      R.howRow = U.clamp(R.howRow || 0, 0, rows.length - 1);
       for (const p of R.ctx.players) {
         const nv = p.in.nav;
+        if ((nv === 'up' || nv === 'down') && rows.length > 1) {
+          const j = U.clamp(R.howRow + (nv === 'up' ? -1 : 1), 0, rows.length - 1);
+          if (j !== R.howRow) { R.howRow = j; A.play('tap'); FG.UI.howtoRenderLen(); }
+          return;
+        }
         if (nv === 'left' || nv === 'right') {
-          const L = Object.keys(R.def.lengths);
-          const i = L.indexOf(S.lenOf(R.def));
+          const opt = rows[R.howRow] === 'opt';
+          const L = Object.keys(opt ? R.def.option.values : R.def.lengths);
+          const i = L.indexOf(opt ? S.optOf(R.def) : S.lenOf(R.def));
           const j = U.clamp(i + (nv === 'left' ? -1 : 1), 0, L.length - 1);
-          if (j !== i) FG.UI.howtoSetLen(R.def, L[j]);
-          else A.play('error');
+          if (j === i) A.play('error');
+          else if (opt) FG.UI.howtoSetOpt(R.def, L[j]);
+          else FG.UI.howtoSetLen(R.def, L[j]);
           return;
         }
       }

@@ -192,11 +192,13 @@
     const n = players.length;
     box.innerHTML = '<div class="ht-left"><canvas width="1144" height="640"></canvas><div class="ht-name">' + esc(def.name) + '</div><div class="ht-desc">' + esc(def.desc) + '</div>' +
       '<div class="ht-rules">' + (def.rules || []).map((r) => '<div>' + esc(r) + '</div>').join('') + '</div>' +
-      (def.lengths ? '<div class="ht-len"><span class="ll">' + esc(def.lenLabel || 'Süre') + '</span><span class="lv"></span></div>' : '') + '</div>' +
+      (def.lengths ? '<div class="ht-len" data-row="len"><span class="ll">' + esc(def.lenLabel || 'Süre') + '</span><span class="lv"></span></div>' : '') +
+      (def.option && n >= (def.option.minPlayers || 1) ? '<div class="ht-len" data-row="opt"><span class="ll">' + esc(def.option.label) + '</span><span class="lv"></span></div>' : '') + '</div>' +
       '<div class="ht-right"><div class="ht-modeline">' + ico(team ? 'team' : 'user') + '<span>' + esc(S.modeLabel()) + '</span><b>' + esc(team ? def.modes.team : def.modes.ffa) + '</b></div>' +
       '<div class="ht-cols' + (n === 1 ? ' n1' : '') + '" style="grid-template-columns:repeat(' + n + ',minmax(0,1fr))"></div>' +
       '<div class="ht-foot"><span class="fl">Herkes kendi <b>Aksiyon</b> tuşuna basınca oyun başlar</span><span class="fl">' +
-      (def.lengths ? '<span class="cap">◀ ▶</span> ' + (def.lenLabel ? 'seçimi' : 'süreyi') + ' değiştir · ' : '') + '<span class="cap">Esc</span> geri</span></div></div>';
+      (def.option && n >= (def.option.minPlayers || 1) ? '<span class="cap">▲ ▼</span> satır · ' : '') +
+      (def.lengths ? '<span class="cap">◀ ▶</span> ' + (def.lenLabel || def.option ? 'seçimi' : 'süreyi') + ' değiştir · ' : '') + '<span class="cap">Esc</span> geri</span></div></div>';
     const cols = box.querySelector('.ht-cols');
     players.forEach((p) => {
       const t = teams ? teams.find((x) => x.members.some((m) => m.slot === p.slot)) : null;
@@ -213,15 +215,25 @@
     const g = cv.getContext('2d');
     let t = 0;
     const renderLen = () => {
-      const lv = box.querySelector('.ht-len .lv');
-      if (!lv) return;
-      const cur = S.lenOf(def);
-      lv.innerHTML = lenKeys(def).map((k) => '<span class="' + (k === cur ? 'on' : '') + '" data-len="' + k + '">' + esc(lenName(def, k)) + '<small>' + esc(def.lengths[k]) + '</small></span>').join('');
+      const rows = box.querySelectorAll('.ht-len');
+      rows.forEach((row, i) => row.classList.toggle('f', rows.length > 1 && i === (FG.Runner.howRow || 0)));
+      const lv = box.querySelector('[data-row="len"] .lv');
+      if (lv) {
+        const cur = S.lenOf(def);
+        lv.innerHTML = lenKeys(def).map((k) => '<span class="' + (k === cur ? 'on' : '') + '" data-len="' + k + '">' + esc(lenName(def, k)) + '<small>' + esc(def.lengths[k]) + '</small></span>').join('');
+      }
+      const ov = box.querySelector('[data-row="opt"] .lv');
+      if (ov) {
+        const o = def.option, cur = S.optOf(def);
+        ov.innerHTML = Object.keys(o.values).map((k) => '<span class="' + (k === cur ? 'on' : '') + '" data-opt="' + k + '">' + esc(o.names[k]) + '<small>' + esc(o.values[k]) + '</small></span>').join('');
+      }
     };
     renderLen();
     box.addEventListener('click', (ev) => {
       const l = ev.target.closest('[data-len]');
       if (l) UI.howtoSetLen(def, l.dataset.len);
+      const o = ev.target.closest('[data-opt]');
+      if (o) UI.howtoSetOpt(def, o.dataset.opt);
     });
     UI.howtoRenderLen = renderLen;
     UI.openOverlay(box, {
@@ -241,6 +253,13 @@
     if (UI.howtoRenderLen) UI.howtoRenderLen();
     FG.Runner.recreate();
   };
+  UI.howtoSetOpt = (def, v) => {
+    if (S.optOf(def) === v) return;
+    S.setOpt(def, v);
+    A.play('card');
+    if (UI.howtoRenderLen) UI.howtoRenderLen();
+    FG.Runner.recreate();
+  };
   UI.howtoReady = (ready) => {
     if (!UI.overlay) return;
     UI.overlay.querySelectorAll('.hcol').forEach((col) => {
@@ -256,7 +275,7 @@
     const box = h('div', 'ocard wide pause');
     const R = FG.Runner;
     const def = R.def;
-    box.innerHTML = '<div class="pz-l"><div class="kicker">Duraklatıldı</div><h2>' + esc(def.name) + '</h2><div class="os">' + esc(S.modeLabel()) + (def.lengths ? ' · ' + esc(lenName(def, S.lenOf(def))) + ' (' + esc(def.lengths[S.lenOf(def)]) + ')' : '') + ' · ' + U.fmtTime(R.t) + ' oynandı</div><div class="pz-btns"></div></div>' +
+    box.innerHTML = '<div class="pz-l"><div class="kicker">Duraklatıldı</div><h2>' + esc(def.name) + '</h2><div class="os">' + esc(S.modeLabel()) + (def.lengths ? ' · ' + esc(lenName(def, S.lenOf(def))) + ' (' + esc(def.lengths[S.lenOf(def)]) + ')' : '') + (def.option && R.ctx.opt && R.ctx.players.length >= (def.option.minPlayers || 1) ? ' · ' + esc(def.option.names[R.ctx.opt]) + ' Ekran' : '') + ' · ' + U.fmtTime(R.t) + ' oynandı</div><div class="pz-btns"></div></div>' +
       '<div class="pz-r"><div class="pz-cols"></div></div>';
     const bb = box.querySelector('.pz-btns');
     bb.appendChild(UI.btn('Devam Et', acts.resume, { cls: 'btn primary', icon: 'play' }));

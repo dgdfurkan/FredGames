@@ -23,7 +23,7 @@
     standings: [0, 0, 0, 0],
     teamWins: { A: 0, B: 0 },
     history: [],
-    settings: { music: 0.6, sfx: 0.85, rumble: true, shake: true, quality: 'high', len: {}, voice: 'full' },
+    settings: { music: 0.6, sfx: 0.85, rumble: true, shake: true, quality: 'high', len: {}, opt: {}, voice: 'full' },
   });
 
   S.load = function () {
@@ -32,6 +32,7 @@
       if (Array.isArray(d.profiles)) S.profiles = d.profiles.slice(0, 4).concat([null, null, null, null]).slice(0, 4);
       if (d.settings) Object.assign(S.settings, d.settings);
       if (!S.settings.len || typeof S.settings.len !== 'object') S.settings.len = {};
+      if (!S.settings.opt || typeof S.settings.opt !== 'object') S.settings.opt = {};
       if (Array.isArray(d.standings)) S.standings = d.standings.slice(0, 4).map((v) => +v || 0).concat([0, 0, 0, 0]).slice(0, 4);
       if (d.teamWins) S.teamWins = { A: +d.teamWins.A || 0, B: +d.teamWins.B || 0 };
       if (Array.isArray(d.history)) S.history = d.history.slice(-30);
@@ -165,6 +166,17 @@
   };
   S.setLen = (def, v) => {
     S.settings.len[def.id] = v;
+    S.save();
+  };
+  // Oyunun ikinci seçimi (ör. ekran düzeni), oyun başına hatırlanır
+  S.optOf = (def) => {
+    const o = def.option;
+    if (!o) return null;
+    const v = S.settings.opt[def.id];
+    return Object.prototype.hasOwnProperty.call(o.values, v) ? v : o.def;
+  };
+  S.setOpt = (def, v) => {
+    S.settings.opt[def.id] = v;
     S.save();
   };
 

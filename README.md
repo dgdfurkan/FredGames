@@ -58,7 +58,7 @@ Her oyunun sonunda kürsü ve turnuva tablosu çıkar. Puanlar tarayıcıda sakl
 
 | Oyun | Tür | Kişi | Kısaca |
 |---|---|---|---|
-| Kanat Çırp | Refleks | 1-4 | Sütunların arasından geç, altın topla, seriyi bozma. Kuşlar birbirinin içinden geçer, kimse kimseyi düşürmez. Her tur başka bir bölgede. |
+| Kanat Çırp | Refleks | 1-4 | Sütunların arasından geç, altın topla, seriyi bozma. Herkes aynı hizada uçar, kimse kimseyi düşürmez, altınlar herkese ayrı. Oyun ekranında Ekran: Bölünmüş (herkese ayrı ekran, diğerleri hayalet) ya da Ortak seçilir. |
 | Sumo Arenası | Kapışma | 2-4 | Halatın dışına basan elenir, halka daralır. Elenen kenardan tuz atarak oyuna karışır. |
 | Işık Motoru | Strateji | 2-4 | Arkanda ışık duvarı bırakırsın. Rakibin önünü kes, onu köşeye sıkıştır. Turbo ve zıplama var. |
 | Bomba Labirenti | Kapışma | 2-4 | Bomba bırak, sandıkları patlat, güçlendirme topla. Bir süre sonra duvarlar içeri kapanır. |

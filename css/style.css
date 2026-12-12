@@ -240,6 +240,8 @@ canvas#gl { display: none; }
 .ht-rules div { display: flex; gap: 10px; }
 .ht-rules div::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--sun); margin-top: 10px; flex: none; }
 .ht-len { margin-top: auto; display: flex; align-items: center; gap: 14px; height: 66px; padding: 0 12px 0 20px; border-radius: 16px; background: rgba(244, 236, 220, 0.08); border: 3px solid transparent; font-size: 21px; font-weight: 700; }
+.ht-len + .ht-len { margin-top: 10px; }
+.ht-len.f { border-color: var(--sun); }
 .ht-len .ll { color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-size: 17px; }
 .ht-len .lv { flex: 1; display: flex; gap: 8px; justify-content: flex-end; }
 .ht-len .lv span { padding: 8px 14px; border-radius: 10px; color: var(--muted); }

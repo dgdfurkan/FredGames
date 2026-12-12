@@ -4,6 +4,7 @@
   const FG = window.FG, U = FG.U, FX = FG.FX, A = FG.Audio, I = FG.Input, C = FG.Char;
   const W = 1920, H = 1080, GROUND = 985, R = 34, GRAV = 2350, FLAP = -790, PW = 140, SPACING = 470;
   const SIZE = 104, INK = '#1b1e2e';
+  const BX = 500; // bütün kuşlar aynı hizada uçar
 
   // Bölgeler: her tur bir sonraki
   const BIOMES = [
@@ -128,6 +129,16 @@
     constructor(ctx) {
       this.ctx = ctx;
       this.team = ctx.mode === 'team';
+      const np = ctx.players.length;
+      // bölünmüş ekran: herkes kendi kuşunu net görür, diğerleri hayalet
+      this.split = ctx.opt === 'split' && np >= 2;
+      if (this.split) {
+        const q = FX.views(4);
+        this.views = np === 2 ? [{ x: 0, y: 271, w: q[0].w, h: q[0].h }, { x: q[1].x, y: 271, w: q[1].w, h: q[1].h }] : q.slice(0, np);
+        this.info = np === 3 ? q[3] : null;
+      }
+      this.pops = [];
+      this.fly = [];
       const L = { short: [3, 40], normal: [4, 60], long: [6, 75] }[ctx.len] || [4, 60];
       this.rounds = L[0];
       this.roundLen = L[1];
@@ -136,7 +147,7 @@
       this.birds = ctx.players.map((p, i) => ({
         p, i, total: 0, pipes: 0, coins: 0, perfect: 0, best: 0,
         x: 0, y: 0, vy: 0, rot: 0, alive: true, inv: 0, shield: 0, mag: 0, streak: 0,
-        flapT: 1, wingA: -0.4, squash: 1, respawn: 0, deadT: 0, landed: false, expr: null, exprT: 0, roundPts: 0,
+        flapT: 1, wingA: -0.4, squash: 1, respawn: 0, deadT: 0, landed: false, expr: null, exprT: 0, roundPts: 0, shk: 0,
       }));
       this.mount = profile(24, 170, 7);
       this.hill = profile(18, 90, 13);
@@ -159,6 +170,8 @@
       this.pipes = [];
       this.items = [];
       this.loose = [];
+      this.fly = [];
+      this.pops = [];
       this.pipeId = 0;
       this.passCount = 0;
       this.nextPower = 6;
@@ -169,10 +182,10 @@
       for (let i = 0; i < 8; i++) this.clouds.push({ x: U.rand(0, W), y: U.rand(60, 480), s: U.rand(0.6, 1.3), k: U.rand(0.12, 0.4) });
       const n = this.birds.length;
       this.birds.forEach((b, i) => {
-        b.baseX = 460 + i * 66;
+        b.baseX = BX;
         b.baseY = n > 1 ? 330 + (i * 330) / (n - 1) : 480;
         b.x = b.baseX; b.y = b.baseY; b.vy = 0; b.rot = 0; b.alive = true; b.inv = 0; b.shield = 0; b.mag = 0; b.streak = 0;
-        b.respawn = 0; b.deadT = 0; b.landed = false; b.roundPts = 0;
+        b.respawn = 0; b.deadT = 0; b.landed = false; b.roundPts = 0; b.shk = 0;
       });
       A.play('chime');
     }
@@ -193,19 +206,20 @@
       gy = U.clamp(gy, this.lastGapY - 320, this.lastGapY + 320);
       gy = U.clamp(gy, lo, hi);
       this.lastGapY = gy;
-      const pipe = { id: this.pipeId++, x, gy, base: gy, gap, amp: 0, ph: 0, passed: new Set(), mid: {}, clear: {}, coin: Math.random() < 0.6, flash: 0 };
+      // altın ve güçler herkese ayrı: biri alınca diğerleri için yerinde kalır
+      const pipe = { id: this.pipeId++, x, gy, base: gy, gap, amp: 0, ph: 0, passed: new Set(), mid: {}, clear: {}, coin: Math.random() < 0.6, got: new Set(), fl: {} };
       if (bi.move && this.passCount > 3 && Math.random() < bi.move) { pipe.amp = U.rand(60, 105); pipe.ph = U.rand(0, 6.28); }
       this.pipes.push(pipe);
       // bazen iki sütun arasında üçlü altın kavisi
       if (Math.random() < 0.3) {
         const cy = U.clamp(gy + U.rand(-120, 120), 200, GROUND - 200);
-        for (let k = 0; k < 3; k++) this.loose.push({ x: x + PW + 90 + k * 75, y: cy - Math.sin((k / 2) * Math.PI) * 60, vy: 0, fixed: true, t: Math.random() * 6 });
+        for (let k = 0; k < 3; k++) this.loose.push({ x: x + PW + 90 + k * 75, y: cy - Math.sin((k / 2) * Math.PI) * 60, t: Math.random() * 6, got: new Set() });
       }
       if (--this.nextPower <= 0) {
         this.nextPower = U.randi(6, 10);
         const r = Math.random();
         const type = r < 0.4 ? 'star' : r < 0.72 ? 'shield' : 'magnet';
-        this.items.push({ type, x: x + SPACING / 2 + PW / 2, y: U.rand(260, GROUND - 260), bob: Math.random() * 6 });
+        this.items.push({ type, x: x + SPACING / 2 + PW / 2, y: U.rand(260, GROUND - 260), bob: Math.random() * 6, got: new Set() });
       }
     }
     pipeGap(p) {
@@ -217,13 +231,23 @@
       const ahead = this.pipes.find((p) => p.x + PW > b.baseX - 40);
       return ahead ? this.pipeGap(ahead) : 480;
     }
-    pan(b) { return (b.x / W) * 2 - 1; }
+    pan(b) { return this.split ? [-0.6, 0.6, -0.6, 0.6][b.i] : (b.x / W) * 2 - 1; }
+    // bölünmüş ekranda yazılar yalnızca o oyuncunun ekranında çıkar
+    float(b, text, x, y, o) {
+      if (!this.split) { FX.float(text, x, y, o); return; }
+      o = o || {};
+      this.pops.push({ b, text, x, y, vy: -70, life: 1.1, max: 1.1, color: o.color || '#fff', size: (o.size || 40) * 1.9 });
+    }
+    shake(b, m) {
+      if (!this.split) { FX.shake(m); return; }
+      if (FG.State.settings.shake) b.shk = Math.max(b.shk, m);
+    }
     say(b, e, t) { b.expr = e; b.exprT = t || 0.6; }
 
     // Yalnızca geliştirici ekran görüntüleri için
     devStage() {
       this.phase = 'play';
-      this.birds.forEach((b, i) => { b.x = 520 + i * 260; b.y = 360 + (i % 2) * 220; b.vy = -200 + i * 250; b.flapT = [0.05, 0.25, 0.5, 0.9][i % 4]; b.wingA = [-0.85, 0.2, 0.95, 0.35][i % 4]; b.streak = i * 2; });
+      this.birds.forEach((b, i) => { b.x = BX; b.y = 330 + i * 120; b.vy = -200 + i * 250; b.flapT = [0.05, 0.25, 0.5, 0.9][i % 4]; b.wingA = [-0.85, 0.2, 0.95, 0.35][i % 4]; b.streak = i * 2; });
       this.birds[0] && (this.birds[0].shield = 1);
       this.birds[1] && (this.birds[1].mag = 5);
     }
@@ -250,14 +274,14 @@
       A.play('stun', { pan: this.pan(b) });
       FX.burst(b.x, b.y, { n: 18, color: ['#fffaf0', '#e6dccb', b.p.color], speed: [120, 420], size: 9, shape: 'e', g: 500, drag: 2, life: [0.6, 1.3] });
       FX.ring(b.x, b.y, { color: '#ffffff', r1: 120, w: 6 });
-      FX.shake(10);
+      this.shake(b, 10);
       I.rumble(b.p.device, 0.8, 280);
-      // altınların bir kısmı saçılır, başkası kapabilir
+      // altınların bir kısmı saçılıp kaybolur, kimse kapamaz
       const drop = Math.min(5, Math.floor(b.coins * 0.25));
       if (drop > 0) {
         b.coins -= drop; b.total -= drop; b.roundPts -= drop;
-        for (let k = 0; k < drop; k++) this.loose.push({ x: b.x, y: b.y, vx: U.rand(-160, 220), vy: U.rand(-520, -220), fixed: false, t: 0, delay: 0.5 });
-        FX.float('-' + drop + ' altın', b.x, b.y - 70, { color: '#ffc83d', size: 28 });
+        FX.burst(b.x, b.y, { n: drop * 3, color: ['#ffd166', '#ffc83d', '#fff3b0'], speed: [160, 420], size: 9, g: 1100, life: [0.6, 1] });
+        this.float(b, '-' + drop + ' Altın', b.x, b.y - 70, { color: '#ffc83d', size: 28 });
       }
     }
     respawnBird(b) {
@@ -284,6 +308,11 @@
     update(dt) {
       this.gt += dt;
       this.phaseT += dt;
+      if (this.pops.length) {
+        for (const q of this.pops) { q.life -= dt; q.y += q.vy * dt; q.vy *= Math.exp(-2 * dt); }
+        this.pops = this.pops.filter((q) => q.life > 0);
+      }
+      for (const b of this.birds) b.shk = b.shk > 0.3 ? b.shk * Math.exp(-9 * dt) : 0;
       if (this.phase === 'intro') {
         this.idle(dt);
         if (this.phaseT > 2.4) { this.phase = 'play'; A.play('go'); }
@@ -308,12 +337,13 @@
         c.x -= dx * c.k;
         if (c.x < -300) { c.x = W + 300; c.y = U.rand(60, 480); }
       }
-      for (const p of this.pipes) { p.x -= dx; if (p.flash > 0) p.flash -= dt; }
+      for (const p of this.pipes) { p.x -= dx; for (const k in p.fl) if (p.fl[k] > 0) p.fl[k] -= dt; }
       if (this.pipes.length && this.pipes[0].x < -PW - 40) this.pipes.shift();
       const lastX = this.pipes.length ? this.pipes[this.pipes.length - 1].x : -Infinity;
       if (lastX < W - SPACING) this.spawnPipe(Math.max(W + 60, lastX + SPACING));
       for (const it of this.items) { it.x -= dx; it.bob += dt * 3; }
-      if (this.items.length) this.items = this.items.filter((it) => it.x > -80 && !it.taken);
+      const nb = this.birds.length;
+      if (this.items.length) this.items = this.items.filter((it) => it.x > -80 && it.got.size < nb);
       // rüzgar
       if (bi.wind) {
         this.windT -= dt;
@@ -321,16 +351,8 @@
         if (this.windWarn > 0) { this.windWarn -= dt; if (this.windWarn <= 0) { this.windWarn = 0; this.wind = 2.6; A.ambient('wind', 0.4, 0.3); } }
         if (this.wind > 0) { this.wind -= dt; if (this.wind <= 0) { this.wind = 0; this.windT = U.rand(6, 9); A.ambient('wind', 0, 0.6); } }
       }
-      // serbest altınlar
-      for (const c of this.loose) {
-        c.t += dt;
-        if (c.delay > 0) c.delay -= dt;
-        if (c.fixed) c.x -= dx;
-        else {
-          c.vy += 900 * dt; c.x += c.vx * dt - dx * 0.5; c.y += c.vy * dt;
-          if (c.y > GROUND - 20) { c.y = GROUND - 20; c.vy *= -0.5; c.vx *= 0.7; if (Math.abs(c.vy) < 60) { c.fixed = true; c.vy = 0; } }
-        }
-      }
+      // altın kavisleri
+      for (const c of this.loose) { c.t += dt; c.x -= dx; }
       for (const b of this.birds) {
         if (b.exprT > 0) b.exprT -= dt;
         b.squash = U.damp(b.squash, 1, 10, dt);
@@ -392,8 +414,8 @@
           const k = b.p.slot;
           p.clear[k] = p.clear[k] == null ? clr : Math.min(p.clear[k], clr);
           if (p.mid[k] == null && b.x >= p.x + PW / 2) p.mid[k] = Math.abs(b.y - gy);
-          if (p.coin && Math.abs(b.x - (p.x + PW / 2)) < 52 && Math.abs(b.y - gy) < 62) {
-            p.coin = false;
+          if (p.coin && !p.got.has(k) && Math.abs(b.x - (p.x + PW / 2)) < 52 && Math.abs(b.y - gy) < 62) {
+            p.got.add(k);
             this.gainCoin(b, 1, p.x + PW / 2, gy);
           }
         }
@@ -407,47 +429,59 @@
           b.best = Math.max(b.best, b.streak);
           this.addPts(b, 1);
           if (p.id + 1 > this.passCount) this.passCount = p.id + 1;
-          p.flash = 0.25;
+          p.fl[k] = 0.25;
           const pan = this.pan(b);
           A.play('point', { p: 1 + Math.min(14, b.streak) * 0.045, pan, gap: 0.01 });
-          FX.float('+1', b.x + 30, b.y - 60, { color: b.p.color, size: 30 });
+          this.float(b, '+1', b.x + 30, b.y - 60, { color: b.p.color, size: 30 });
           if (p.mid[k] != null && p.mid[k] < 24) {
             b.perfect++;
             this.addPts(b, 1);
             A.play('chime', { pan });
-            FX.float('Tam Ortadan +1', b.x, b.y - 100, { color: '#ffc83d', size: 30 });
+            this.float(b, 'Tam Ortadan +1', b.x, b.y - 100, { color: '#ffc83d', size: 30 });
             FX.burst(p.x + PW, this.pipeGap(p), { n: 10, color: ['#ffc83d', '#ffffff'], speed: [80, 220], shape: 'star', size: 7 });
             this.say(b, 'happy', 0.8);
           } else if (p.clear[k] != null && p.clear[k] < 9) {
             A.play('whoosh', { p: 1.3, pan });
-            FX.float('Kıl Payı', b.x, b.y - 100, { color: '#f4ecdc', size: 26 });
+            this.float(b, 'Kıl Payı', b.x, b.y - 100, { color: '#f4ecdc', size: 26 });
             this.say(b, 'surprise', 0.7);
           }
           if (b.streak % 5 === 0) {
             this.addPts(b, 2);
             A.play('combo', { st: Math.min(12, b.streak / 5) * 2, pan });
-            FX.float(b.streak + ' Seri +2', b.x, b.y - 140, { color: '#7fe0a0', size: 34 });
+            this.float(b, b.streak + ' Seri +2', b.x, b.y - 140, { color: '#7fe0a0', size: 34 });
             FX.ring(b.x, b.y, { color: '#7fe0a0', r1: 110, w: 6 });
           }
         }
+        const k = b.p.slot;
         for (const cn of this.loose) {
-          if (cn.taken || cn.delay > 0) continue;
-          let d = U.dist(b.x, b.y, cn.x, cn.y);
-          if (b.mag > 0 && d < 300) { cn.fixed = true; cn.x += ((b.x - cn.x) / d) * 700 * dt; cn.y += ((b.y - cn.y) / d) * 700 * dt; d = U.dist(b.x, b.y, cn.x, cn.y); }
-          if (d < R + 26) { cn.taken = true; this.gainCoin(b, 1, cn.x, cn.y); }
+          if (cn.got.has(k)) continue;
+          const cy = cn.y + Math.sin(cn.t * 3) * 4;
+          const d = U.dist(b.x, b.y, cn.x, cy);
+          if (b.mag > 0 && d < 300) { cn.got.add(k); this.fly.push({ x: cn.x, y: cy, b, t: 0 }); }
+          else if (d < R + 26) { cn.got.add(k); this.gainCoin(b, 1, cn.x, cy); }
         }
+        // mıknatıs: çevredeki altınlar uçarak gelir (yalnızca kendi altınların)
         if (b.mag > 0) for (const p of this.pipes) {
-          if (!p.coin) continue;
-          const gy = this.pipeGap(p), d = U.dist(b.x, b.y, p.x + PW / 2, gy);
-          if (d < 300) { p.coin = false; this.loose.push({ x: p.x + PW / 2, y: gy, vy: 0, fixed: true, t: 0 }); }
+          if (!p.coin || p.got.has(k)) continue;
+          const gy = this.pipeGap(p);
+          if (U.dist(b.x, b.y, p.x + PW / 2, gy) < 300) { p.got.add(k); this.fly.push({ x: p.x + PW / 2, y: gy, b, t: 0 }); }
         }
         for (const it of this.items) {
-          if (it.taken) continue;
+          if (it.got.has(k)) continue;
           const iy = it.y + Math.sin(it.bob) * 14;
-          if (U.dist(b.x, b.y, it.x, iy) < R + 36) { it.taken = true; this.pickup(b, it); }
+          if (U.dist(b.x, b.y, it.x, iy) < R + 36) { it.got.add(k); this.pickup(b, it); }
         }
       }
-      if (this.loose.length) this.loose = this.loose.filter((c) => !c.taken && c.x > -60);
+      if (this.loose.length) this.loose = this.loose.filter((c) => c.x > -60 && c.got.size < nb);
+      if (this.fly.length) {
+        for (const f of this.fly) {
+          f.t += dt;
+          const q = 1 - Math.exp(-(8 + f.t * 40) * dt);
+          f.x += (f.b.x - f.x) * q; f.y += (f.b.y - f.y) * q;
+          if (f.t > 0.5 || U.dist(f.x, f.y, f.b.x, f.b.y) < 26) { f.done = true; this.gainCoin(f.b, 1, f.b.x, f.b.y); }
+        }
+        this.fly = this.fly.filter((f) => !f.done);
+      }
       // kuşlar birbirine çarpmaz: herkes kendi uçuşundan sorumlu, kimse kimseyi düşürmez
     }
     gainCoin(b, n, x, y) {
@@ -461,15 +495,15 @@
       if (it.type === 'star') {
         b.coins += 3; this.addPts(b, 3);
         A.play('powerup', { pan });
-        FX.float('+3 Altın', b.x, b.y - 70, { color: '#ffc83d' });
+        this.float(b, '+3 Altın', b.x, b.y - 70, { color: '#ffc83d' });
       } else if (it.type === 'magnet') {
         b.mag = 7;
         A.play('powerup', { pan, p: 1.2 });
-        FX.float('Mıknatıs', b.x, b.y - 70, { color: '#ff8a7a' });
+        this.float(b, 'Mıknatıs', b.x, b.y - 70, { color: '#ff8a7a' });
       } else {
         b.shield = 1;
         A.play('shield', { pan });
-        FX.float('Kalkan', b.x, b.y - 70, { color: '#7fdbff' });
+        this.float(b, 'Kalkan', b.x, b.y - 70, { color: '#7fdbff' });
         // takım modunda takım arkadaşına da kalkan
         if (this.team) for (const o of this.birds) if (o !== b && o.p.team === b.p.team && o.alive) o.shield = 1;
       }
@@ -524,7 +558,7 @@
         for (let wy = GROUND - h + 24; wy < GROUND - 30; wy += 38) for (let wx = x + 38; wx < x + 160; wx += 34) if (((wx * 13 + wy * 7) | 0) % 3) g.fillRect(wx, wy, 12, 16);
       }
     }
-    drawPipe(g, p) {
+    drawPipe(g, p, me) {
       const gy = this.pipeGap(p);
       const top = gy - p.gap / 2, bot = gy + p.gap / 2;
       const art = this.art;
@@ -535,9 +569,12 @@
       if (hBot > 0) g.drawImage(art.body, 0, 0, PW, Math.min(1200, hBot), x, bot + 24, PW, Math.min(1200, hBot));
       g.drawImage(art.cap, x - 12, top - 54);
       g.drawImage(art.cap, x - 12, bot - 6);
-      if (p.flash > 0) {
+      let fl = 0;
+      if (me) fl = p.fl[me.p.slot] || 0;
+      else for (const k in p.fl) fl = Math.max(fl, p.fl[k]);
+      if (fl > 0) {
         g.save();
-        g.globalAlpha = p.flash * 2.4;
+        g.globalAlpha = Math.min(1, fl * 2.4);
         g.fillStyle = '#ffffff';
         FX.rr(g, x - 6, top - 48, PW + 12, 48, 12); g.fill();
         FX.rr(g, x - 6, bot, PW + 12, 48, 12); g.fill();
@@ -554,14 +591,16 @@
         FG.Icons.draw(g, 'swap', x + PW / 2, bot + 80, 34, '#f4ecdc', 3);
         g.restore();
       }
-      if (p.coin) FX.coin(g, x + PW / 2, gy, 24, this.gt * 4 + p.id);
+      if (p.coin && (me ? !p.got.has(me.p.slot) : p.got.size < this.birds.length)) FX.coin(g, x + PW / 2, gy, 24, this.gt * 4 + p.id);
     }
-    drawBird(g, b) {
+    drawBird(g, b, mode) {
       if (!b.alive && b.landed && b.deadT > 1.6) return;
       const u = SIZE / 100;
+      const ghost = mode === 'ghost';
       g.save();
       if (b.alive && b.inv > 0 && Math.floor(b.inv * 12) % 2 === 0) g.globalAlpha = 0.45;
       if (!b.alive && b.landed) g.globalAlpha = Math.max(0, 1 - (b.deadT - 1.0) / 0.6);
+      if (ghost) g.globalAlpha *= 0.3;
       g.translate(b.x, b.y);
       const look = b.p.look;
       const col = b.p.color;
@@ -581,6 +620,14 @@
       C.draw(g, 0, 40 * u, SIZE, look, { dir: 'right', expr, noShadow: true, t: this.gt, seed: b.i * 1.3, moving: 0 });
       g.save(); g.translate(sx, syy); wing(g, u, b.wingA, col, true); g.restore();
       g.restore();
+      if (ghost) {
+        // hayalet: yalnızca soluk bir isim etiketi
+        g.save();
+        g.globalAlpha = 0.55;
+        FX.text(g, b.p.name, b.x, b.y - 74, 30, '#ffffff', { body: true, weight: 800, stroke: b.p.color, sw: 6, shadow: false });
+        g.restore();
+        return;
+      }
       if (b.shield) {
         g.save();
         g.globalAlpha = 0.45 + Math.sin(this.gt * 8) * 0.15;
@@ -589,6 +636,7 @@
         g.restore();
       }
       if (b.mag > 0) magnet(g, b.x + 44, b.y - 52, 28);
+      if (mode === 'self') return;
       const ty = b.y - 74;
       g.font = FX.font(18, 800, true);
       const nw = g.measureText(b.p.name).width + 18;
@@ -599,11 +647,14 @@
       const bi = this.biome;
       if (bi.snow) {
         g.fillStyle = 'rgba(255,255,255,0.9)';
+        g.beginPath();
         for (const w of this.weather) {
           const x = ((w.x - this.scroll * 0.6 * w.k + Math.sin(this.gt + w.k * 9) * 20) % W + W) % W;
           const y = (w.y + this.gt * 70 * w.k) % H;
-          g.beginPath(); g.arc(x, y, 2 + w.k * 2, 0, 6.28); g.fill();
+          const r = 2 + w.k * 2;
+          g.moveTo(x + r, y); g.arc(x, y, r, 0, 6.28);
         }
+        g.fill();
       } else if (bi.wind) {
         g.strokeStyle = 'rgba(220,230,245,0.45)'; g.lineWidth = 2;
         g.beginPath();
@@ -624,11 +675,12 @@
             g.restore();
           }
           g.restore();
-          FX.text(g, this.windDir > 0 ? 'Rüzgar Aşağı' : 'Rüzgar Yukarı', 1700, 300, 30, '#f4ecdc', { stroke: INK, sw: 6, shadow: false });
+          FX.text(g, this.windDir > 0 ? 'Rüzgar Aşağı' : 'Rüzgar Yukarı', this.split ? 1560 : 1700, 300, this.split ? 58 : 30, '#f4ecdc', { stroke: INK, sw: this.split ? 10 : 6, shadow: false });
         }
       }
     }
-    draw(g) {
+    // Dünya: me verilirse o oyuncunun gözünden (kendi altınları, diğerleri hayalet)
+    drawWorld(g, me) {
       const bi = this.biome;
       const art = this.art;
       g.drawImage(art.sky, 0, 0, W, GROUND);
@@ -651,17 +703,25 @@
       if (bi.night) this.drawCity(g);
       else this.drawLayer(g, this.hill, 0.25, GROUND - 70, bi.near, 260);
       for (const c of this.clouds) if (c.k >= 0.25) g.drawImage(art.cloud, c.x, c.y, 260 * c.s, 130 * c.s);
-      for (const p of this.pipes) this.drawPipe(g, p);
-      for (const c of this.loose) FX.coin(g, c.x, c.y + (c.fixed ? Math.sin(c.t * 3) * 4 : 0), 20, this.gt * 4 + c.t);
+      for (const p of this.pipes) this.drawPipe(g, p, me);
+      const k = me ? me.p.slot : -1;
+      for (const c of this.loose) if (!c.got.has(k)) FX.coin(g, c.x, c.y + Math.sin(c.t * 3) * 4, 20, this.gt * 4 + c.t);
+      for (const f of this.fly) if (!me || f.b === me) FX.coin(g, f.x, f.y, 20 * (1 - f.t * 0.8), this.gt * 9);
       for (const it of this.items) {
+        if (it.got.has(k)) continue;
         const iy = it.y + Math.sin(it.bob) * 14;
         g.fillStyle = 'rgba(255,255,255,0.22)';
         g.beginPath(); g.arc(it.x, iy, 46, 0, 6.28); g.fill();
         if (it.type === 'magnet') magnet(g, it.x, iy + 6, 64);
         else FG.Art.draw(g, it.type === 'star' ? 'star' : 'shield', it.x, iy, 60, { rot: Math.sin(it.bob) * 0.2 });
       }
-      for (const b of this.birds) if (!b.alive) this.drawBird(g, b);
-      for (const b of this.birds) if (b.alive) this.drawBird(g, b);
+      if (me) {
+        for (const b of this.birds) if (b !== me) this.drawBird(g, b, 'ghost');
+        this.drawBird(g, me, 'self');
+      } else {
+        for (const b of this.birds) if (!b.alive) this.drawBird(g, b, 'solid');
+        for (const b of this.birds) if (b.alive) this.drawBird(g, b, 'solid');
+      }
       // zemin
       g.fillStyle = bi.grass; g.fillRect(0, GROUND, W, 24);
       g.fillStyle = bi.dirt; g.fillRect(0, GROUND + 24, W, H - GROUND);
@@ -673,8 +733,25 @@
       g.fillStyle = INK; g.fillRect(0, GROUND - 2, W, 4);
       this.drawWeather(g);
       FX.draw(g);
+      if (me && this.pops.length) {
+        g.save();
+        for (const q of this.pops) {
+          if (q.b !== me) continue;
+          const t = 1 - q.life / q.max;
+          const sc = t < 0.15 ? U.ease.outBack(t / 0.15) : 1;
+          g.globalAlpha = q.life < 0.3 ? q.life / 0.3 : 1;
+          FX.text(g, q.text, q.x, q.y, q.size * sc, q.color, { stroke: INK, sw: Math.max(5, q.size * 0.18), shadow: false });
+        }
+        g.restore();
+      }
       if (bi.night) FX.vignette(g, 0.6);
-      // HUD
+    }
+    draw(g) {
+      if (!this.split) { this.drawWorld(g, null); this.drawShared(g); return; }
+      this.drawSplit(g);
+    }
+    drawShared(g) {
+      const bi = this.biome;
       FX.cards(g, this.birds.map((b) => ({
         p: b.p,
         value: b.total,
@@ -684,6 +761,98 @@
       const low = this.timeLeft < 10 && this.phase === 'play';
       FX.text(g, U.fmtTime(Math.ceil(this.timeLeft)), W / 2, 48, 46, low && Math.sin(this.gt * 8) > 0 ? '#ff5b4a' : '#f4ecdc', { stroke: INK, sw: 7, shadow: false });
       FX.text(g, 'Tur ' + this.round + '/' + this.rounds + ' · ' + bi.n, W / 2, 90, 22, '#f4ecdc', { body: true, weight: 700, stroke: INK, sw: 5, shadow: false });
+      if (this.phase === 'intro') FX.banner(g, bi.n, bi.hint, '#ffc83d', this.phaseT * 1.6);
+      if (this.phase === 'end') {
+        const w = this.roundWinner;
+        FX.banner(g, 'Tur ' + this.round + ' Bitti', w ? 'Turun en iyisi ' + w.p.name + ' · ' + w.roundPts + ' puan' : 'Kimse puan alamadı', w ? w.p.color : '#f4ecdc', this.phaseT * 1.6);
+      }
+    }
+    statusOf(b) {
+      return b.alive ? (b.shield ? 'Kalkanlı' : b.mag > 0 ? 'Mıknatıslı' : 'Seri ' + b.streak) + ' · ' + b.coins + ' altın' : 'Geri geliyor ' + Math.max(0, b.respawn).toFixed(1);
+    }
+    // bölünmüş ekranda oyuncu şeridi: zeminin üstünde, uçuş alanını kapatmaz
+    groundBar(g, b, v) {
+      // sağ sütundaki ekranlarda şerit sağa yaslanır, ortadaki süre rozetiyle çakışmaz
+      const h = 36, y = v.y + v.h - h - 8, w = Math.min(500, v.w - 28);
+      const x = v.x > W / 2 ? v.x + v.w - w - 14 : v.x + 14;
+      g.save();
+      if (!b.alive) g.globalAlpha = 0.75;
+      FX.rr(g, x, y, w, h, 18);
+      g.fillStyle = 'rgba(16,19,31,0.86)'; g.fill();
+      g.lineWidth = 3; g.strokeStyle = b.p.teamColor || b.p.color; g.stroke();
+      FX.avatar(g, b.p, x + 20, y + h / 2, 14, { dead: !b.alive });
+      FX.text(g, FX.fit(g, b.p.name, 21, 120, 800, true), x + 42, y + h / 2 + 1, 21, '#f4ecdc', { align: 'left', body: true, weight: 800, shadow: false });
+      FX.text(g, this.statusOf(b), x + 172, y + h / 2 + 1, 18, 'rgba(244,236,220,0.65)', { align: 'left', body: true, weight: 700, shadow: false });
+      FX.text(g, String(b.total), x + w - 16, y + h / 2 + 2, 30, '#ffc83d', { align: 'right', shadow: false });
+      g.restore();
+    }
+    drawSplit(g) {
+      const bi = this.biome;
+      const n = this.birds.length;
+      g.fillStyle = '#10131f';
+      g.fillRect(0, 0, W, H);
+      for (const b of this.birds) {
+        const v = this.views[b.i];
+        const sc = Math.min(v.w / W, v.h / H);
+        const ox = (v.w - W * sc) / 2;
+        const jx = b.shk ? (Math.random() * 2 - 1) * b.shk : 0, jy = b.shk ? (Math.random() * 2 - 1) * b.shk : 0;
+        g.save();
+        g.beginPath(); g.rect(v.x, v.y, v.w, v.h); g.clip();
+        g.translate(v.x + ox + jx * sc, v.y + jy * sc);
+        g.scale(sc, sc);
+        this.drawWorld(g, b);
+        g.restore();
+        // kendi ekranının çerçevesi ve kartı
+        g.save();
+        g.lineWidth = 6;
+        g.strokeStyle = b.p.color;
+        g.strokeRect(v.x + 3, v.y + 3, v.w - 6, v.h - 6);
+        if (b.p.teamColor) { g.lineWidth = 3; g.strokeStyle = b.p.teamColor; g.strokeRect(v.x + 9, v.y + 9, v.w - 18, v.h - 18); }
+        g.restore();
+        if (n !== 2) this.groundBar(g, b, v);
+        if (!b.alive && this.phase === 'play') {
+          // kuşun geri geleceği boşluğu kapatmasın diye alt tarafta
+          const cx = v.x + v.w / 2, cy = v.y + v.h - 110;
+          g.save();
+          g.fillStyle = 'rgba(16,19,31,0.82)';
+          FX.rr(g, cx - 150, cy - 28, 300, 56, 28); g.fill();
+          g.restore();
+          FX.text(g, 'Geri geliyor ' + Math.max(0, b.respawn).toFixed(1), cx, cy + 2, 28, '#f4ecdc', { body: true, weight: 800, shadow: false });
+        }
+      }
+      const low = this.timeLeft < 10 && this.phase === 'play';
+      const tc = low && Math.sin(this.gt * 8) > 0 ? '#ff5b4a' : '#f4ecdc';
+      const time = U.fmtTime(Math.ceil(this.timeLeft));
+      const round = 'Tur ' + this.round + '/' + this.rounds + ' · ' + bi.n;
+      if (n === 2) {
+        FX.text(g, time, W / 2, 112, 84, tc, { stroke: INK, sw: 8, shadow: false });
+        FX.text(g, round, W / 2, 196, 30, 'rgba(244,236,220,0.75)', { body: true, weight: 700, shadow: false });
+        this.birds.forEach((b) => {
+          const v = this.views[b.i];
+          FX.card(g, { p: b.p, value: b.total, sub: this.statusOf(b), dead: !b.alive }, v.x + v.w / 2 - 230, v.y + v.h + 52, 460, 92);
+        });
+      } else if (this.info) {
+        const v = this.info;
+        g.save();
+        g.fillStyle = '#1a1e33';
+        g.fillRect(v.x, v.y, v.w, v.h);
+        g.restore();
+        FX.text(g, round, v.x + v.w / 2, v.y + 60, 30, 'rgba(244,236,220,0.75)', { body: true, weight: 700, shadow: false });
+        FX.text(g, time, v.x + v.w / 2, v.y + 150, 96, tc, { stroke: INK, sw: 8, shadow: false });
+        const rank = this.birds.slice().sort((a, b) => b.total - a.total);
+        rank.forEach((b, i) => {
+          FX.card(g, { p: b.p, value: b.total, sub: (i + 1) + '. sırada', highlight: i === 0 && b.total > 0 }, v.x + v.w / 2 - 230, v.y + 240 + i * 92, 460, 80);
+        });
+      } else {
+        // dört ekranın ortasında süre rozeti
+        g.save();
+        FX.rr(g, W / 2 - 120, H / 2 - 56, 240, 112, 26);
+        g.fillStyle = '#1a1e33'; g.fill();
+        g.lineWidth = 4; g.strokeStyle = INK; g.stroke();
+        g.restore();
+        FX.text(g, time, W / 2, H / 2 - 10, 54, tc, { shadow: false });
+        FX.text(g, 'Tur ' + this.round + '/' + this.rounds, W / 2, H / 2 + 34, 22, 'rgba(244,236,220,0.7)', { body: true, weight: 700, shadow: false });
+      }
       if (this.phase === 'intro') FX.banner(g, bi.n, bi.hint, '#ffc83d', this.phaseT * 1.6);
       if (this.phase === 'end') {
         const w = this.roundWinner;
@@ -700,14 +869,15 @@
     color: '#4cc9f0',
     color2: '#1d4e89',
     tag: 'Refleks',
-    desc: 'Dört kanatlı yolcu aynı gökyüzünde. Sütunların arasından geç, altın topla, seriyi bozma. Kuşlar birbirinin içinden geçer, kimse kimseyi düşürmez. Her tur başka bir bölgede geçer.',
+    desc: 'Herkes aynı hizada uçar, kimse kimseyi düşürmez. Bölünmüş ekranda kendi kuşunu net görürsün, diğerleri hayalet gibi geçer.',
     rules: [
-      'Her sütun geçişi 1 puan. Tam ortadan geçersen 1 puan daha.',
-      'Arka arkaya 5 sütun geçince seri bonusu alırsın. Düşersen seri sıfırlanır.',
-      'Düşen oyuncu birkaç saniye sonra geri gelir ama altınlarının bir kısmını saçar. Saçılan altını herkes kapabilir.',
-      'Yıldız 3 altın, kalkan bir çarpmayı affeder, mıknatıs çevredeki altınları çeker.',
+      'Her sütun 1 puan, tam ortadan geçmek 1 puan daha. 5 sütunluk seri 2 puan.',
+      'Altınlar herkese ayrı: arkadaşın aldığında senin için yerinde kalır.',
+      'Düşen oyuncu birkaç saniye sonra döner, seri sıfırlanır, birkaç altın kaybeder.',
+      'Yıldız 3 altın, kalkan bir çarpmayı affeder, mıknatıs altınları çeker.',
     ],
     lengths: { short: '3 tur · 2 dk', normal: '4 tur · 4 dk', long: '6 tur · 8 dk' },
+    option: { label: 'Ekran', def: 'split', minPlayers: 2, names: { split: 'Bölünmüş', shared: 'Ortak' }, values: { split: 'Herkese ayrı ekran', shared: 'Tek büyük ekran' } },
     controls: [['a', 'Kanat Çırp'], ['up', 'Kanat Çırp']],
     modes: { ffa: 'En çok puan toplayan kazanır', team: 'Takım puanları toplanır, kalkan takım arkadaşına da geçer' },
     minPlayers: 1,

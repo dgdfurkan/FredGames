@@ -219,6 +219,8 @@
       return;
     }
     const def = FG.Games.get(arg);
+    const optQ = new URLSearchParams(location.search).get('opt');
+    if (def && def.option && optQ) S.setOpt(def, optQ);
     if (scr === 'howto') {
       FG.Runner.start(def);
       FG.Runner.ready = { 1: true };
