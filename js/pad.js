@@ -321,9 +321,12 @@
   const pointers = new Map(); // id -> {kind:'stick'|'btn'|'sys', b, bx, by}
   let L = { S: 80, R: 60, btn: [], sz: null };
 
+  // Kol döndürülmüş olabilir: ölçüler ve dokunuşlar kolun kendi düzleminde hesaplanır
+  const lrect = (el) => ({ left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight, right: el.offsetLeft + el.offsetWidth, bottom: el.offsetTop + el.offsetHeight });
   function layout() {
-    const r = bz.getBoundingClientRect();
-    const zr = sz.getBoundingClientRect();
+    applyOrient();
+    const r = lrect(bz);
+    const zr = lrect(sz);
     // düğme yuvası (yaklaşık 3,25 düğme çapı) alana sığmalı
     const S = Math.round(clamp(Math.min(r.height * 0.27, r.width * 0.25, (Math.min(r.height, r.width * 0.92) - 16) / 3.25), 50, 108));
     const D = S * 1.0;
@@ -432,22 +435,23 @@
       return;
     }
     const sys = e.target.closest && e.target.closest('[data-sys]');
+    const [lx, ly] = toLocal(e);
     let p;
     if (sys) p = { kind: 'sys', b: SYS_BIT[sys.dataset.sys] };
-    else if (L.sz && e.clientX < L.sz.right && e.clientY > L.sz.top && ![...pointers.values()].some((q) => q.kind === 'stick')) {
+    else if (L.sz && lx < L.sz.right && ly > L.sz.top && ![...pointers.values()].some((q) => q.kind === 'stick')) {
       const zr = L.sz, R = L.R;
-      p = { kind: 'stick', bx: clamp(e.clientX, zr.left + R * 0.6, zr.right - R * 0.6), by: clamp(e.clientY, zr.top + R * 0.6, zr.bottom - R * 0.6) };
+      p = { kind: 'stick', bx: clamp(lx, zr.left + R * 0.6, zr.right - R * 0.6), by: clamp(ly, zr.top + R * 0.6, zr.bottom - R * 0.6) };
       stick.classList.add('on');
       $('zhint').classList.add('gone');
       pointers.set(e.pointerId, p);
       p.edge = false;
       p.sec = -1;
       vibe(6);
-      moveStick(p, e.clientX, e.clientY);
+      moveStick(p, lx, ly);
       push(true);
       e.preventDefault();
       return;
-    } else p = { kind: 'btn', b: hitBtn(e.clientX, e.clientY) };
+    } else p = { kind: 'btn', b: hitBtn(lx, ly) };
     pointers.set(e.pointerId, p);
     recompute();
     e.preventDefault();
@@ -455,9 +459,10 @@
   function onMove(e) {
     const p = pointers.get(e.pointerId);
     if (!p) return;
-    if (p.kind === 'stick') moveStick(p, e.clientX, e.clientY);
+    const [lx, ly] = toLocal(e);
+    if (p.kind === 'stick') moveStick(p, lx, ly);
     else if (p.kind === 'btn') {
-      const b = hitBtn(e.clientX, e.clientY);
+      const b = hitBtn(lx, ly);
       if (b !== p.b) {
         p.b = b;
         recompute();
@@ -499,13 +504,74 @@
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('dblclick', (e) => e.preventDefault());
 
-  window.addEventListener('resize', () => requestAnimationFrame(layout));
-  window.addEventListener('orientationchange', () => setTimeout(layout, 250));
+  // ---------- Yatay / dikey düzen ----------
+  // Seçilen düzen telefon dönse de değişmez. Android tam ekranda ekranı kilitler;
+  // kilit yoksa (iPhone) kol, ekran dönünce tersine döndürülerek sabit tutulur.
+  let orient = store.get('fgpad.orient') === 'v' ? 'v' : 'h';
+  let ROT = 0, VW = 0, VH = 0, lastLand = 90, lastPort = 0;
+  function viewAngle() {
+    let a = screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : typeof window.orientation === 'number' ? window.orientation : null;
+    const land = VW > VH;
+    if (a == null) a = land ? 90 : 0;
+    a = ((Math.round(a / 90) * 90) % 360 + 360) % 360;
+    // açı bazen boyuttan geç güncellenir: boyutla çelişiyorsa boyuta uy
+    if (land && (a === 0 || a === 180)) a = lastLand;
+    if (!land && (a === 90 || a === 270)) a = lastPort;
+    return a;
+  }
+  const SAFE = (side) => 'env(safe-area-inset-' + side + ', 0px)';
+  // kolun sol, üst, sağ, alt kenarına denk gelen ekran kenarı
+  const SIDES = { 0: ['left', 'top', 'right', 'bottom'], 90: ['top', 'right', 'bottom', 'left'], 180: ['right', 'bottom', 'left', 'top'], 270: ['bottom', 'left', 'top', 'right'] };
+  function applyOrient() {
+    VW = document.documentElement.clientWidth || innerWidth;
+    VH = document.documentElement.clientHeight || innerHeight;
+    const A = viewAngle();
+    const land = A === 90 || A === 270;
+    if (land) lastLand = A;
+    else lastPort = A;
+    const T = orient === 'h' ? (land ? A : lastLand) : land ? lastPort : A;
+    const R = (((T - A) % 360) + 360) % 360;
+    const side = R === 90 || R === 270;
+    const w = side ? VH : VW, h = side ? VW : VH;
+    if (R !== ROT || padEl.offsetWidth !== w || padEl.offsetHeight !== h) {
+      ROT = R;
+      padEl.style.width = w + 'px';
+      padEl.style.height = h + 'px';
+      padEl.style.transform = R === 90 ? 'translate(' + VW + 'px,0) rotate(90deg)' : R === 180 ? 'translate(' + VW + 'px,' + VH + 'px) rotate(180deg)' : R === 270 ? 'translate(0,' + VH + 'px) rotate(270deg)' : '';
+      const sd = SIDES[R];
+      ['l', 't', 'r', 'b'].forEach((k, i) => padEl.style.setProperty('--safe-' + k, SAFE(sd[i])));
+    }
+    padEl.classList.toggle('vert', w < h);
+    padEl.classList.toggle('short', h < 340);
+    const ob = $('orb');
+    ob.classList.toggle('v', orient === 'v');
+    ob.querySelector('span').textContent = orient === 'h' ? 'Yatay' : 'Dikey';
+    ob.setAttribute('aria-label', orient === 'h' ? 'Düzen: yatay. Dikeye geç' : 'Düzen: dikey. Yataya geç');
+  }
+  function toLocal(e) {
+    const x = e.clientX, y = e.clientY;
+    if (ROT === 90) return [y, VW - x];
+    if (ROT === 180) return [VW - x, VH - y];
+    if (ROT === 270) return [VH - y, x];
+    return [x, y];
+  }
+  function setOrient(o) {
+    orient = o;
+    store.set('fgpad.orient', o);
+    release(true);
+    if (isFull()) lockOrient();
+    layout();
+  }
+  const relayout = () => requestAnimationFrame(layout);
+  window.addEventListener('resize', relayout);
+  window.addEventListener('orientationchange', () => { relayout(); setTimeout(layout, 300); });
+  if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', relayout);
 
   // =========================================================
   // EKRANLAR, TİTREŞİM, EKRANI AÇIK TUTMA
   // =========================================================
   function showPad() {
+    if (scanOpen) closeScan();
     if (!$('pad').classList.contains('hidden')) return;
     $('join').classList.add('hidden');
     $('pad').classList.remove('hidden');
@@ -586,19 +652,19 @@
   const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
   // telefon ve tablette ilk dokunuşta kendiliğinden tam ekrana geç
   let autoFull = PLATFORM !== 'other' && fsEnabled && !standalone;
-  function lockLand() {
+  function lockOrient() {
     try {
-      if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+      if (screen.orientation && screen.orientation.lock) screen.orientation.lock(orient === 'h' ? 'landscape' : 'portrait').catch(() => {});
     } catch (e) { /* kilit desteklenmiyor */ }
   }
   function goFull() {
-    if (!fsEnabled || isFull()) return lockLand();
+    if (!fsEnabled || isFull()) return lockOrient();
     const el = document.documentElement;
     const req = el.requestFullscreen || el.webkitRequestFullscreen;
     try {
       const r = req.call(el, { navigationUI: 'hide' });
-      if (r && r.then) r.then(lockLand, () => {});
-      else setTimeout(lockLand, 300);
+      if (r && r.then) r.then(lockOrient, () => {});
+      else setTimeout(lockOrient, 300);
     } catch (e) { /* izin yok */ }
   }
   function exitFull() {
@@ -618,7 +684,10 @@
   document.addEventListener('fullscreenchange', fsUI);
   document.addEventListener('webkitfullscreenchange', fsUI);
   function uiAct(which) {
-    if (which === 'vib') setHaptics(!hapticsOn);
+    if (which === 'orient') {
+      setOrient(orient === 'h' ? 'v' : 'h');
+      vibe(12);
+    } else if (which === 'vib') setHaptics(!hapticsOn);
     else if (which === 'fs') {
       if (isFull()) exitFull();
       else goFull();
@@ -680,6 +749,118 @@
     }
   });
 
+  // ---------- Kamerayla QR okutma ----------
+  // Android'de tarayıcının kendi okuyucusu (BarcodeDetector), iPhone'da js/qrscan.js çalışır.
+  const camOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && window.isSecureContext !== false && !!window.FGScan;
+  if (camOK) $('scanb').classList.remove('hidden');
+  let scanStream = null, scanT = 0, scanOpen = false, scanN = 0, detector = null, scanCv = null, scanCx = null;
+  function codeFromText(t) {
+    const m = String(t || '').match(/#\s*([A-Za-z0-9]{3}\s?[A-Za-z0-9]{3})\s*$/);
+    return (m && parseCode(m[1])) || parseCode(t);
+  }
+  function scanMsg(t, err) {
+    $('scanm').textContent = t;
+    $('scanm').classList.toggle('err', !!err);
+  }
+  function stopStream() {
+    if (scanStream) scanStream.getTracks().forEach((t) => t.stop());
+    scanStream = null;
+    $('scanv').srcObject = null;
+  }
+  function closeScan() {
+    scanOpen = false;
+    clearTimeout(scanT);
+    stopStream();
+    $('scan').classList.add('hidden');
+  }
+  async function openScan() {
+    if (scanOpen) return;
+    scanOpen = true;
+    scanN = 0;
+    $('scan').classList.remove('hidden', 'got');
+    scanMsg('Kamera açılıyor', false);
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    } catch (e) {
+      const n = e && e.name;
+      if (!scanOpen) return;
+      scanMsg(n === 'NotAllowedError' || n === 'SecurityError' ? 'Kamera izni verilmedi. Tarayıcı ayarlarından izin verebilir ya da kodu elle yazabilirsin.' : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'Kamera bulunamadı. Kodu elle yaz.' : 'Kamera açılamadı. Kodu elle yaz.', true);
+      return;
+    }
+    if (!scanOpen) {
+      stream.getTracks().forEach((t) => t.stop());
+      return;
+    }
+    scanStream = stream;
+    const v = $('scanv');
+    v.srcObject = stream;
+    try { await v.play(); } catch (e) { /* autoplay zaten oynatır */ }
+    scanMsg('Oyun ekranındaki QR kodu bu çerçeveye getir', false);
+    if (!detector && 'BarcodeDetector' in window) {
+      try {
+        const f = await window.BarcodeDetector.getSupportedFormats();
+        if (f.indexOf('qr_code') >= 0) detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      } catch (e) { detector = null; }
+    }
+    scanLoop();
+  }
+  function decodeFrame(v) {
+    const vw = v.videoWidth, vh = v.videoHeight;
+    // çoğunlukla çerçevenin gösterdiği orta kare, üç karede bir bütün görüntü
+    const full = scanN % 3 === 2;
+    const sq = Math.min(vw, vh);
+    const sx = full ? 0 : (vw - sq) / 2, sy = full ? 0 : (vh - sq) / 2, sw = full ? vw : sq, sh = full ? vh : sq;
+    const k = Math.min(1, (full ? 800 : 640) / Math.max(sw, sh));
+    const w = Math.round(sw * k), h = Math.round(sh * k);
+    if (!scanCv) {
+      scanCv = document.createElement('canvas');
+      scanCx = scanCv.getContext('2d', { willReadFrequently: true });
+    }
+    if (scanCv.width !== w) scanCv.width = w;
+    if (scanCv.height !== h) scanCv.height = h;
+    scanCx.drawImage(v, sx, sy, sw, sh, 0, 0, w, h);
+    return window.FGScan.decodeImageData(scanCx.getImageData(0, 0, w, h));
+  }
+  async function scanLoop() {
+    if (!scanOpen || !scanStream) return;
+    const v = $('scanv');
+    let txt = null;
+    if (v.readyState >= 2 && v.videoWidth) {
+      if (detector) {
+        try {
+          const r = await detector.detect(v);
+          if (r && r.length) txt = r[0].rawValue;
+        } catch (e) { detector = null; }
+      }
+      // kendi çözücü: okuyucu yoksa her karede, varsa yedek olarak arada bir
+      if (!txt && (!detector || scanN % 4 === 3)) {
+        try { txt = decodeFrame(v); } catch (e) { txt = null; }
+      }
+      scanN++;
+    }
+    if (!scanOpen) return;
+    if (txt) {
+      const c = codeFromText(txt);
+      if (c) return gotCode(c);
+      scanMsg('Bu QR kod Fred Party koduna ait değil', true);
+    }
+    scanT = setTimeout(scanLoop, 80);
+  }
+  function gotCode(c) {
+    $('scan').classList.add('got');
+    scanMsg('Kod bulundu: ' + pretty(c), false);
+    vibe([20, 40, 20]);
+    scanT = setTimeout(() => {
+      closeScan();
+      everOpen = false;
+      begin(c);
+    }, 420);
+  }
+  $('scanb').addEventListener('click', openScan);
+  $('scanx').addEventListener('click', closeScan);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' && scanOpen) closeScan(); });
+
   // Sunucuya uzun süre ulaşılamazsa kullanıcıya söyle
   setInterval(() => {
     if (phase === 'wait' && sig && !sig.ready && !everOpen && now() - sigSince > 9000) {
@@ -694,5 +875,5 @@
   }
 
   // test ve hata ayıklama için
-  window.FGPad = { state: () => ({ phase, code, tries, mask: st.mask, x: st.x, y: st.y, you, ctx, rtt: lastRtt }) };
+  window.FGPad = { state: () => ({ phase, code, tries, mask: st.mask, x: st.x, y: st.y, you, ctx, rtt: lastRtt, rot: ROT, orient, scan: scanOpen }), codeFromText };
 })();

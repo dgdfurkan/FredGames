@@ -131,12 +131,13 @@ Menüde ok tuşları, Enter ve Backspace her zaman çalışır, bu tuşlar başk
 Kol yetmiyorsa telefon da kol olur. Uygulama kurmak gerekmez, iPhone ve Android'in tarayıcısı yeterli.
 
 1. Oyunda **Ayarlar › Telefonu Kol Yap**'ı aç ya da Oyuncular ekranında **Telefonla Katıl**'a bas.
-2. Telefonun kamerasıyla ekrandaki QR kodu okut. QR okutamazsan telefonda `dgdfurkan.github.io/FredGames/pad.html` adresini aç ve ekrandaki 6 harfli kodu yaz.
-3. Telefonu yan çevir. Solda başparmağınla sürüklediğin bir çubuk, sağda A B X Y düğmeleri var. Oyuncular ekranında A'ya basınca oyuna katılırsın.
+2. Telefonun kamerasıyla ekrandaki QR kodu okut. Ya da telefonda `dgdfurkan.github.io/FredGames/pad.html` adresini aç ve ekrandaki 6 harfli kodu yaz. Bu sayfadaki **Kamerayla QR Kodu Okut** düğmesi de QR'ı okur; telefon eski bir oyunu arıyorsa yeni kodu böyle hızlıca verirsin.
+3. Solda başparmağınla sürüklediğin bir çubuk, sağda A B X Y düğmeleri var. Oyuncular ekranında A'ya basınca oyuna katılırsın.
 
 - Telefon ekranında oyuncunun karakteri, adı ve o an ne yapması gerektiği yazar. Sağ üstte gecikme milisaniye olarak görünür.
 - Telefon gerçek kol gibi titrer: düğmeye basınca, çubuk kenara dayanınca ve oyunda bir şey çarpınca. Üstteki titreşim simgesi titreşimi açıp kapatır. iPhone'da yalnızca dokunuşlarda hafif bir tık hissedilir (iOS 18 ve sonrası).
-- Android'de kol ilk dokunuşta tam ekrana geçer ve yatay kilitlenir. Tam ekrandan çıkarsan üstteki simgeyle geri dönebilirsin.
+- Üstteki **Yatay / Dikey** düğmesi kolun düzenini seçer. Seçilen düzen oynarken telefon dönse de değişmez. Varsayılan yataydır.
+- Android'de kol ilk dokunuşta tam ekrana geçer ve seçilen düzende kilitlenir. Tam ekrandan çıkarsan üstteki simgeyle geri dönebilirsin.
 - iPhone'da Safari sayfaları tam ekran açamaz. Tam ekran için Safari'de **Paylaş › Ana Ekrana Ekle**'ye dokun ve kolu ana ekrandaki **Fred Kol** simgesinden aç. İlk açılışta kodu bir kez yazman gerekir.
 - Bilgisayar ve telefonlar internete bağlı olmalı. Eşleşme internet üzerinden yapılır, tuşlar ise telefondan bilgisayara doğrudan gider. Bu yüzden telefonlar ve bilgisayar aynı Wi-Fi'de olmalı.
 - Telefon ekranı kapanırsa ya da başka uygulamaya geçersen oyun duraklar. Kol sayfasına dönünce aynı oyuncuya kendiliğinden bağlanır.

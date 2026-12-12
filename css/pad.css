@@ -63,12 +63,47 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 #cgo:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 .cerr { margin-top: 10px; min-height: 18px; font-size: 14px; color: #ff8a7a; }
+.scanb {
+  margin-top: 6px; width: 100%; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 10px;
+  background: rgba(244, 236, 220, 0.06); border: 2px solid rgba(244, 236, 220, 0.14); color: var(--cream);
+  font-family: var(--display); font-weight: 700; font-size: 18px; letter-spacing: 0.02em;
+}
+.scanb svg { width: 24px; height: 24px; fill: none; stroke: var(--sun); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.scanb:active { background: rgba(244, 236, 220, 0.12); transform: translateY(1px); }
+
+/* ---------- QR tarayıcı ---------- */
+.scan { position: fixed; inset: 0; z-index: 20; background: #05070d; }
+.scan video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scan-ui {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  padding: calc(14px + var(--safe-t)) calc(16px + var(--safe-r)) calc(28px + var(--safe-b)) calc(16px + var(--safe-l));
+}
+.scan-top { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+.scan-top b { font-family: var(--display); font-weight: 700; font-size: 22px; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); }
+.scan-x { width: 44px; height: 44px; border-radius: 50%; background: rgba(5, 7, 13, 0.55); border: 2px solid rgba(244, 236, 220, 0.25); display: flex; align-items: center; justify-content: center; }
+.scan-x svg { width: 22px; height: 22px; fill: none; stroke: var(--cream); stroke-width: 2.6; stroke-linecap: round; }
+/* çerçeve dışını karart */
+.scan-frame { position: relative; width: min(68vw, 58vh, 340px); aspect-ratio: 1; border-radius: 22px; box-shadow: 0 0 0 100vmax rgba(5, 7, 13, 0.55); }
+.scan-frame i { position: absolute; width: 34px; height: 34px; border: 5px solid var(--sun); }
+.scan-frame i:nth-child(1) { left: -3px; top: -3px; border-right: 0; border-bottom: 0; border-top-left-radius: 22px; }
+.scan-frame i:nth-child(2) { right: -3px; top: -3px; border-left: 0; border-bottom: 0; border-top-right-radius: 22px; }
+.scan-frame i:nth-child(3) { right: -3px; bottom: -3px; border-left: 0; border-top: 0; border-bottom-right-radius: 22px; }
+.scan-frame i:nth-child(4) { left: -3px; bottom: -3px; border-right: 0; border-top: 0; border-bottom-left-radius: 22px; }
+.scan-line { position: absolute; left: 8%; right: 8%; height: 2px; top: 10%; background: linear-gradient(90deg, transparent, var(--sun), transparent); box-shadow: 0 0 12px var(--sun); animation: scanl 2.2s ease-in-out infinite; }
+@keyframes scanl { 0%, 100% { top: 10%; } 50% { top: 88%; } }
+.scan.got .scan-frame i { border-color: #2fbf71; }
+.scan.got .scan-line { display: none; }
+.scan-msg {
+  max-width: 340px; text-align: center; font-size: 16px; line-height: 1.4; color: var(--cream);
+  padding: 10px 16px; border-radius: 14px; background: rgba(5, 7, 13, 0.62);
+}
+.scan-msg.err { color: #ff9d90; }
 .tip { margin-top: 18px; font-size: 14px; line-height: 1.5; color: var(--muted2); }
 .tip b { color: var(--muted); font-weight: 600; }
 
 /* ---------- Kol ekranı ---------- */
 #pad {
-  touch-action: none; display: grid; grid-template-rows: auto 1fr; grid-template-columns: 1fr 1fr;
+  touch-action: none; display: grid; transform-origin: 0 0; right: auto; bottom: auto; grid-template-rows: auto 1fr; grid-template-columns: 1fr 1fr;
   background:
     radial-gradient(55% 85% at 20% 68%, rgba(255, 200, 61, 0.07), transparent 70%),
     radial-gradient(55% 85% at 20% 68%, color-mix(in srgb, var(--pc) 12%, transparent), transparent 70%),
@@ -115,6 +150,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .sysb.off { color: var(--muted2); }
 .sysb.off .slash { opacity: 1; }
 .sysb.act { border-color: color-mix(in srgb, var(--pc) 60%, transparent); }
+.sysb.orb svg { transition: transform 0.25s; }
+.sysb.orb.v svg { transform: rotate(90deg); }
 
 .zone { position: relative; overflow: hidden; }
 .sz { padding-left: var(--safe-l); }
@@ -198,26 +235,17 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   padding: 14px 20px; border-radius: 16px; background: rgba(20, 24, 39, 0.94); border: 2px solid rgba(255, 91, 74, 0.5);
   font-family: var(--display); font-weight: 700; font-size: 18px; white-space: nowrap; z-index: 5;
 }
-.turn { display: none; }
-.turn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform-origin: 50% 50%; animation: tilt 2.6s ease-in-out infinite; flex: none; }
-@keyframes tilt { 0%, 30% { transform: rotate(0deg); } 55%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
 .ios-tip b { color: var(--sun); }
 
-@media (orientation: portrait) {
-  .bar { gap: 8px; }
-  .sysb span, .net em { display: none; }
-  .sysb { padding: 0 10px; }
-  .sys { gap: 6px; }
-  .turn {
-    display: flex; align-items: center; justify-content: center; gap: 8px; position: absolute; left: 0; right: 0; top: calc(78px + var(--safe-t));
-    font-size: 13px; color: var(--muted); padding: 0 16px;
-  }
-  .sysb.ico { width: 36px; }
-  .wtx b { font-size: 19px; }
-  .av { width: 40px; height: 40px; }
-}
-@media (max-height: 340px) {
-  .av { width: 38px; height: 38px; }
-  .wtx b { font-size: 19px; }
-  .sysb { height: 34px; }
-}
+/* dikey düzen: üst çubuk sıkışır, yazılar yerine simgeler */
+#pad.vert .bar { gap: 8px; padding-left: calc(10px + var(--safe-l)); padding-right: calc(10px + var(--safe-r)); }
+#pad.vert .sysb span, #pad.vert .net em { display: none; }
+#pad.vert .sysb { padding: 0; width: 34px; justify-content: center; }
+#pad.vert .sys { gap: 5px; }
+#pad.vert .net { margin-right: 0; }
+#pad.vert .wtx b { font-size: 18px; }
+#pad.vert .wtx span { font-size: 12px; }
+#pad.vert .av { width: 38px; height: 38px; }
+#pad.short .av { width: 38px; height: 38px; }
+#pad.short .wtx b { font-size: 19px; }
+#pad.short .sysb { height: 34px; }

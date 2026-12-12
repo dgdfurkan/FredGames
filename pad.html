@@ -13,7 +13,7 @@
   <link rel="icon" href="assets/icon.svg">
   <link rel="apple-touch-icon" href="assets/pad-icon.png">
   <link rel="manifest" href="pad.webmanifest">
-  <link rel="stylesheet" href="css/pad.css?v=9">
+  <link rel="stylesheet" href="css/pad.css?v=10">
 </head>
 <body>
   <main id="join" class="screen">
@@ -31,11 +31,21 @@
           <button type="submit" id="cgo">Bağlan</button>
         </div>
         <div class="cerr" id="cerr"></div>
+        <button type="button" class="scanb hidden" id="scanb"><svg viewBox="0 0 24 24"><path d="M4 8.5V6a2 2 0 0 1 2-2h2.5 M15.5 4H18a2 2 0 0 1 2 2v2.5 M20 15.5V18a2 2 0 0 1-2 2h-2.5 M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg><span>Kamerayla QR Kodu Okut</span></button>
       </form>
       <p class="tip ios-tip hidden" id="iostip">iPhone'da tam ekran için Safari'de <b>Paylaş › Ana Ekrana Ekle</b>'ye dokun, kolu ana ekrandaki <b>Fred Kol</b> simgesinden aç.</p>
       <p class="tip">Kodu oyunda <b>Ayarlar › Telefonu Kol Yap</b> ekranında ya da Oyuncular ekranının altında bulursun. Telefon ile oyunun açık olduğu bilgisayar aynı Wi-Fi ağında ve internete bağlı olmalı.</p>
     </div>
   </main>
+
+  <div id="scan" class="scan hidden" role="dialog" aria-label="QR kodu okut">
+    <video id="scanv" playsinline muted autoplay></video>
+    <div class="scan-ui">
+      <div class="scan-top"><b>QR Kodu Okut</b><button type="button" class="scan-x" id="scanx" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="scan-frame" id="scanf"><i></i><i></i><i></i><i></i><div class="scan-line"></div></div>
+      <p class="scan-msg" id="scanm">Oyun ekranındaki QR kodu bu çerçeveye getir</p>
+    </div>
+  </div>
 
   <main id="pad" class="screen hidden" aria-label="Telefon kolu">
     <header class="bar">
@@ -45,6 +55,7 @@
       </div>
       <div class="sys">
         <span class="net" id="net"><i></i><em id="rtt"></em></span>
+        <button class="sysb orb" data-ui="orient" id="orb" type="button" aria-label="Düzen"><svg viewBox="0 0 24 24"><rect class="ph" x="3.5" y="7" width="17" height="10" rx="2"/><path d="M17.5 10.5v3"/></svg><span>Yatay</span></button>
         <button class="sysb ico" data-ui="vib" id="vibb" type="button" aria-label="Titreşim"><svg viewBox="0 0 24 24"><path d="M8.5 4.5h7a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 18V6a1.5 1.5 0 0 1 1.5-1.5z M3.5 9v6 M20.5 9v6"/><path class="slash" d="M3 3l18 18"/></svg></button>
         <button class="sysb ico" data-ui="fs" id="fsb" type="button" aria-label="Tam ekran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5"/></svg></button>
         <button class="sysb" data-sys="back" type="button"><svg viewBox="0 0 24 24"><path d="M10 6l-6 6 6 6M4 12h16"/></svg><span>Geri</span></button>
@@ -63,10 +74,10 @@
       <div class="fb a" data-b="0"><i class="rip"></i><span>A</span></div>
     </section>
     <div class="lost hidden" id="lost"><i class="spin"></i><span>Bağlantı koptu, yeniden bağlanıyor</span></div>
-    <div class="turn" id="turn"><svg viewBox="0 0 24 24"><path d="M9 3.5h6a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H9A1.5 1.5 0 0 1 7.5 19V5A1.5 1.5 0 0 1 9 3.5z M11 17.5h2"/></svg><span>Telefonu yan çevir, kol tam oturur</span></div>
   </main>
 
-  <script src="js/core/net.js?v=9"></script>
-  <script src="js/pad.js?v=9"></script>
+  <script src="js/core/net.js?v=10"></script>
+  <script src="js/qrscan.js?v=10"></script>
+  <script src="js/pad.js?v=10"></script>
 </body>
 </html>
