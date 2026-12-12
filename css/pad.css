@@ -70,9 +70,16 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #pad {
   touch-action: none; display: grid; grid-template-rows: auto 1fr; grid-template-columns: 1fr 1fr;
   background:
-    radial-gradient(60% 90% at 22% 70%, color-mix(in srgb, var(--pc) 10%, transparent), transparent 70%),
-    radial-gradient(60% 90% at 80% 66%, rgba(255, 255, 255, 0.035), transparent 70%),
-    var(--bg);
+    radial-gradient(55% 85% at 20% 68%, rgba(255, 200, 61, 0.07), transparent 70%),
+    radial-gradient(55% 85% at 20% 68%, color-mix(in srgb, var(--pc) 12%, transparent), transparent 70%),
+    radial-gradient(55% 85% at 80% 64%, rgba(255, 255, 255, 0.04), transparent 70%),
+    radial-gradient(rgba(244, 236, 220, 0.045) 1px, transparent 1.4px) 0 0 / 22px 22px,
+    linear-gradient(180deg, #171c2e, #10131f);
+}
+/* oyuncu renginde ince şerit */
+#pad::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; z-index: 2;
+  background: linear-gradient(90deg, transparent, var(--pc) 18%, var(--pc) 82%, transparent); opacity: 0.85;
 }
 .bar {
   grid-column: 1 / 3; display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -103,6 +110,11 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 .sysb svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .sysb.on { background: var(--cream); color: var(--ink); transform: translateY(1px); }
+.sysb.ico { width: 40px; padding: 0; justify-content: center; }
+.sysb .slash { opacity: 0; }
+.sysb.off { color: var(--muted2); }
+.sysb.off .slash { opacity: 1; }
+.sysb.act { border-color: color-mix(in srgb, var(--pc) 60%, transparent); }
 
 .zone { position: relative; overflow: hidden; }
 .sz { padding-left: var(--safe-l); }
@@ -112,39 +124,74 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .stick { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; transition: opacity 0.2s; opacity: 0.38; }
 .stick.on { opacity: 1; transition: none; }
 .ring {
-  position: absolute; width: calc(var(--R) * 2); height: calc(var(--R) * 2); left: calc(var(--R) * -1); top: calc(var(--R) * -1);
-  border-radius: 50%; border: 3px solid rgba(244, 236, 220, 0.22);
-  background: radial-gradient(circle, rgba(244, 236, 220, 0.04) 40%, rgba(244, 236, 220, 0.09) 100%);
+  position: absolute; width: calc(var(--R) * 2.1); height: calc(var(--R) * 2.1); left: calc(var(--R) * -1.05); top: calc(var(--R) * -1.05);
+  border-radius: 50%; border: 3px solid rgba(244, 236, 220, 0.16);
+  background: repeating-conic-gradient(from -2deg, rgba(244, 236, 220, 0.2) 0 4deg, transparent 4deg 45deg), #151a2b;
+  box-shadow: inset 0 6px 16px rgba(0, 0, 0, 0.55), 0 0 0 6px rgba(244, 236, 220, 0.03);
 }
-.stick.on .ring { border-color: color-mix(in srgb, var(--pc) 70%, transparent); }
+/* sekiz yön çentiği yalnızca dış bantta görünür */
+.ring::after {
+  content: ""; position: absolute; inset: 13%; border-radius: 50%;
+  background: radial-gradient(circle closest-side, #0b0e18 0 70%, #0f1321 100%);
+  box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(244, 236, 220, 0.06);
+}
+.stick.on .ring { border-color: color-mix(in srgb, var(--pc) 55%, transparent); }
+/* çubuğun gittiği yönde parlayan yay */
+.glow {
+  position: absolute; inset: -3px; border-radius: 50%; opacity: 0; pointer-events: none;
+  background: conic-gradient(from 45deg, transparent 0deg, color-mix(in srgb, var(--pc) 85%, #fff) 45deg, transparent 90deg);
+  -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));
+  mask: radial-gradient(circle closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));
+  filter: drop-shadow(0 0 6px var(--pc)); will-change: transform, opacity;
+}
 .knob {
-  position: absolute; width: calc(var(--R) * 0.9); height: calc(var(--R) * 0.9); left: calc(var(--R) * -0.45); top: calc(var(--R) * -0.45);
-  border-radius: 50%; background: var(--cream); border: 4px solid var(--ink);
-  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), inset 0 -6px 0 rgba(27, 30, 46, 0.12);
-  will-change: transform;
+  position: absolute; width: calc(var(--R) * 1.02); height: calc(var(--R) * 1.02); left: calc(var(--R) * -0.51); top: calc(var(--R) * -0.51);
+  border-radius: 50%; border: 4px solid var(--ink);
+  background: radial-gradient(circle at 50% 38%, #fffaf0 0%, var(--cream) 46%, #d9cfbb 100%);
+  box-shadow: 0 7px 0 rgba(0, 0, 0, 0.4), 0 10px 18px rgba(0, 0, 0, 0.35), inset 0 -5px 0 rgba(27, 30, 46, 0.14);
+  will-change: transform; transition: background 0.12s;
 }
-.stick.on .knob { background: var(--pc); }
+/* başparmak yuvası: iç içe halkalar */
+.knob i {
+  position: absolute; inset: 20%; border-radius: 50%;
+  background: repeating-radial-gradient(circle, rgba(27, 30, 46, 0.14) 0 2px, transparent 2px 6px);
+  box-shadow: inset 0 2px 4px rgba(27, 30, 46, 0.25);
+}
+.stick.on .knob { background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--pc) 55%, #fff) 0%, var(--pc) 55%, color-mix(in srgb, var(--pc) 75%, #000) 100%); }
 .zhint {
   position: absolute; left: 0; right: 0; bottom: calc(14px + var(--safe-b)); text-align: center;
   font-size: 13px; color: var(--muted2); letter-spacing: 0.04em; transition: opacity 0.4s; pointer-events: none;
 }
 .zhint.gone { opacity: 0; }
 
-/* yüz düğmeleri */
+/* yüz düğmeleri: koyu bir yuvanın içine oturur */
+.plate {
+  position: absolute; width: calc(var(--S) * 3.25); height: calc(var(--S) * 3.25); margin: calc(var(--S) * -1.625) 0 0 calc(var(--S) * -1.625);
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #0d101b 0 60%, #121626 61% 100%);
+  box-shadow: inset 0 8px 22px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(244, 236, 220, 0.05), 0 0 0 9px rgba(244, 236, 220, 0.02);
+}
 .fb {
+  --c: #888; --d: #555;
   position: absolute; width: var(--S); height: var(--S); margin: calc(var(--S) / -2) 0 0 calc(var(--S) / -2);
   border-radius: 50%; border: 4px solid var(--ink); display: flex; align-items: center; justify-content: center;
-  font-family: var(--display); font-weight: 700; font-size: calc(var(--S) * 0.38); color: #fff;
-  box-shadow: 0 7px 0 var(--ink); transition: transform 0.05s, box-shadow 0.05s; pointer-events: none;
+  font-family: var(--display); font-weight: 700; font-size: calc(var(--S) * 0.4); color: #fff;
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 70%, #fff) 0%, var(--c) 45%, var(--d) 100%);
+  box-shadow: 0 7px 0 var(--ink), 0 12px 18px rgba(0, 0, 0, 0.35);
+  transition: transform 0.06s, box-shadow 0.06s, filter 0.06s; pointer-events: none;
 }
-.fb span { text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
-.fb::after { content: ""; position: absolute; inset: 7%; border-radius: 50%; background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 48%); pointer-events: none; }
-.fb.a { background: #2fbf71; width: calc(var(--S) * 1.12); height: calc(var(--S) * 1.12); margin: calc(var(--S) * -0.56) 0 0 calc(var(--S) * -0.56); }
-.fb.b { background: #ff5b4a; }
-.fb.x { background: #3d7bff; }
-.fb.y { background: #ffc83d; color: var(--ink); }
-.fb.y span { text-shadow: none; }
-.fb.on { transform: translateY(5px); box-shadow: 0 2px 0 var(--ink); filter: brightness(1.08); }
+.fb span { position: relative; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.28); }
+.fb::after { content: ""; position: absolute; inset: 8% 16% 50%; border-radius: 50% 50% 46% 46%; background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0)); pointer-events: none; }
+.fb .rip { position: absolute; inset: -4px; border-radius: 50%; border: 3px solid var(--c); opacity: 0; pointer-events: none; }
+.fb.a { --c: #2fbf71; --d: #1a8a4e; width: calc(var(--S) * 1.12); height: calc(var(--S) * 1.12); margin: calc(var(--S) * -0.56) 0 0 calc(var(--S) * -0.56); }
+.fb.b { --c: #ff5b4a; --d: #c43626; }
+.fb.x { --c: #3d7bff; --d: #2452c4; }
+.fb.y { --c: #ffc83d; --d: #d99a12; color: var(--ink); }
+.fb.y span { text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4); }
+.fb.on {
+  transform: translateY(5px) scale(0.97); filter: brightness(1.12);
+  box-shadow: 0 2px 0 var(--ink), 0 0 22px color-mix(in srgb, var(--c) 70%, transparent);
+}
 
 .lost {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px;
@@ -152,6 +199,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   font-family: var(--display); font-weight: 700; font-size: 18px; white-space: nowrap; z-index: 5;
 }
 .turn { display: none; }
+.turn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform-origin: 50% 50%; animation: tilt 2.6s ease-in-out infinite; flex: none; }
+@keyframes tilt { 0%, 30% { transform: rotate(0deg); } 55%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
+.ios-tip b { color: var(--sun); }
 
 @media (orientation: portrait) {
   .bar { gap: 8px; }
@@ -159,9 +209,12 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   .sysb { padding: 0 10px; }
   .sys { gap: 6px; }
   .turn {
-    display: block; position: absolute; left: 0; right: 0; top: calc(78px + var(--safe-t)); text-align: center;
-    font-size: 13px; color: var(--muted2); padding: 0 16px;
+    display: flex; align-items: center; justify-content: center; gap: 8px; position: absolute; left: 0; right: 0; top: calc(78px + var(--safe-t));
+    font-size: 13px; color: var(--muted); padding: 0 16px;
   }
+  .sysb.ico { width: 36px; }
+  .wtx b { font-size: 19px; }
+  .av { width: 40px; height: 40px; }
 }
 @media (max-height: 340px) {
   .av { width: 38px; height: 38px; }

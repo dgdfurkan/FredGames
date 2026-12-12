@@ -1,0 +1,14 @@
+{
+  "name": "Fred Party Telefon Kolu",
+  "short_name": "Fred Kol",
+  "start_url": "pad.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#141827",
+  "theme_color": "#141827",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "assets/pad-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

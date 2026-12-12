@@ -156,7 +156,10 @@
   function dropped() {
     if (phase === 'stopped') return;
     release(true);
-    if (everOpen) $('lost').classList.remove('hidden');
+    if (everOpen && $('lost').classList.contains('hidden')) {
+      $('lost').classList.remove('hidden');
+      vibe([40, 60, 40]);
+    }
     retry(700);
   }
 
@@ -221,13 +224,13 @@
       if (typeof m.img === 'string' && m.img.indexOf('data:image/') === 0) $('avatar').src = m.img;
       avatarMark(you.slot < 0);
       document.documentElement.style.setProperty('--pc', you.color || '#ffc83d');
-      if (had !== you.slot && you.slot >= 0) buzz(40);
+      if (had !== you.slot && you.slot >= 0) vibe([22, 50, 34]);
       header();
     } else if (m.t === 'ctx') {
       ctx = { s: String(m.s || ''), g: String(m.g || '').slice(0, 40) };
       header();
     } else if (m.t === 'buzz') {
-      buzz(clamp(+m.ms || 80, 10, 600));
+      rumble(clamp(+m.ms || 80, 10, 600), clamp(m.s == null ? 0.5 : +m.s || 0, 0, 1));
     }
   }
   // oyuncu seçilmemişken avatar yerine logo
@@ -284,11 +287,12 @@
     const added = m & ~st.mask;
     for (let i = 0; i < 6; i++) if (added & (1 << i)) st.cnt[i] = (st.cnt[i] + 1) & 15;
     st.mask = m;
-    if (added) buzz(9);
+    if (added) pressFx(added);
     push(true);
   }
   function release(sendNow) {
     pointers.clear();
+    for (const el of document.querySelectorAll('[data-ui].on')) el.classList.remove('on');
     st.x = st.y = 0;
     stickOff();
     paintButtons(0);
@@ -310,7 +314,7 @@
   // =========================================================
   // DOKUNMATİK
   // =========================================================
-  const padEl = $('pad'), sz = $('sz'), bz = $('bz'), stick = $('stick'), knob = $('knob');
+  const padEl = $('pad'), sz = $('sz'), bz = $('bz'), stick = $('stick'), knob = $('knob'), glow = $('glow'), plate = $('plate');
   const fbs = [...bz.querySelectorAll('.fb')];
   const sysBtns = [...padEl.querySelectorAll('[data-sys]')];
   const SYS_BIT = { start: 4, back: 5 };
@@ -320,7 +324,8 @@
   function layout() {
     const r = bz.getBoundingClientRect();
     const zr = sz.getBoundingClientRect();
-    const S = Math.round(clamp(Math.min(r.height * 0.27, r.width * 0.25), 54, 108));
+    // düğme yuvası (yaklaşık 3,25 düğme çapı) alana sığmalı
+    const S = Math.round(clamp(Math.min(r.height * 0.27, r.width * 0.25, (Math.min(r.height, r.width * 0.92) - 16) / 3.25), 50, 108));
     const D = S * 1.0;
     const cx = r.width * 0.54, cy = r.height * 0.52;
     const pos = { 3: [cx, cy - D], 2: [cx - D, cy], 1: [cx + D, cy], 0: [cx, cy + D] };
@@ -330,12 +335,24 @@
       const b = +el.dataset.b, p = pos[b];
       el.style.left = p[0] + 'px';
       el.style.top = p[1] + 'px';
-      return { b, x: r.left + p[0], y: r.top + p[1], r: (b === 0 ? S * 1.12 : S) / 2, el };
+      return { b, x: r.left + p[0], y: r.top + p[1], r: (b === 0 ? S * 1.12 : S) / 2, el, rip: el.querySelector('.rip') };
     });
+    plate.style.left = cx + 'px';
+    plate.style.top = cy + 'px';
+    const P = Math.round(Math.min(S * 3.25, 2 * Math.min(cy, r.height - cy, cx, r.width - cx) - 8));
+    plate.style.width = plate.style.height = P + 'px';
+    plate.style.margin = -P / 2 + 'px 0 0 ' + -P / 2 + 'px';
     L.R = Math.round(clamp(Math.min(zr.width, zr.height) * 0.2, 46, 84));
     L.sz = zr;
     sz.style.setProperty('--R', L.R + 'px');
-    stickHome();
+    // çubuk tutuluyorken yeniden yerleşim (tam ekran, döndürme) onu ortaya atmasın
+    let held = null;
+    for (const p of pointers.values()) if (p.kind === 'stick') held = p;
+    if (held) {
+      held.bx = clamp(held.bx, zr.left + L.R * 0.6, zr.right - L.R * 0.6);
+      held.by = clamp(held.by, zr.top + L.R * 0.6, zr.bottom - L.R * 0.6);
+      if (held.lx != null) moveStick(held, held.lx, held.ly);
+    } else stickHome();
   }
   function stickHome() {
     const zr = L.sz;
@@ -345,6 +362,7 @@
   }
   function stickOff() {
     stick.classList.remove('on');
+    glow.style.opacity = 0;
     stickHome();
   }
   function hitBtn(x, y) {
@@ -370,6 +388,8 @@
   }
   function moveStick(p, x, y) {
     const zr = L.sz, R = L.R;
+    p.lx = x;
+    p.ly = y;
     let dx = x - p.bx, dy = y - p.by;
     let len = Math.hypot(dx, dy);
     // parmak halkadan çok uzaklaşırsa halka peşinden gelir
@@ -388,14 +408,28 @@
     st.y = ky / R;
     stick.style.transform = 'translate(' + (p.bx - zr.left) + 'px,' + (p.by - zr.top) + 'px)';
     knob.style.transform = 'translate(' + kx + 'px,' + ky + 'px)';
+    const mag = Math.min(1, len / R);
+    glow.style.opacity = mag < 0.25 ? 0 : (mag - 0.25) / 0.75;
+    if (mag > 0.25) glow.style.transform = 'rotate(' + Math.atan2(ky, kx) + 'rad)';
+    // gerçek koldaki gibi: kenara dayanınca ve yön değişince hafif tık
+    const edge = mag > 0.92;
+    const sec = mag > 0.6 ? Math.round(Math.atan2(ky, kx) / (Math.PI / 4)) & 7 : -1;
+    if (edge && !p.edge) vibe(9);
+    else if (sec >= 0 && p.sec >= 0 && sec !== p.sec && edge) vibe(5);
+    p.edge = edge;
+    p.sec = sec;
     dirty = true;
   }
 
   function onDown(e) {
     if (!pointers.size) wake();
-    if (PLATFORM === 'android' && !document.fullscreenElement && document.fullscreenEnabled && !onDown.fs) {
-      onDown.fs = true;
-      try { document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (er) { /* izin yok */ }
+    const ui = e.target.closest && e.target.closest('[data-ui]');
+    if (ui) {
+      pointers.set(e.pointerId, { kind: 'ui', el: ui });
+      ui.classList.add('on');
+      vibe(6);
+      e.preventDefault();
+      return;
     }
     const sys = e.target.closest && e.target.closest('[data-sys]');
     let p;
@@ -406,6 +440,9 @@
       stick.classList.add('on');
       $('zhint').classList.add('gone');
       pointers.set(e.pointerId, p);
+      p.edge = false;
+      p.sec = -1;
+      vibe(6);
       moveStick(p, e.clientX, e.clientY);
       push(true);
       e.preventDefault();
@@ -429,9 +466,21 @@
     e.preventDefault();
   }
   function onUp(e) {
+    // tarayıcı tam ekranı yalnızca parmak kalkarken verir
+    if (e.type === 'pointerup' && autoFull && !$('pad').classList.contains('hidden')) {
+      autoFull = false;
+      goFull();
+    }
     const p = pointers.get(e.pointerId);
     if (!p) return;
     pointers.delete(e.pointerId);
+    if (p.kind === 'ui') {
+      p.el.classList.remove('on');
+      const over = document.elementFromPoint(e.clientX, e.clientY);
+      if (e.type === 'pointerup' && over && p.el.contains(over)) uiAct(p.el.dataset.ui);
+      e.preventDefault();
+      return;
+    }
     if (p.kind === 'stick') {
       st.x = st.y = 0;
       stickOff();
@@ -468,16 +517,117 @@
     $('pad').classList.add('hidden');
     $('join').classList.remove('hidden');
   }
-  let lastBuzz = 0;
-  function buzz(ms) {
-    if (!navigator.vibrate) return;
-    // tarayıcı, ilk dokunuştan önceki titreşimi engeller ve uyarı basar
-    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
-    const t = now();
-    if (t - lastBuzz < 30) return;
-    lastBuzz = t;
-    try { navigator.vibrate(ms); } catch (e) { /* desteklenmiyor */ }
+  // ---------- Titreşim ----------
+  // Android: navigator.vibrate. iPhone'da bu yok; iOS 18 ve sonrası, dokunuş
+  // anında bir switch kutusuna tıklanınca hafif bir tık verir.
+  const canVibe = typeof navigator.vibrate === 'function';
+  const iosTap = !canVibe && PLATFORM === 'ios';
+  let hapticsOn = store.get('fgpad.vib') !== '0';
+  function iosTick() {
+    try {
+      const lab = document.createElement('label');
+      lab.setAttribute('aria-hidden', 'true');
+      lab.style.display = 'none';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.setAttribute('switch', '');
+      lab.appendChild(box);
+      document.head.appendChild(lab);
+      lab.click();
+      lab.remove();
+    } catch (e) { /* desteklenmiyor */ }
   }
+  function vibe(pattern) {
+    if (!hapticsOn) return;
+    if (canVibe) {
+      // tarayıcı, ilk dokunuştan önceki titreşimi engeller ve uyarı basar
+      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+      try { navigator.vibrate(pattern); } catch (e) { /* desteklenmiyor */ }
+    } else if (iosTap && pointers.size) iosTick();
+  }
+  // oyundan gelen sarsıntı: telefon motorunun gücü ayarlanamaz, güç aç-kapa sıklığıyla verilir
+  let rumbleUntil = 0;
+  function rumble(ms, s) {
+    if (!canVibe || !hapticsOn) return;
+    const t = now();
+    if (t < rumbleUntil - 40 && s < 0.7) return; // güçlü sarsıntı zayıfı ezer, tersi değil
+    rumbleUntil = t + ms;
+    if (s >= 0.7) return vibe(ms);
+    const on = Math.round(5 + 12 * s), off = Math.round(16 - 12 * s);
+    const pat = [];
+    for (let left = ms; left > 0 && pat.length < 40; left -= on + off) pat.push(Math.min(on, left), off);
+    vibe(pat);
+  }
+  const FB_VIBE = [16, 11, 11, 11];
+  function pressFx(added) {
+    let face = -1;
+    for (const b of L.btn) {
+      if (!(added & (1 << b.b))) continue;
+      face = face < 0 ? b.b : Math.min(face, b.b);
+      if (b.rip && b.rip.animate) {
+        b.rip.animate(
+          [{ transform: 'scale(0.7)', opacity: 0.7 }, { transform: 'scale(1.7)', opacity: 0 }],
+          { duration: 360, easing: 'cubic-bezier(.2,.7,.3,1)' },
+        );
+      }
+    }
+    vibe(face >= 0 ? FB_VIBE[face] : 8);
+  }
+  function setHaptics(on) {
+    hapticsOn = on;
+    store.set('fgpad.vib', on ? '1' : '0');
+    $('vibb').classList.toggle('off', !on);
+    if (on) vibe(18);
+  }
+
+  // ---------- Tam ekran ve yatay kilit ----------
+  const fsEnabled = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  const standalone = navigator.standalone === true || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+  const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  // telefon ve tablette ilk dokunuşta kendiliğinden tam ekrana geç
+  let autoFull = PLATFORM !== 'other' && fsEnabled && !standalone;
+  function lockLand() {
+    try {
+      if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+    } catch (e) { /* kilit desteklenmiyor */ }
+  }
+  function goFull() {
+    if (!fsEnabled || isFull()) return lockLand();
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    try {
+      const r = req.call(el, { navigationUI: 'hide' });
+      if (r && r.then) r.then(lockLand, () => {});
+      else setTimeout(lockLand, 300);
+    } catch (e) { /* izin yok */ }
+  }
+  function exitFull() {
+    const ex = document.exitFullscreen || document.webkitExitFullscreen;
+    try {
+      const r = ex && ex.call(document);
+      if (r && r.catch) r.catch(() => {});
+    } catch (e) { /* zaten değil */ }
+  }
+  function fsUI() {
+    const fsb = $('fsb');
+    fsb.classList.toggle('hidden', !fsEnabled);
+    fsb.classList.toggle('act', isFull());
+    fsb.setAttribute('aria-label', isFull() ? 'Tam ekrandan çık' : 'Tam ekran');
+    requestAnimationFrame(layout);
+  }
+  document.addEventListener('fullscreenchange', fsUI);
+  document.addEventListener('webkitfullscreenchange', fsUI);
+  function uiAct(which) {
+    if (which === 'vib') setHaptics(!hapticsOn);
+    else if (which === 'fs') {
+      if (isFull()) exitFull();
+      else goFull();
+    }
+  }
+  $('vibb').classList.toggle('off', !hapticsOn);
+  $('vibb').classList.toggle('hidden', !canVibe && !iosTap);
+  if (PLATFORM === 'ios' && !standalone && !fsEnabled) $('iostip').classList.remove('hidden');
+  fsUI();
   let lock = null;
   async function wake() {
     if (lock || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
@@ -489,6 +639,7 @@
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       wake();
+      if (PLATFORM !== 'other' && fsEnabled && !standalone && !isFull()) autoFull = true;
       if (code && phase !== 'open' && phase !== 'stopped') {
         if (sig && sig.ready) attempt();
       } else if (phase === 'open') push(true);
@@ -514,6 +665,10 @@
       return;
     }
     everOpen = false;
+    if (autoFull) {
+      autoFull = false;
+      goFull();
+    }
     begin(c);
   });
   window.addEventListener('hashchange', () => {

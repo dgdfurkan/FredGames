@@ -135,6 +135,9 @@ Kol yetmiyorsa telefon da kol olur. Uygulama kurmak gerekmez, iPhone ve Android'
 3. Telefonu yan çevir. Solda başparmağınla sürüklediğin bir çubuk, sağda A B X Y düğmeleri var. Oyuncular ekranında A'ya basınca oyuna katılırsın.
 
 - Telefon ekranında oyuncunun karakteri, adı ve o an ne yapması gerektiği yazar. Sağ üstte gecikme milisaniye olarak görünür.
+- Telefon gerçek kol gibi titrer: düğmeye basınca, çubuk kenara dayanınca ve oyunda bir şey çarpınca. Üstteki titreşim simgesi titreşimi açıp kapatır. iPhone'da yalnızca dokunuşlarda hafif bir tık hissedilir (iOS 18 ve sonrası).
+- Android'de kol ilk dokunuşta tam ekrana geçer ve yatay kilitlenir. Tam ekrandan çıkarsan üstteki simgeyle geri dönebilirsin.
+- iPhone'da Safari sayfaları tam ekran açamaz. Tam ekran için Safari'de **Paylaş › Ana Ekrana Ekle**'ye dokun ve kolu ana ekrandaki **Fred Kol** simgesinden aç. İlk açılışta kodu bir kez yazman gerekir.
 - Bilgisayar ve telefonlar internete bağlı olmalı. Eşleşme internet üzerinden yapılır, tuşlar ise telefondan bilgisayara doğrudan gider. Bu yüzden telefonlar ve bilgisayar aynı Wi-Fi'de olmalı.
 - Telefon ekranı kapanırsa ya da başka uygulamaya geçersen oyun duraklar. Kol sayfasına dönünce aynı oyuncuya kendiliğinden bağlanır.
 - Oyun sayfası yenilense de telefonlar birkaç saniyede kendiliğinden geri bağlanır. Kod oyunu kapatıp açınca değişmez. **Yeni Kod** ile değiştirebilirsin.
