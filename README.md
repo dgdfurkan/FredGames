@@ -1,6 +1,6 @@
 # Fred Party
 
-Fred Games imzalı, aynı ekranda 1 ile 4 kişinin oynadığı 13 oyunluk bir parti koleksiyonu. Oyun kolu, klavye ya da ikisi karışık oynanır. Kurulum, internet bağlantısı ve hesap gerekmez. Bütün görseller ve sesler kodla üretilir, dışarıdan dosya yüklenmez.
+Fred Games imzalı, aynı ekranda 1 ile 4 kişinin oynadığı 13 oyunluk bir parti koleksiyonu. Oyun kolu, klavye, telefon ya da hepsi karışık oynanır. Kurulum ve hesap gerekmez. İnternet yalnızca telefonu kol yapmak için gerekir. Bütün görseller ve sesler kodla üretilir, dışarıdan dosya yüklenmez.
 
 ## Nasıl Açılır
 
@@ -41,7 +41,7 @@ Her oyundan önce o oyunun tanıtım ekranı çıkar. Her oyuncunun kendi sütun
 | Numpad | Num 8 4 5 6 | Num 0 | Num , | Num 7 | Num 9 | Num 1 / Num 3 |
 | Oyun kolu | Sol çubuk, D-Pad | A | B | X | Y | LB / RB |
 
-- Tek klavyede iki kişi rahat oynar: biri WASD, biri Oklar.
+- Tek klavyede iki kişi rahat oynar: biri WASD, biri Oklar. Kol sayısı yetmiyorsa aşağıdaki iki yol var.
 - Xbox, PlayStation ve Switch Pro kolları kendiliğinden tanınır. Ekranda o kolun kendi düğme adları görünür.
 - Bluetooth kolu önce bilgisayarla eşleştir, sonra oyundayken herhangi bir tuşuna bas.
 - **Esc** ya da kolda **Start / Menu** oyunu duraklatır. Duraklatma ekranında herkesin tuşları yazar.
@@ -58,7 +58,7 @@ Her oyunun sonunda kürsü ve turnuva tablosu çıkar. Puanlar tarayıcıda sakl
 
 | Oyun | Tür | Kişi | Kısaca |
 |---|---|---|---|
-| Kanat Çırp | Refleks | 1-4 | Sütunların arasından geç, altın topla, rakibini çarparak yoldan çıkar. Her tur başka bir bölgede. |
+| Kanat Çırp | Refleks | 1-4 | Sütunların arasından geç, altın topla, seriyi bozma. Kuşlar birbirinin içinden geçer, kimse kimseyi düşürmez. Her tur başka bir bölgede. |
 | Sumo Arenası | Kapışma | 2-4 | Halatın dışına basan elenir, halka daralır. Elenen kenardan tuz atarak oyuna karışır. |
 | Işık Motoru | Strateji | 2-4 | Arkanda ışık duvarı bırakırsın. Rakibin önünü kes, onu köşeye sıkıştır. Turbo ve zıplama var. |
 | Bomba Labirenti | Kapışma | 2-4 | Bomba bırak, sandıkları patlat, güçlendirme topla. Bir süre sonra duvarlar içeri kapanır. |
@@ -105,14 +105,51 @@ Canı biten oyuncu bayılır. Bir arkadaşı yanına gelip A'yı basılı tutars
 | X | Seçili eşyayı kullan |
 | Y | Kısa bas: eşya değiştir. Basılı tut: büyük harita |
 
+### Tuşları Değiştirmek
+
+**Ayarlar › Klavye Tuşları** ekranında dört klavye düzeninin her tuşu değiştirilebilir.
+
+- Değiştirmek istediğin tuşun kutusuna gel, A'ya bas, sonra yeni tuşa bas.
+- Yeni tuş başka bir yerde kullanılıyorsa iki tuş yer değiştirir. Hiçbir tuş iki işe birden bağlanmaz.
+- **Esc** vazgeçer. **Backspace** isteğe bağlı tuşu (X, Y, L, R) boşaltır.
+- Esc, Tab, F tuşları ve Windows tuşu atanamaz.
+- Kullanmadığın düzeni **Bu Düzeni Kapat** ile kapatırsın. Kapalı düzenin tuşları oyunu etkilemez.
+- Ayarlar kaydedilir, oyunu kapatıp açınca aynı kalır.
+
+Hazır düzenler:
+
+| Düzen | Ne İşe Yarar |
+|---|---|
+| Standart | WASD, Oklar, IJKL ve Numpad. |
+| Tek Klavyede İki Kişi | Soldaki oyuncu WASD ve Boşluk, sağdaki oyuncu Oklar ve yanındaki tuşlar. İki kişinin elleri birbirine değmez. |
+| Geniş Aralık | Üç kişi: WASD, Numpad ve Oklar, aralarında boşluk kalır. |
+
+Menüde ok tuşları, Enter ve Backspace her zaman çalışır, bu tuşlar başka bir düzene verilmiş olsa bile.
+
+### Telefonu Kol Yapmak
+
+Kol yetmiyorsa telefon da kol olur. Uygulama kurmak gerekmez, iPhone ve Android'in tarayıcısı yeterli.
+
+1. Oyunda **Ayarlar › Telefonu Kol Yap**'ı aç ya da Oyuncular ekranında **Telefonla Katıl**'a bas.
+2. Telefonun kamerasıyla ekrandaki QR kodu okut. QR okutamazsan telefonda `dgdfurkan.github.io/FredGames/pad.html` adresini aç ve ekrandaki 6 harfli kodu yaz.
+3. Telefonu yan çevir. Solda başparmağınla sürüklediğin bir çubuk, sağda A B X Y düğmeleri var. Oyuncular ekranında A'ya basınca oyuna katılırsın.
+
+- Telefon ekranında oyuncunun karakteri, adı ve o an ne yapması gerektiği yazar. Sağ üstte gecikme milisaniye olarak görünür.
+- Bilgisayar ve telefonlar internete bağlı olmalı. Eşleşme internet üzerinden yapılır, tuşlar ise telefondan bilgisayara doğrudan gider. Bu yüzden telefonlar ve bilgisayar aynı Wi-Fi'de olmalı.
+- Telefon ekranı kapanırsa ya da başka uygulamaya geçersen oyun duraklar. Kol sayfasına dönünce aynı oyuncuya kendiliğinden bağlanır.
+- Oyun sayfası yenilense de telefonlar birkaç saniyede kendiliğinden geri bağlanır. Kod oyunu kapatıp açınca değişmez. **Yeni Kod** ile değiştirebilirsin.
+- Telefonu kendini Xbox kolu gibi tanıtan bir uygulamayla da bağlayabilirsin. Windows onu gerçek kol sanar, oyun da öyle görür.
+
 ### Blok Dünya 3D'de Klavye
 
-Sağ ve sol tuşları döndürür, ileri ve geri yürütür. **B**'yi basılı tutup ileri ya da geri basınca yukarı ya da aşağı bakarsın, **B**'ye kısa basınca blok koyarsın. Tek bloklu basamaklara kendiliğinden çıkarsın. Aşağı bakıp blok koyunca bir blok yükselirsin, kule böyle yapılır. Kolda sağ çubukla bakılır.
+Sağ ve sol tuşları döndürür, ileri ve geri yürütür. **B**'yi basılı tutup ileri ya da geri basınca yukarı ya da aşağı bakarsın, **B**'ye kısa basınca blok koyarsın. Tek bloklu basamaklara kendiliğinden çıkarsın. Aşağı bakıp blok koyunca bir blok yükselirsin, kule böyle yapılır. Kolda sağ çubukla bakılır. Telefonda klavyedeki gibi B basılı tutularak bakılır, Y ile zıplanır.
 
 ## Sorun Giderme
 
 - **Ses gelmiyor:** tarayıcılar sesi ilk tuştan sonra açar. Bir tuşa bas. Müzik ve efekt sesi Ayarlar'dan ayrı ayrı ayarlanır.
 - **Kol algılanmıyor:** kolda bir tuşa bas. Hâlâ yoksa kolu çıkarıp tak ya da Bluetooth eşleşmesini yenile. Oyuncular ekranında her kartın altında o oyuncunun cihazı yazar.
+- **Telefon bağlanmıyor:** telefonun mobil veride değil, bilgisayarla aynı Wi-Fi'de olduğuna bak. Misafir ağları ve bazı şirket ağları cihazların birbirini görmesini engeller, öyle bir ağda telefon bağlanmaz. Telefon ekranında **Bağlantı koptu** yazıyorsa kendisi yeniden dener.
+- **İki kişi aynı tuşa basıyor:** Ayarlar › Klavye Tuşları'ndan **Tek Klavyede İki Kişi** düzenini seç.
 - **Güncellemeden sonra eski sürüm açılıyor:** `python3 dev/serve.py` ile aç ya da tarayıcıda Ctrl+F5 yap.
 - **Blok Dünya 3D açılmıyor:** WebGL gerekir. Chrome ya da Edge'in güncel sürümünü kullan.
 - **Ekranın kenarlarında boşluk var:** oyun 16:9 çizilir. Tam ekran aç.

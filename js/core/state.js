@@ -38,6 +38,11 @@
     } catch (e) { /* bozuk kayıt: varsayılanlar kalır */ }
     FG.Audio.vol.music = S.settings.music;
     FG.Audio.vol.sfx = S.settings.sfx;
+    FG.Input.loadKeys(S.settings.keys);
+  };
+  S.saveKeys = function () {
+    S.settings.keys = FG.Input.keysData();
+    S.save();
   };
   S.save = function () {
     try {

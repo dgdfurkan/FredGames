@@ -77,6 +77,7 @@
 
   FG.State.load();
   FG.MenuBG.init();
+  if (FG.Phone) FG.Phone.boot();
 
   FG.tick = function (dt) {
     try {

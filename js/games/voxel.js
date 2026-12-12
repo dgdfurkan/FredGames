@@ -451,12 +451,13 @@
     updPlayer(o, dt) {
       const c = o.p.in;
       const kb = c.type === 'kb';
+      const tank = kb || !!c.phone; // sağ çubuk yok: sol çubukla dön, B basılıyken bak
       if (o.flash > 0) o.flash -= dt;
       if (o.msg) { o.msg.t -= dt; if (o.msg.t <= 0) o.msg = null; }
       // bakış: kolda sağ çubuk, klavyede B basılıyken ileri/geri (ya da X/Y)
-      let pitchIn = kb ? (c.down('y') ? 1 : 0) - (c.down('x') ? 1 : 0) : -c.ry;
+      let pitchIn = kb ? (c.down('y') ? 1 : 0) - (c.down('x') ? 1 : 0) : tank ? 0 : -c.ry;
       let look = false;
-      if (kb) {
+      if (tank) {
         if (c.pressed('b')) { o.bHold = 0; o.bLooked = false; }
         if (c.down('b')) {
           o.bHold += dt;
@@ -466,7 +467,7 @@
       } else o.yaw += c.rx * 2.8 * dt;
       o.pitch = U.clamp(o.pitch + pitchIn * 1.9 * dt, -1.5, 1.45);
       // yürüme
-      const fwd = look ? 0 : -c.y, str = kb ? 0 : c.x;
+      const fwd = look ? 0 : -c.y, str = tank ? 0 : c.x;
       const fx = Math.sin(o.yaw), fz = -Math.cos(o.yaw), rx = Math.cos(o.yaw), rz = Math.sin(o.yaw);
       let mx = fx * fwd + rx * str, mz = fz * fwd + rz * str;
       const m = Math.hypot(mx, mz);
@@ -526,7 +527,7 @@
         }
       } else { o.mineT = 0; o.mineKey = ''; }
       // klavyede B bırakılınca (bakmak için kullanılmadıysa) blok koyar; kolda B ya da LT basınca
-      const placeNow = kb ? c.released('b') && !o.bLooked : c.pressed('b') || c.pressed('lt');
+      const placeNow = tank ? c.released('b') && !o.bLooked : c.pressed('b') || c.pressed('lt');
       if (placeNow) this.place(o);
     }
     place(o) {
@@ -779,7 +780,7 @@
       g.strokeStyle = '#fff';
       g.lineWidth = 2;
       g.stroke();
-      FX.text(g, p.in.type === 'kb' ? I.label(p.device, 'a') + ' basılı: kaz · ' + I.label(p.device, 'b') + ': koy · ' + I.label(p.device, 'b') + ' basılı + ileri/geri: bak' : 'A basılı: kaz · B: blok koy · aşağı bakıp B: yüksel', v.x + 70, v.y + v.h - 37, 18, 'rgba(255,255,255,0.85)', { align: 'left', stroke: 'rgba(0,0,0,0.6)', sw: 4, weight: 700 });
+      FX.text(g, p.in.type === 'kb' || p.in.phone ? I.label(p.device, 'a') + ' basılı: kaz · ' + I.label(p.device, 'b') + ': koy · ' + I.label(p.device, 'b') + ' basılı + ileri/geri: bak' + (p.in.phone ? ' · Y: zıpla' : '') : 'A basılı: kaz · B: blok koy · aşağı bakıp B: yüksel', v.x + 70, v.y + v.h - 37, 18, 'rgba(255,255,255,0.85)', { align: 'left', stroke: 'rgba(0,0,0,0.6)', sw: 4, weight: 700 });
       g.restore();
     }
     draw(g) {

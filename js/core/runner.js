@@ -282,7 +282,7 @@
     const lost = R.ctx && R.ctx.players.find((p) => !p.in.connected);
     if (lost) {
       A.play('error');
-      FG.UI.toast(lost.name + ' için kol bağlantısı bekleniyor', 'err', 'pad');
+      FG.UI.toast(lost.name + ' için ' + (lost.in.phone ? 'telefon' : 'kol') + ' bağlantısı bekleniyor', 'err', lost.in.phone ? 'phone' : 'pad');
       return;
     }
     R.paused = false;
@@ -305,7 +305,7 @@
   I.on((type, c) => {
     if (type === 'disconnect' && R.active && R.ctx && R.ctx.players.some((p) => p.device === c.id)) {
       const p = R.ctx.players.find((x) => x.device === c.id);
-      FG.UI.toast((p ? p.name + ': ' : '') + 'kol bağlantısı koptu, oyun duraklatıldı', 'err', 'pad');
+      FG.UI.toast((p ? p.name + ': ' : '') + (c.phone ? 'telefon' : 'kol') + ' bağlantısı koptu, oyun duraklatıldı', 'err', c.phone ? 'phone' : 'pad');
       if (R.state === 'play' || R.state === 'count') R.pause();
     }
   });

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#141827">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fred Kol">
+  <meta name="format-detection" content="telephone=no">
+  <title>Fred Party · Telefon Kolu</title>
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="css/pad.css?v=8">
+</head>
+<body>
+  <main id="join" class="screen">
+    <div class="jbox">
+      <div class="brand">
+        <img src="assets/icon.svg" alt="" width="64" height="64">
+        <div><div class="wm"><span>FRED</span> <b>GAMES</b></div><div class="kick">Telefon Kolu</div></div>
+      </div>
+      <div class="jstat" id="jstat"><i class="spin"></i><span id="jtext">Hazırlanıyor</span></div>
+      <p class="jsub" id="jsub"></p>
+      <form id="cform" class="cform" autocomplete="off">
+        <label for="code">Oyun ekranındaki kod</label>
+        <div class="crow">
+          <input id="code" maxlength="7" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="ABC 123" enterkeyhint="go">
+          <button type="submit" id="cgo">Bağlan</button>
+        </div>
+        <div class="cerr" id="cerr"></div>
+      </form>
+      <p class="tip">Kodu oyunda <b>Ayarlar › Telefonu Kol Yap</b> ekranında ya da Oyuncular ekranının altında bulursun. Telefon ile oyunun açık olduğu bilgisayar aynı Wi-Fi ağında ve internete bağlı olmalı.</p>
+    </div>
+  </main>
+
+  <main id="pad" class="screen hidden" aria-label="Telefon kolu">
+    <header class="bar">
+      <div class="who">
+        <div class="av"><img id="avatar" alt=""></div>
+        <div class="wtx"><b id="pname">Telefon Kolu</b><span id="phint">Bağlandı</span></div>
+      </div>
+      <div class="sys">
+        <span class="net" id="net"><i></i><em id="rtt"></em></span>
+        <button class="sysb" data-sys="back" type="button"><svg viewBox="0 0 24 24"><path d="M10 6l-6 6 6 6M4 12h16"/></svg><span>Geri</span></button>
+        <button class="sysb" data-sys="start" type="button"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg><span>Menü</span></button>
+      </div>
+    </header>
+    <section class="zone sz" id="sz">
+      <div class="stick" id="stick"><div class="ring"></div><div class="knob" id="knob"></div></div>
+      <div class="zhint" id="zhint">Başparmağını sürükle</div>
+    </section>
+    <section class="zone bz" id="bz">
+      <div class="fb y" data-b="3"><span>Y</span></div>
+      <div class="fb x" data-b="2"><span>X</span></div>
+      <div class="fb b" data-b="1"><span>B</span></div>
+      <div class="fb a" data-b="0"><span>A</span></div>
+    </section>
+    <div class="lost hidden" id="lost"><i class="spin"></i><span>Bağlantı koptu, yeniden bağlanıyor</span></div>
+    <div class="turn" id="turn">Telefonu yan çevirirsen daha rahat oynarsın</div>
+  </main>
+
+  <script src="js/core/net.js?v=8"></script>
+  <script src="js/pad.js?v=8"></script>
+</body>
+</html>

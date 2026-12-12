@@ -86,7 +86,7 @@
     return e;
   };
   UI.genericNav = (devs) => {
-    devs = devs || I.list();
+    devs = devs || I.list().concat([I.menuDev]);
     for (const c of devs) {
       if (c.nav) {
         if (UI.focus && UI.focus._adj && (c.nav === 'left' || c.nav === 'right')) {
@@ -216,7 +216,7 @@
     UI.show('intro');
   };
   boot.update = () => {
-    if (I.list().some((c) => c.anyPressed())) boot.go();
+    if (I.list().some((c) => c.anyPressed()) || I.menuDev.anyPressed()) boot.go();
     return true;
   };
   boot.el.addEventListener('pointerdown', () => boot.go());
@@ -232,7 +232,7 @@
   };
   intro.update = (dt) => {
     FG.Intro.update(dt);
-    if (I.list().some((c) => c.pressed('a') || c.pressed('start')) || I.esc) FG.Intro.skip();
+    if (I.list().some((c) => c.pressed('a') || c.pressed('start')) || I.menuDev.pressed('a') || I.esc) FG.Intro.skip();
     return true;
   };
   intro.el.addEventListener('pointerdown', () => FG.Intro.skip());
@@ -260,8 +260,9 @@
     const bar = title.el.querySelector('.devbar');
     const pads = I.pads();
     let html = '<span class="chip on">' + ico('keyboard') + 'Klavye Hazır</span>';
-    pads.forEach((c) => (html += '<span class="chip on' + (c.id === flashId ? ' flash' : '') + '">' + ico('pad') + esc(c.name) + ' ' + (c.index + 1) + '</span>'));
+    pads.forEach((c) => (html += '<span class="chip on' + (c.id === flashId ? ' flash' : '') + '">' + ico(I.deviceIcon(c.id)) + esc(I.deviceName(c.id)) + '</span>'));
     if (!pads.length) html += '<span class="chip">' + ico('pad') + 'Kol bağlamak için koldaki herhangi bir tuşa bas</span>';
+    if (FG.Phone && FG.Phone.on && !pads.some((c) => c.phone)) html += '<span class="chip">' + ico('phone') + 'Telefon kodu: ' + esc(FG.Phone.prettyCode()) + '</span>';
     html += '<span class="chip" style="margin-left:auto">' + ico('expand') + 'F11 Tam Ekran</span>';
     bar.innerHTML = html;
   };
@@ -278,6 +279,8 @@
   const backBtn = UI.btn('Geri', () => UI.show('title'), { cls: 'btn small ghost', icon: 'back' });
   const goBtn = UI.btn('Devam', () => lobby.proceed(), { cls: 'btn small primary', icon: 'next' });
   lobby.el.querySelector('.lf-l').appendChild(backBtn);
+  const phoneBtn = UI.btn('Telefonla Katıl', () => UI.show('phones', { from: 'lobby' }), { cls: 'btn small ghost', icon: 'phone' });
+  lobby.el.querySelector('.lf-l').appendChild(phoneBtn);
   lobby.el.querySelector('.lf-r').appendChild(goBtn);
   const ROWS = ['sp', 'hat', 'color', 'name', 'gender', 'slot', 'ready'];
   const OSK = ['A', 'B', 'C', 'Ç', 'D', 'E', 'F', 'G', 'Ğ', 'H', 'I', 'İ', 'J', 'K', 'L', 'M', 'N', 'O', 'Ö', 'P', 'R', 'S', 'Ş', 'T', 'U', 'Ü', 'V', 'Y', 'Z', 'Q', 'W', 'X'];
@@ -298,12 +301,12 @@
     return c.toDataURL();
   })();
   function joinKeysHTML() {
-    return '<div class="jk">' +
-      '<span class="btnglyph a">A</span><span>Oyun Kolu</span>' +
-      '<span class="cap">Boşluk</span><span>WASD</span>' +
-      '<span class="cap">Enter</span><span>Ok Tuşları</span>' +
-      '<span class="cap">H</span><span>IJKL</span>' +
-      '<span class="cap">Num 0</span><span>Sayı Tuşları</span></div>';
+    let html = '<div class="jk"><span class="btnglyph a">A</span><span>' + (FG.Phone && FG.Phone.on ? 'Kol · Telefon' : 'Oyun Kolu') + '</span>';
+    I.KB.forEach((s) => {
+      if (!I.schemeOn(s) || S.byDevice(s.id)) return;
+      html += '<span class="cap">' + esc(I.label(s.id, 'a')) + '</span><span>' + esc(s.short === 'Oklar' ? 'Ok Tuşları' : s.short === 'Numpad' ? 'Sayı Tuşları' : s.short) + '</span>';
+    });
+    return html + '</div>';
   }
   lobby.renderEmpty = (slot) => {
     const c = lobby.cards[slot];
@@ -368,7 +371,8 @@
         off = h('div', 'pc-off');
         c.el.appendChild(off);
       }
-      off.innerHTML = '<b>Kol Bağlantısı Koptu</b><span>Kolu yeniden bağlayıp bir tuşa basınca bu karta geri döner.</span><span>' + Math.ceil(p.lostT || 0) + ' sn içinde yer boşaltılacak</span>';
+      const isPh = !!I.get(p.device).phone;
+      off.innerHTML = '<b>' + (isPh ? 'Telefon' : 'Kol') + ' Bağlantısı Koptu</b><span>' + (isPh ? 'Telefonda kol sayfasını açınca bu karta kendiliğinden geri döner.' : 'Kolu yeniden bağlayıp bir tuşa basınca bu karta geri döner.') + '</span><span>' + Math.ceil(p.lostT || 0) + ' sn içinde yer boşaltılacak</span>';
     } else if (off) off.remove();
     const leave = p.leaveT > 0 ? Math.min(1, p.leaveT / 0.7) : 0;
     c.el.querySelector('.pc-legend').innerHTML = '<span class="it">' + I.glyph(p.device, 'a', true) + 'Seç</span><span class="it">' + I.glyph(p.device, 'b', true) + (p.ready ? 'Vazgeç' : leave > 0 ? 'Ayrılıyor ' + Math.round(leave * 100) + '%' : 'Basılı Tut: Ayrıl') + '</span>';
@@ -712,11 +716,11 @@
         pick.device = c.id;
         pick.lostT = 0;
         UI.toast(c.name + ' yeniden bağlandı: ' + pick.name, null, 'pad');
-      } else UI.toast(c.name + ' bağlandı (Kol ' + (c.index + 1) + ')', null, 'pad');
+      } else UI.toast(c.phone ? I.deviceName(c.id) + ' bağlandı' + (mine ? ': ' + mine.name : '') : c.name + ' bağlandı (Kol ' + (c.index + 1) + ')', null, c.phone ? 'phone' : 'pad');
       A.play('pop', { p: 1.3 });
     } else if (type === 'disconnect') {
       const p = S.byDevice(c.id);
-      if (!(FG.Runner && FG.Runner.active)) UI.toast(c.name + ' ayrıldı' + (p ? ': ' + p.name : ''), 'err', 'pad');
+      if (!(FG.Runner && FG.Runner.active)) UI.toast((c.phone ? I.deviceName(c.id) : c.name) + ' ayrıldı' + (p ? ': ' + p.name : ''), 'err', c.phone ? 'phone' : 'pad');
       if (p) p.lostT = 12;
     }
     if (UI.curName === 'title') UI.refreshDevBar(type === 'connect' ? c.id : null);

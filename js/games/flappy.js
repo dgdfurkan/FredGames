@@ -169,7 +169,7 @@
       for (let i = 0; i < 8; i++) this.clouds.push({ x: U.rand(0, W), y: U.rand(60, 480), s: U.rand(0.6, 1.3), k: U.rand(0.12, 0.4) });
       const n = this.birds.length;
       this.birds.forEach((b, i) => {
-        b.baseX = 470 + i * 55;
+        b.baseX = 460 + i * 66;
         b.baseY = n > 1 ? 330 + (i * 330) / (n - 1) : 480;
         b.x = b.baseX; b.y = b.baseY; b.vy = 0; b.rot = 0; b.alive = true; b.inv = 0; b.shield = 0; b.mag = 0; b.streak = 0;
         b.respawn = 0; b.deadT = 0; b.landed = false; b.roundPts = 0;
@@ -448,26 +448,7 @@
         }
       }
       if (this.loose.length) this.loose = this.loose.filter((c) => !c.taken && c.x > -60);
-      // birbirine çarpma: hız değiş tokuşu
-      const al = this.birds.filter((b) => b.alive);
-      for (let i = 0; i < al.length; i++) {
-        for (let j = i + 1; j < al.length; j++) {
-          const a = al[i], c = al[j];
-          const ddx = c.x - a.x, ddy = c.y - a.y;
-          const d = Math.hypot(ddx, ddy), min = R * 1.8;
-          if (d >= min) continue;
-          const s = ddy === 0 ? 1 : Math.sign(ddy);
-          const ov = (min - d) / 2;
-          a.y -= s * ov; c.y += s * ov;
-          if ((c.vy - a.vy) * s < 0) {
-            const t = a.vy; a.vy = c.vy * 0.9; c.vy = t * 0.9;
-            a.squash = c.squash = 0.86;
-            A.play('bump', { pan: this.pan(a) });
-            FX.burst((a.x + c.x) / 2, (a.y + c.y) / 2, { n: 6, color: ['#fffaf0', '#e6dccb'], speed: [60, 180], size: 6, shape: 'e', g: 200, life: [0.4, 0.7] });
-            this.say(a, 'angry', 0.5); this.say(c, 'angry', 0.5);
-          }
-        }
-      }
+      // kuşlar birbirine çarpmaz: herkes kendi uçuşundan sorumlu, kimse kimseyi düşürmez
     }
     gainCoin(b, n, x, y) {
       b.coins += n;
@@ -719,7 +700,7 @@
     color: '#4cc9f0',
     color2: '#1d4e89',
     tag: 'Refleks',
-    desc: 'Dört kanatlı yolcu aynı gökyüzünde. Sütunların arasından geç, altın topla, rakibini çarparak yoldan çıkar. Her tur başka bir bölgede geçer.',
+    desc: 'Dört kanatlı yolcu aynı gökyüzünde. Sütunların arasından geç, altın topla, seriyi bozma. Kuşlar birbirinin içinden geçer, kimse kimseyi düşürmez. Her tur başka bir bölgede geçer.',
     rules: [
       'Her sütun geçişi 1 puan. Tam ortadan geçersen 1 puan daha.',
       'Arka arkaya 5 sütun geçince seri bonusu alırsın. Düşersen seri sıfırlanır.',

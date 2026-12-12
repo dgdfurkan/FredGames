@@ -380,7 +380,9 @@
   // =========================================================
   const set = UI.screen('settings', 'settings');
   set.el.innerHTML = UI.head('Ayarlar', 'Ayarlar', 'Değerleri sağ ve sol yön tuşlarıyla değiştir.') + '<div class="set-list"></div>' +
-    '<div class="set-side panel"><h4>Oyun Kolları</h4><p>Xbox ve PlayStation kolları Chrome ya da Edge\'de kurulum gerektirmeden çalışır. Kol bağlıyken bir tuşa bas, ekranın sağ üstünde bildirim çıkar.</p><h4 style="margin-top:22px">Görüntü</h4><p>Hızlı mod, eski bilgisayarlarda çözünürlüğü düşürüp kare hızını korur.</p></div>' +
+    '<div class="set-side panel"><h4>Oyun Kolları</h4><p>Xbox ve PlayStation kolları Chrome ya da Edge\'de kurulum gerektirmeden çalışır. Kol bağlıyken bir tuşa bas, ekranın sağ üstünde bildirim çıkar.</p>' +
+    '<h4 style="margin-top:22px">Kol Yetmiyorsa</h4><p><b>Telefonu Kol Yap</b> ile telefonlar QR kodla bağlanır, uygulama gerekmez. <b>Klavye Tuşları</b> ekranında tek klavyeyi iki kişiye bölebilirsin.</p>' +
+    '<h4 style="margin-top:22px">Görüntü</h4><p>Hızlı mod, eski bilgisayarlarda çözünürlüğü düşürüp kare hızını korur.</p></div>' +
     UI.hintsHTML([['move', 'Değiştir'], ['a', 'Seç'], ['b', 'Geri']]);
   const setList = set.el.querySelector('.set-list');
   function row(icon, label, render, adj, act) {
@@ -409,6 +411,14 @@
       S.save();
       A.play('coin');
     }));
+    const keysRow = row('keyboard', 'Klavye Tuşları', () => '<span class="opt"><span class="on">' + esc(keysPresetName()) + '</span></span><span class="go">' + ico('next') + '</span>', () => {}, () => UI.show('keys', { from: 'settings' }));
+    setList.appendChild(keysRow);
+    const phRow = row('phone', 'Telefonu Kol Yap', () => {
+      const P = FG.Phone;
+      const n = P.on ? P.list().length : 0;
+      return '<span class="tg' + (P.on ? ' on' : '') + '">' + (!P.supported ? 'Desteklenmiyor' : P.on ? (n ? n + ' telefon bağlı' : 'Açık') : 'Kapalı') + '</span><span class="go">' + ico('next') + '</span>';
+    }, () => {}, () => UI.show('phones', { from: 'settings' }));
+    setList.appendChild(phRow);
     setList.appendChild(row('vibrate', 'Kol Titreşimi', () => tog(S.settings.rumble), () => {
       S.settings.rumble = !S.settings.rumble;
       S.save();
@@ -442,14 +452,17 @@
     '<text x="400" y="176" font-size="18" font-weight="800" text-anchor="middle" fill="#fff" font-family="Arial">A</text><text x="436" y="141" font-size="18" font-weight="800" text-anchor="middle" fill="#fff" font-family="Arial">B</text><text x="364" y="141" font-size="18" font-weight="800" text-anchor="middle" fill="#fff" font-family="Arial">X</text><text x="400" y="106" font-size="18" font-weight="800" text-anchor="middle" fill="#1b1e2e" font-family="Arial">Y</text>' +
     '<circle cx="330" cy="210" r="26" fill="#e8dcc4" stroke="#1b1e2e" stroke-width="6"/><circle cx="330" cy="210" r="12" fill="#1b1e2e"/>' +
     '<rect x="232" y="104" width="22" height="14" rx="7" fill="#1b1e2e"/><rect x="268" y="104" width="22" height="14" rx="7" fill="#1b1e2e"/></svg>';
-  ctl.el.innerHTML = UI.head('Kontroller', 'Kontroller', 'Bir klavyede iki ya da üç kişi rahatça oynayabilir. Kollarla karışık da olur.') + '<div class="ctrl-grid"></div>' + UI.hintsHTML([['b', 'Geri']]);
+  ctl.el.innerHTML = UI.head('Kontroller', 'Kontroller', 'Bir klavyede iki ya da üç kişi rahatça oynayabilir. Kollar ve telefonlarla karışık da olur.') + '<div class="ctl-btns"></div><div class="ctrl-grid"></div>' + UI.hintsHTML([['a', 'Seç'], ['b', 'Geri']]);
+  const ctlBtns = ctl.el.querySelector('.ctl-btns');
+  ctlBtns.appendChild(UI.btn('Tuşları Değiştir', () => UI.show('keys', { from: 'controls' }), { cls: 'btn small', icon: 'keyboard' }));
+  ctlBtns.appendChild(UI.btn('Telefonu Kol Yap', () => UI.show('phones', { from: 'controls' }), { cls: 'btn small', icon: 'phone' }));
   ctl.enter = () => {
     const gridEl = ctl.el.querySelector('.ctrl-grid');
     const pads = I.pads();
-    let html = '<div class="cbox pad"><h4>' + ico('pad') + 'Oyun Kolu</h4>' + PAD_SVG +
+    let html = '<div class="cbox pad"><h4>' + ico('pad') + 'Oyun Kolu ve Telefon</h4>' + PAD_SVG +
       '<div class="cl"><span>Hareket</span><b>Sol çubuk ya da yön tuşları</b></div><div class="cl"><span>Aksiyon</span><span class="btnglyph a">A</span></div><div class="cl"><span>İkinci Tuş</span><span class="btnglyph b">B</span></div><div class="cl"><span>Duraklat</span><b>Menü tuşu</b></div>' +
-      '<div class="cl"><span>Bağlı Kollar</span><b>' + (pads.length ? pads.map((c) => esc(c.name) + ' ' + (c.index + 1)).join(', ') : 'Yok. Koldaki bir tuşa bas.') + '</b></div></div>';
-    I.KB.forEach((s) => {
+      '<div class="cl"><span>Bağlı</span><b>' + (pads.length ? pads.map((c) => esc(I.deviceName(c.id))).join(', ') : 'Yok. Koldaki bir tuşa bas.') + '</b></div></div>';
+    I.KB.filter((s) => I.schemeOn(s)).forEach((s) => {
       const id = s.id;
       html += '<div class="cbox"><h4>' + ico('keyboard') + esc(s.short) + ' <small>' + esc(s.side) + '</small></h4>' +
         '<div class="cl"><span>Hareket</span><span class="kk">' + I.moveGlyph(id) + '</span></div>' +
@@ -459,5 +472,280 @@
     gridEl.innerHTML = html;
   };
   ctl.back = () => UI.show('title');
-  ctl.defaultFocus = () => null;
+  ctl.defaultFocus = () => ctlBtns.firstChild;
+
+  // =========================================================
+  // KLAVYE TUŞLARI
+  // =========================================================
+  const ACT_NAMES = { up: 'Yukarı', down: 'Aşağı', left: 'Sol', right: 'Sağ', a: 'Aksiyon (A)', b: 'İkinci (B)', x: 'X Tuşu', y: 'Y Tuşu', l: 'L Tuşu', r: 'R Tuşu' };
+  function keysPresetKey() {
+    const cur = I.keysData();
+    for (const k in I.PRESETS) {
+      const m = I.presetMaps(k);
+      if (I.KB.every((sc) => I.ACTS.every((a) => (cur[sc.id][a] || []).join() === (m[sc.id][a] || []).join()))) return k;
+    }
+    return '';
+  }
+  function keysPresetName() {
+    const k = keysPresetKey();
+    return k ? I.PRESETS[k].name : 'Özel';
+  }
+  const schemeLabel = (sid) => {
+    const sc = I.KB.find((x) => x.id === sid);
+    return sc ? sc.side : sid;
+  };
+  const keysScr = UI.screen('keys', 'settings');
+  keysScr.el.innerHTML = UI.head('Ayarlar', 'Klavye Tuşları', 'Değiştirmek istediğin tuşun üstüne gelip Aksiyon\'a bas, sonra yeni tuşa bas. Tuş başka bir yerde kullanılıyorsa ikisi yer değiştirir.') +
+    '<div class="kb-top"><div class="kb-back"></div><div class="kb-presets"></div></div><div class="kb-grid"></div><div class="kb-note"></div>' +
+    UI.hintsHTML([['a', 'Tuşu Değiştir'], ['b', 'Geri']]);
+  const kbGrid = keysScr.el.querySelector('.kb-grid');
+  const kbPresets = keysScr.el.querySelector('.kb-presets');
+  const kbNote = keysScr.el.querySelector('.kb-note');
+  keysScr.el.querySelector('.kb-back').appendChild(UI.btn('Geri', () => keysScr.back(), { cls: 'btn small ghost', icon: 'back' }));
+  const NOTE = 'Basılan tuşlar burada yanar. İki kişi aynı klavyede oynarken bazı tuş birleşimleri birlikte algılanmayabilir; birlikte basıp denemek iyi olur. Menülerde Enter seçer, Esc geri döner.';
+  let kcap = null;
+  let kcells = [];
+  function kbNoteSet(html, on) {
+    kbNote.innerHTML = html;
+    kbNote.classList.toggle('on', !!on);
+  }
+  function keysRender(focusSid, focusAct) {
+    const pk = keysPresetKey();
+    kbPresets.innerHTML = '';
+    Object.keys(I.PRESETS).forEach((k) => {
+      const pr = I.PRESETS[k];
+      const b = UI.btn(pr.name, () => {
+        I.resetKeys(k);
+        S.saveKeys();
+        UI.toast('Tuş düzeni: ' + pr.name, null, 'keyboard');
+        keysRender();
+        const again = [...kbPresets.children].find((e) => e._k === k);
+        if (again) UI.setFocus(again, true);
+      }, { cls: 'btn small preset' + (pk === k ? ' cur' : ''), icon: pk === k ? 'check' : 'keyboard' });
+      b._k = k;
+      b.title = pr.desc;
+      kbPresets.appendChild(b);
+    });
+    kbGrid.innerHTML = '';
+    kcells = [];
+    let focusEl = null;
+    I.KB.forEach((sc) => {
+      const on = I.schemeOn(sc);
+      const user = S.byDevice(sc.id);
+      const col = h('div', 'kcol' + (on ? '' : ' off'));
+      col.innerHTML = '<div class="kh"><div><b>' + esc(on ? sc.short : 'Kapalı') + '</b><small>' + esc(sc.side) + '</small></div>' + (user ? '<span class="ku" style="--c:' + user.color + '">' + esc(user.name) + '</span>' : '') + '</div>';
+      const rows = h('div', 'krows');
+      I.ACTS.forEach((act) => {
+        const codes = sc.map[act];
+        const need = I.NEED.indexOf(act) >= 0;
+        const empty = !codes.length;
+        const r = h('div', 'krow');
+        r.innerHTML = '<span class="kl">' + ACT_NAMES[act] + '</span>';
+        const cell = UI.btn('<span class="cap">' + (empty ? (need && on ? 'Boş' : '—') : esc(I.codeName(codes[0]))) + '</span>' + (codes.length > 1 ? '<em>+' + (codes.length - 1) + '</em>' : ''), () => keysCapture(sc.id, act, cell), { cls: 'kkey' + (empty ? ' empty' : '') + (empty && need && on ? ' bad' : '') });
+        cell._codes = codes.slice();
+        r.appendChild(cell);
+        rows.appendChild(r);
+        kcells.push(cell);
+        if (sc.id === focusSid && act === focusAct) focusEl = cell;
+      });
+      col.appendChild(rows);
+      const ft = h('div', 'kft');
+      ft.appendChild(UI.btn(on ? 'Bu Düzeni Kapat' : 'Bu Düzeni Aç', () => {
+        if (on) I.disableScheme(sc.id);
+        else I.enableScheme(sc.id);
+        S.saveKeys();
+        keysRender();
+        const btn = [...kbGrid.querySelectorAll('.kft .btn')][I.KB.indexOf(sc)];
+        if (btn) UI.setFocus(btn, true);
+      }, { cls: 'btn small ghost', icon: on ? 'close' : 'plus' }));
+      col.appendChild(ft);
+      kbGrid.appendChild(col);
+    });
+    if (focusEl) UI.setFocus(focusEl, true);
+  }
+  function keysCapture(sid, act, el) {
+    keysEndCap();
+    kcap = { sid, act, el, t: 0 };
+    el.classList.add('cap-on');
+    el.querySelector('.cap').textContent = 'Tuşa bas';
+    const opt = I.NEED.indexOf(act) < 0;
+    kbNoteSet('<b>' + esc(schemeLabel(sid)) + ' · ' + ACT_NAMES[act] + '</b> için yeni tuşa bas.<span>Esc: vazgeç' + (opt ? ' · Backspace: boşalt' : '') + '</span>', true);
+    I.capture = (code) => keysOnCap(code);
+  }
+  function keysEndCap() {
+    I.capture = null;
+    if (!kcap) return;
+    kcap = null;
+    kbNoteSet(NOTE);
+  }
+  function keysOnCap(code) {
+    if (!kcap) return;
+    const { sid, act } = kcap;
+    if (code === 'Escape') {
+      A.play('back');
+      keysEndCap();
+      keysRender(sid, act);
+      return;
+    }
+    if (code === 'Backspace') {
+      if (I.clearKey(sid, act)) {
+        S.saveKeys();
+        A.play('back');
+        keysEndCap();
+        keysRender(sid, act);
+      } else {
+        A.play('error');
+        UI.toast(ACT_NAMES[act] + ' boş bırakılamaz', 'err', 'keyboard');
+      }
+      return;
+    }
+    if (!I.validCode(code)) {
+      A.play('error');
+      UI.toast((I.codeName(code) || 'Bu') + ' tuşu atanamaz, başka bir tuş dene', 'err', 'keyboard');
+      return;
+    }
+    const res = I.setKey(sid, act, code);
+    S.saveKeys();
+    A.play('select');
+    const sw = res && res.swapped;
+    if (sw) UI.toast(I.codeName(code) + ' buraya alındı. ' + schemeLabel(sw.sid) + ' · ' + ACT_NAMES[sw.act] + (sw.code ? ' artık ' + I.codeName(sw.code) : ' boş kaldı'), sw.code ? null : 'err', 'swap');
+    keysEndCap();
+    keysRender(sid, act);
+  }
+  keysScr.enter = (prm) => {
+    keysScr.from = (prm && prm.from) || 'settings';
+    kbNoteSet(NOTE);
+    keysRender();
+  };
+  keysScr.defaultFocus = () => kcells[0] || null;
+  keysScr.exit = () => keysEndCap();
+  keysScr.tick = (dt) => {
+    for (const c of kcells) {
+      let on = false;
+      for (const code of c._codes) if (I.isKeyDown(code)) { on = true; break; }
+      if (on !== !!c._live) {
+        c._live = on;
+        c.classList.toggle('live', on);
+      }
+    }
+    if (kcap) {
+      kcap.t += dt;
+      if (kcap.t > 12) {
+        const { sid, act } = kcap;
+        keysEndCap();
+        keysRender(sid, act);
+      }
+    }
+  };
+  keysScr.update = () => {
+    if (!kcap) return false;
+    // tuş beklenirken kol ile vazgeçilebilir
+    for (const c of I.list()) {
+      if (c.type !== 'kb' && (c.pressed('b') || c.pressed('start'))) {
+        const { sid, act } = kcap;
+        A.play('back');
+        keysEndCap();
+        keysRender(sid, act);
+        break;
+      }
+    }
+    return true;
+  };
+  keysScr.back = () => {
+    keysEndCap();
+    UI.show(keysScr.from === 'controls' ? 'controls' : 'settings');
+  };
+
+  // =========================================================
+  // TELEFONU KOL YAP
+  // =========================================================
+  const ph = UI.screen('phones', 'settings');
+  ph.el.innerHTML = UI.head('Kontroller', 'Telefonu Kol Yap', 'Telefonun kamerasıyla kodu okut. Açılan sayfa telefonunu oyun koluna çevirir, uygulama kurmana gerek yok.') +
+    '<div class="ph-qr"><div class="qrbox"><img alt=""><div class="qrwait"><i></i></div></div><div class="ph-code"><small>Kod</small><b></b></div><div class="ph-url"></div></div>' +
+    '<div class="ph-side panel"><div class="ph-stat"></div><h4>Bağlı Telefonlar</h4><div class="ph-list"></div>' +
+    '<ol class="ph-steps"><li><b>1</b><span>Telefonun kamerasını QR koda tut, çıkan bağlantıya dokun.</span></li><li><b>2</b><span>Sayfa açılınca telefon kendiliğinden bağlanır. İstersen kodu elle de yazabilirsin.</span></li><li><b>3</b><span>Oyuncular ekranında telefondaki <i class="btnglyph a">A</i> düğmesine basıp katıl.</span></li></ol>' +
+    '<p class="ph-tip">Telefon ile bilgisayar aynı Wi-Fi ağında olmalı. Ekranı kilitlenen telefon kopar ve oyun duraklar. Ekran açılınca telefon aynı oyuncuya kendiliğinden döner.</p>' +
+    '<p class="ph-tip">Telefonu bilgisayara Xbox kolu olarak tanıtan uygulamalar da çalışır. Windows onu kol olarak görüyorsa oyun da görür; bu ekrana gerek kalmaz.</p><div class="ph-btns"></div></div>' +
+    UI.hintsHTML([['a', 'Seç'], ['b', 'Geri']]);
+  const phImg = ph.el.querySelector('.qrbox img');
+  const phBtns = ph.el.querySelector('.ph-btns');
+  let phKey = '', phT = 0;
+  function phRenderQR() {
+    const P = FG.Phone;
+    const key = P.on ? P.url() : '';
+    if (key === phKey) return;
+    phKey = key;
+    ph.el.querySelector('.ph-code b').textContent = P.on ? P.prettyCode() : '---';
+    ph.el.querySelector('.ph-url').textContent = P.on ? P.shortUrl() : '';
+    if (!key) {
+      phImg.removeAttribute('src');
+      return;
+    }
+    try {
+      phImg.src = FG.QR.toCanvas(key, 560, { fg: '#1b1e2e', bg: '#ffffff', quiet: 2 }).toDataURL('image/png');
+    } catch (e) {
+      console.warn(e);
+      phImg.removeAttribute('src');
+    }
+  }
+  function phRender() {
+    const P = FG.Phone;
+    phRenderQR();
+    const stt = P.status();
+    const list = P.on ? P.list() : [];
+    const T = {
+      unsupported: ['bad', 'Bu tarayıcı telefon kolunu desteklemiyor. Chrome ya da Edge ile aç.'],
+      off: ['bad', 'Telefon kolları kapalı.'],
+      connecting: ['mid', 'Sunucuya bağlanıyor'],
+      offline: ['bad', 'İnternete ulaşılamıyor. Telefon kolu için bilgisayar internete bağlı olmalı.'],
+      ready: ['ok', list.length ? 'Hazır · ' + list.length + ' telefon bağlı' : 'Hazır, telefon bekleniyor'],
+    }[stt];
+    ph.el.querySelector('.ph-stat').innerHTML = '<i class="' + T[0] + '"></i><span>' + esc(T[1]) + '</span>';
+    ph.el.querySelector('.qrbox').classList.toggle('dim', stt !== 'ready');
+    const box = ph.el.querySelector('.ph-list');
+    if (!list.length) box.innerHTML = '<div class="ph-empty">Henüz bağlanan telefon yok.</div>';
+    else {
+      box.innerHTML = list.map((pe) => {
+        const p = S.byDevice(pe.dev.id);
+        const ms = Math.round(pe.rtt);
+        return '<div class="ph-row"><span class="pi">' + ico('phone') + '</span><b>' + esc(I.deviceName(pe.dev.id)) + '</b>' +
+          (p ? '<span class="pp">' + UI.portraitImg(p, 34) + esc(p.name) + '</span>' : '<span class="pp none">Oyuncu seçmedi</span>') +
+          '<span class="ms' + (ms >= 140 ? ' bad' : ms >= 60 ? ' mid' : '') + '">' + (ms ? ms + ' ms' : '') + '</span></div>';
+      }).join('');
+    }
+  }
+  ph.enter = (prm) => {
+    if (prm && prm.from) ph.from = prm.from;
+    if (!ph.from) ph.from = 'settings';
+    FG.Phone.start();
+    phKey = '';
+    phBtns.innerHTML = '';
+    const back = UI.btn(ph.from === 'lobby' ? 'Oyunculara Dön' : 'Geri', () => ph.back(), { cls: 'btn small', icon: 'back' });
+    phBtns.appendChild(back);
+    phBtns.appendChild(UI.btn('Yeni Kod', () => {
+      FG.Phone.renew();
+      UI.toast('Yeni kod: ' + FG.Phone.prettyCode(), null, 'phone');
+      phRender();
+    }, { cls: 'btn small ghost', icon: 'restart' }));
+    phBtns.appendChild(UI.btn('Kapat', () => {
+      FG.Phone.stop();
+      UI.toast('Telefon kolları kapatıldı', null, 'phone');
+      ph.back();
+    }, { cls: 'btn small ghost', icon: 'close' }));
+    ph.first = back;
+    phRender();
+  };
+  ph.defaultFocus = () => ph.first;
+  ph.tick = (dt) => {
+    phT += dt;
+    if (phT > 0.4) {
+      phT = 0;
+      phRender();
+    }
+  };
+  ph.back = () => {
+    const to = ph.from === 'lobby' ? 'lobby' : ph.from === 'controls' ? 'controls' : 'settings';
+    ph.from = null;
+    UI.show(to);
+  };
 })();

@@ -22,8 +22,27 @@
       map: { up: ['Numpad8'], down: ['Numpad5', 'Numpad2'], left: ['Numpad4'], right: ['Numpad6'], a: ['Numpad0', 'NumpadEnter'], b: ['NumpadDecimal'], x: ['Numpad7'], y: ['Numpad9'], l: ['Numpad1'], r: ['Numpad3'] },
     },
   ];
-  const GAME_CODES = new Set(['Escape', 'Tab']);
-  KB.forEach((s) => Object.values(s.map).forEach((arr) => arr.forEach((c) => GAME_CODES.add(c))));
+  // Ayarlardan değiştirilebilen eylemler (sıra: ekranda görünen sıra)
+  const ACTS = ['up', 'down', 'left', 'right', 'a', 'b', 'x', 'y', 'l', 'r'];
+  const NEED = ['up', 'down', 'left', 'right', 'a', 'b'];
+  const cloneMap = (m) => {
+    const o = {};
+    ACTS.forEach((k) => (o[k] = (m && Array.isArray(m[k]) ? m[k] : []).slice()));
+    return o;
+  };
+  const DEFAULT_MAPS = KB.map((s) => cloneMap(s.map));
+  // Atanamayan tuşlar: menü, işletim sistemi ve kilit tuşları
+  const RESERVED = /^(Escape|Tab|CapsLock|NumLock|ScrollLock|Pause|PrintScreen|MetaLeft|MetaRight|OSLeft|OSRight|ContextMenu|Fn|FnLock|F\d+|Unidentified|Backspace)$/;
+  const validCode = (c) => typeof c === 'string' && /^[A-Za-z0-9]{2,24}$/.test(c) && !RESERVED.test(c);
+  const GAME_CODES = new Set();
+  const BOUND = new Set();
+  function rebuildCodes() {
+    GAME_CODES.clear();
+    BOUND.clear();
+    ['Escape', 'Tab', 'Enter', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].forEach((c) => GAME_CODES.add(c));
+    KB.forEach((s) => Object.values(s.map).forEach((arr) => arr.forEach((c) => { GAME_CODES.add(c); BOUND.add(c); })));
+  }
+  rebuildCodes();
 
   // Tuş kodu → ekranda görünen ad. Klavye düzeni okunabiliyorsa harfler oradan gelir.
   const CODE_NAMES = {
@@ -94,12 +113,157 @@
     I.devs.set(s.id, c);
   });
 
+  // ---------- Klavye düzenleri: kayıt, ad, atama ----------
+  I.ACTS = ACTS;
+  I.NEED = NEED;
+  I.validCode = validCode;
+  I.capture = null;
+  I.isKeyDown = (code) => keys.has(code);
+  I.schemeOn = (s) => !!(s.map.a && s.map.a.length);
+  function nameScheme(s, i) {
+    const m = s.map;
+    const mv = [m.up[0], m.left[0], m.down[0], m.right[0]];
+    if (!I.schemeOn(s) && mv.every((c) => !c)) s.short = 'Kapalı';
+    else if (mv.every((c) => c && c.indexOf('Arrow') === 0)) s.short = 'Oklar';
+    else if (mv.every((c) => c && c.indexOf('Numpad') === 0)) s.short = 'Numpad';
+    else s.short = mv.map((c) => (c ? codeName(c).replace('Num ', '') : '·')).join('');
+    if (s.short.length > 8) s.short = 'Klavye ' + (i + 1);
+    s.side = 'Klavye ' + (i + 1);
+    const c = I.devs.get(s.id);
+    if (c) c.name = s.short + ' klavye';
+  }
+  I.renameSchemes = () => KB.forEach(nameScheme);
+  I.keysData = () => {
+    const o = {};
+    KB.forEach((s) => (o[s.id] = cloneMap(s.map)));
+    return o;
+  };
+  // Kayıtlı düzeni yükler; bozuk ya da çakışan girişleri atar
+  I.loadKeys = (d) => {
+    const seen = new Set();
+    KB.forEach((s, i) => {
+      const src = d && typeof d === 'object' && d[s.id] && typeof d[s.id] === 'object' ? d[s.id] : DEFAULT_MAPS[i];
+      const m = {};
+      ACTS.forEach((k) => {
+        const arr = Array.isArray(src[k]) ? src[k] : [];
+        m[k] = arr.filter((c) => validCode(c) && !seen.has(c)).slice(0, 3);
+        m[k].forEach((c) => seen.add(c));
+      });
+      s.map = m;
+    });
+    rebuildCodes();
+    I.renameSchemes();
+  };
+  I.resetKeys = (preset) => I.loadKeys(preset ? I.PRESETS[preset].maps : null);
+  // Bir tuşu atar. Tuş başka bir yerde kullanılıyorsa iki atama yer değiştirir.
+  // Dönen değer: { swapped: {sid, act} | null }
+  I.setKey = (sid, act, code) => {
+    const s = KB.find((x) => x.id === sid);
+    if (!s || ACTS.indexOf(act) < 0 || !validCode(code)) return null;
+    const old = s.map[act].slice();
+    let swapped = null;
+    for (const o of KB) {
+      for (const k of ACTS) {
+        if (o === s && k === act) continue;
+        const j = o.map[k].indexOf(code);
+        if (j < 0) continue;
+        o.map[k].splice(j, 1);
+        const give = old.find((c) => c !== code && o.map[k].indexOf(c) < 0);
+        if (give) o.map[k].unshift(give);
+        swapped = { sid: o.id, act: k, code: give || null };
+      }
+    }
+    s.map[act] = [code];
+    rebuildCodes();
+    I.renameSchemes();
+    return { swapped };
+  };
+  I.clearKey = (sid, act) => {
+    const s = KB.find((x) => x.id === sid);
+    if (!s || NEED.indexOf(act) >= 0) return false;
+    s.map[act] = [];
+    rebuildCodes();
+    I.renameSchemes();
+    return true;
+  };
+  I.defaultMaps = () => {
+    const o = {};
+    KB.forEach((s, i) => (o[s.id] = cloneMap(DEFAULT_MAPS[i])));
+    return o;
+  };
+  I.presetMaps = (k) => {
+    const pr = I.PRESETS[k];
+    if (!pr || !pr.maps) return I.defaultMaps();
+    const o = {};
+    KB.forEach((s) => (o[s.id] = cloneMap(pr.maps[s.id])));
+    return o;
+  };
+  // Kapalı bir düzeni standart tuşlarıyla açar; başka yerde kullanılan tuşlar atlanır
+  I.enableScheme = (sid) => {
+    const i = KB.findIndex((x) => x.id === sid);
+    if (i < 0) return;
+    const s = KB[i];
+    ACTS.forEach((k) => {
+      const mine = new Set(s.map[k]);
+      s.map[k] = DEFAULT_MAPS[i][k].filter((c) => mine.has(c) || !BOUND.has(c));
+      s.map[k].forEach((c) => BOUND.add(c));
+    });
+    rebuildCodes();
+    I.renameSchemes();
+  };
+  I.disableScheme = (sid) => {
+    const s = KB.find((x) => x.id === sid);
+    if (!s) return;
+    ACTS.forEach((k) => (s.map[k] = []));
+    rebuildCodes();
+    I.renameSchemes();
+  };
+  const M = (up, down, left, right, a, b, x, y, l, r) => ({ up, down, left, right, a, b, x, y, l, r });
+  I.PRESETS = {
+    std: { name: 'Standart', desc: 'WASD, oklar, IJKL ve sayı tuşları. Dört kişiye kadar.', maps: null },
+    duo: {
+      name: 'Tek Klavyede İki Kişi',
+      desc: 'Soldaki oyuncu WASD ile, sağdaki oyuncu oklarla oynar. Sağdaki oyuncunun aksiyon tuşları sol elinin altındadır.',
+      maps: {
+        kb0: M(['KeyW'], ['KeyS'], ['KeyA'], ['KeyD'], ['Space'], ['KeyE'], ['KeyQ'], ['KeyR'], ['KeyZ'], ['KeyX']),
+        kb1: M(['ArrowUp'], ['ArrowDown'], ['ArrowLeft'], ['ArrowRight'], ['Period'], ['Comma'], ['KeyM'], ['KeyL'], ['KeyK'], ['Semicolon']),
+        kb2: M(['Numpad8'], ['Numpad5', 'Numpad2'], ['Numpad4'], ['Numpad6'], ['Numpad0', 'NumpadEnter'], ['NumpadDecimal'], ['Numpad7'], ['Numpad9'], ['Numpad1'], ['Numpad3']),
+        kb3: M([], [], [], [], [], [], [], [], [], []),
+      },
+    },
+    wide: {
+      name: 'Geniş Aralık',
+      desc: 'İki oyuncu klavyenin iki ucunda oturur: biri WASD ve sol Shift, diğeri sayı tuşları ve Num 0.',
+      maps: {
+        kb0: M(['KeyW'], ['KeyS'], ['KeyA'], ['KeyD'], ['ShiftLeft'], ['ControlLeft'], ['KeyQ'], ['KeyE'], ['KeyZ'], ['KeyX']),
+        kb1: M(['Numpad8'], ['Numpad5', 'Numpad2'], ['Numpad4'], ['Numpad6'], ['Numpad0'], ['NumpadEnter'], ['Numpad7'], ['Numpad9'], ['Numpad1'], ['Numpad3']),
+        kb2: M(['ArrowUp'], ['ArrowDown'], ['ArrowLeft'], ['ArrowRight'], ['Enter'], ['ShiftRight'], ['ControlRight'], ['Slash'], [], []),
+        kb3: M([], [], [], [], [], [], [], [], [], []),
+      },
+    },
+  };
+  I.renameSchemes();
+
+  // Menü yedeği: oklar, Enter ve Backspace hiçbir düzene bağlı değilse menülerde yine çalışır
+  const MENU_KEYS = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', a: 'Enter', b: 'Backspace' };
+  const menuDev = new Ctrl('kbm', 'kbm');
+  I.menuDev = menuDev;
+
   I.typing = () => {
     const ae = document.activeElement;
     return !!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable));
   };
 
   window.addEventListener('keydown', (e) => {
+    // tuş atama ekranı dinliyorsa tuş oyuna gitmez
+    if (I.capture) {
+      e.preventDefault();
+      if (!e.repeat) {
+        const fn = I.capture;
+        try { fn(e.code); } catch (er) { console.warn(er); }
+      }
+      return;
+    }
     if (I.typing()) return;
     if (GAME_CODES.has(e.code) || e.code === 'Backspace') e.preventDefault();
     if (e.repeat) return;
@@ -219,7 +383,7 @@
       readPad(c, gp);
     }
     for (const [id, c] of I.devs) {
-      if (c.type === 'pad' && c.connected && !seen.has(id)) {
+      if (c.type === 'pad' && !c.phone && c.connected && !seen.has(id)) {
         c.connected = false;
         c.st = {}; c.x = c.y = c.rx = c.ry = 0;
         emit('disconnect', c);
@@ -241,6 +405,72 @@
     } else c.navHeld = null;
   }
 
+  // ---------- Telefon kolları ----------
+  // Paket (8 bayt): [0] sürüm 0xF1, [1] sıra, [2] basılı tuşlar, [3] x, [4] y (int8),
+  // [5] A/B basış sayacı, [6] X/Y sayacı, [7] Menü/Geri sayacı (4'er bit).
+  // Sayaçlar sayesinde iki paket arasında basılıp bırakılan tuş da kaçmaz.
+  const PH_BTN = ['a', 'b', 'x', 'y', 'start', 'back', 'l', 'r'];
+  I.PH_BTN = PH_BTN;
+  I.phone = (pid) => {
+    const id = 'ph' + String(pid).replace(/[^a-z0-9]/gi, '').slice(0, 12);
+    let c = I.devs.get(id);
+    if (!c) {
+      c = new Ctrl(id, 'pad');
+      c.phone = true;
+      c.padType = 'xbox';
+      c.name = 'Telefon';
+      c.gpId = 'phone:' + id;
+      c.connected = false;
+      c.net = { mask: 0, x: 0, y: 0, cnt: null, hits: 0, seq: -1, at: 0 };
+      I.devs.set(id, c);
+    }
+    return c;
+  };
+  I.phoneOnline = (c, on) => {
+    if (!c || !c.phone || c.connected === on) return;
+    if (on) {
+      const used = new Set(I.list().filter((d) => d.phone && d !== c).map((d) => d.index));
+      let n = 0;
+      while (used.has(n)) n++;
+      c.index = n;
+      c.num = n + 1;
+      c.connected = true;
+      c.st = {}; c.pv = {};
+      // net olduğu gibi kalır: telefonu uyandıran basış kaybolmasın
+      emit('connect', c);
+    } else {
+      c.connected = false;
+      c.st = {}; c.x = c.y = c.rx = c.ry = 0;
+      c.net.mask = 0; c.net.hits = 0;
+      emit('disconnect', c);
+    }
+  };
+  I.phoneInput = (c, d) => {
+    if (!c || !d || d.length < 8 || d[0] !== 0xf1) return;
+    const n = c.net;
+    if (n.seq >= 0) {
+      const ds = (d[1] - n.seq) & 255;
+      if (ds === 0 || ds > 128) return; // eski ya da tekrar gelen paket
+    }
+    n.seq = d[1];
+    n.at = performance.now();
+    const cnt = [d[5] & 15, d[5] >> 4, d[6] & 15, d[6] >> 4, d[7] & 15, d[7] >> 4];
+    if (n.cnt) for (let i = 0; i < 6; i++) if (cnt[i] !== n.cnt[i]) n.hits |= 1 << i;
+    n.cnt = cnt;
+    n.mask = d[2];
+    n.x = (d[3] << 24 >> 24) / 127;
+    n.y = (d[4] << 24 >> 24) / 127;
+  };
+  function readPhone(c) {
+    const n = c.net, st = c.st;
+    if (!c.connected) return;
+    for (let i = 0; i < PH_BTN.length; i++) st[PH_BTN[i]] = !!(n.mask & (1 << i)) || !!(n.hits & (1 << i));
+    n.hits = 0;
+    const [x, y] = dz(U.clamp(n.x, -1, 1), U.clamp(n.y, -1, 1), 0.18);
+    c.x = x; c.y = y; c.rx = 0; c.ry = 0;
+    st.up = y < -0.5; st.down = y > 0.5; st.left = x < -0.5; st.right = x > 0.5;
+  }
+
   I.update = function (dt) {
     const now = performance.now();
     for (const c of I.devs.values()) {
@@ -258,12 +488,25 @@
       if (x && y) { x *= Math.SQRT1_2; y *= Math.SQRT1_2; }
       c.x = x; c.y = y; c.rx = 0; c.ry = 0;
     }
+    {
+      const c = menuDev;
+      const t = c.pv; c.pv = c.st; c.st = t;
+      for (const b of BTNS) c.st[b] = false;
+      if (!blocked) {
+        for (const b in MENU_KEYS) {
+          const k = MENU_KEYS[b];
+          c.st[b] = !BOUND.has(k) && (keys.has(k) || latch.has(k));
+        }
+      }
+      updateNav(c, dt);
+    }
     latch.clear();
     I.esc = escLatch && !blocked;
     escLatch = false;
     pollPads();
     for (const c of I.devs.values()) {
-      if (c.type === 'virtual') {
+      if (c.phone) readPhone(c);
+      else if (c.type === 'virtual') {
         const v = c.vin || {};
         for (const b of BTNS) c.st[b] = b === 'x' ? !!v.bx : b === 'y' ? !!v.by : !!v[b];
         c.x = v.x != null ? v.x : (c.st.right ? 1 : 0) - (c.st.left ? 1 : 0);
@@ -311,7 +554,7 @@
       const m = c.scheme.map;
       return [m.up, m.left, m.down, m.right].map((a) => codeName(a[0])).join(' ');
     }
-    return 'Sol Çubuk';
+    return c.phone ? 'Ekrandaki Çubuk' : 'Sol Çubuk';
   };
   // HTML tuş görselleri
   const GCLS = { a: 'a', b: 'b', x: 'x', y: 'y' };
@@ -331,27 +574,35 @@
     const c = I.get(id);
     if (c.type === 'kb') {
       const m = c.scheme.map;
-      if (c.id === 'kb1') return '<span class="cap">↑</span><span class="cap">←</span><span class="cap">↓</span><span class="cap">→</span>';
       return [m.up, m.left, m.down, m.right].map((a) => '<span class="cap">' + U.escape(codeName(a[0]).replace('Num ', '')) + '</span>').join('');
     }
-    return '<span class="stick">Sol Çubuk</span>';
+    return '<span class="stick">' + (c.phone ? 'Ekrandaki Çubuk' : 'Sol Çubuk') + '</span>';
   };
   I.deviceName = (id) => {
     const c = I.get(id);
     if (c.type === 'kb') return c.scheme.short + ' klavye';
+    if (c.phone) return 'Telefon ' + (c.index + 1);
     if (c.type === 'pad') return c.name + ' ' + (c.index + 1);
     if (c.type === 'virtual') return 'Sanal oyuncu';
     return '-';
   };
   I.deviceIcon = (id) => {
     const c = I.get(id);
-    return c.type === 'kb' ? 'keyboard' : c.type === 'pad' ? 'pad' : 'user';
+    return c.type === 'kb' ? 'keyboard' : c.phone ? 'phone' : c.type === 'pad' ? 'pad' : 'user';
   };
 
   I.rumble = (id, strong, ms) => {
     if (!FG.State || !FG.State.settings.rumble) return;
     const c = I.devs.get(id);
     if (!c || c.type !== 'pad' || !c.connected) return;
+    if (c.phone) {
+      const now = performance.now();
+      if (c.send && now - (c.buzzAt || 0) > 70) {
+        c.buzzAt = now;
+        c.send({ t: 'buzz', ms: Math.round(U.clamp(ms || 120, 20, 600)), s: U.clamp(strong == null ? 0.5 : strong, 0, 1) });
+      }
+      return;
+    }
     try {
       const gp = navigator.getGamepads()[c.index];
       const va = gp && gp.vibrationActuator;

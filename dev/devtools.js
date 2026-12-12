@@ -154,7 +154,7 @@
       return;
     }
     setupPlayers(n, mode);
-    if (scr === 'mode' || scr === 'games' || scr === 'standings' || scr === 'settings' || scr === 'controls' || scr === 'pairs') {
+    if (scr === 'mode' || scr === 'games' || scr === 'standings' || scr === 'settings' || scr === 'controls' || scr === 'pairs' || scr === 'keys' || scr === 'phones') {
       S.standings = [7, 4, 9, 2];
       FG.UI.show(scr);
       FG.simulate(0.4);
