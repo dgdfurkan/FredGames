@@ -82,6 +82,8 @@
 
   R.beginCountdown = function () {
     FG.UI.closeOverlay();
+    // kendi açılış ekranı olan oyunlar (isim girme, tur) geri sayımı atlar
+    if (R.game && R.game.noCount) { R.state = 'play'; R.goT = 0; return; }
     R.state = 'count';
     R.cd = 3;
     R.lastN = 4;
@@ -209,9 +211,9 @@
       for (const p of R.ctx.players) {
         const nv = p.in.nav;
         if (nv === 'left' || nv === 'right') {
-          const L = ['short', 'normal', 'long'];
+          const L = Object.keys(R.def.lengths);
           const i = L.indexOf(S.lenOf(R.def));
-          const j = U.clamp(i + (nv === 'left' ? -1 : 1), 0, 2);
+          const j = U.clamp(i + (nv === 'left' ? -1 : 1), 0, L.length - 1);
           if (j !== i) FG.UI.howtoSetLen(R.def, L[j]);
           else A.play('error');
           return;

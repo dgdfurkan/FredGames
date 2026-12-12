@@ -67,12 +67,26 @@ Her oyunun sonunda kürsü ve turnuva tablosu çıkar. Puanlar tarayıcıda sakl
 | Lav Kulesi | Platform | 1-4 | Yükselen lavdan kaçarak tırman. Rakibin kafasına bas, yumrukla aşağı it. |
 | Beyin Fırtınası | Zeka | 1-4 | Hesap, renk tuzağı, sayma, sayı dizisi, hafıza ve genel kültür. Hızlı cevap daha çok puan. |
 | Ritim Ustası | Müzik | 1-4 | Ok çizgiye değdiği an aynı yöne bas. Seri büyüdükçe çarpan artar. |
-| Mutfak Kaosu | Ortak | 1-4 | Mutfakta doğra, pişir, tabakla. Garson önlüğünü giyip salona çık, müşteriyi oturt, siparişi al, yemeği sıcak götür. Bekleyen müşteri sinirlenir. |
+| Mutfak Kaosu | Ortak | 1-4 | Kendi lokantanızı açın: mutfakta pişirin, salonda servis yapın, masaları temiz tutun, kazandıkça dükkanı büyütün. Aşağıda ayrıntılı anlatılıyor. |
 | Yapboz Yarışı | Bulmaca | 1-4 | Fırça darbeli tabloları gerçek yapboz parçalarıyla tamamla. Parçayı al, yerine götür, bırak. Her tabloda parça sayısı artar. Çiftler aynı tabloyu iki imleçle birlikte çözer. |
 | Hazine Adası | Macera | 1-4 | Bölünmüş ekranda ortak macera: maden, mağara, batık gemi, köy. Aşağıda ayrıntılı anlatılıyor. |
 | Blok Dünya 3D | 3D Macera | 1-4 | Blok dünyasında kaz, kendi renginde blok koy, kule yapıp gökteki altın kristallere ulaş. |
 
 Menüdeki **Rastgele** kartı oyunu sizin yerinize seçer.
+
+### Mutfak Kaosu
+
+Oyun başlamadan önce **Oyun** satırından seçim yapılır:
+
+- **Hikaye:** dükkana bir isim verirsiniz, kırmızı kurdele kesilir, dükkan açılır. Her gün bir hedef var. Gün sonunda kasa, yıldız, aldıklarınız ve kasalardaki malzeme kaydedilir. Bir dahaki sefere **Devam Et** ile kaldığınız günden sürer. **Yeni Dükkan Aç** kaydı siler, önce onay ister.
+- **Kısa, Normal, Uzun:** 2, 4 ya da 7 günlük tek oturum. Kayıt tutmaz.
+
+İlk açılışta mutfak turu her istasyonu tek tek gösterir. Oyun sırasında **Y** basılı tutulunca Tarif Defteri açılır: her yemeğin malzemesi ve nerede hazırlandığı yazar. Gelen sipariş ekranın üstünde büyük bir kartla belirir, fişler üst barda durur. Sesli anonslar müşteri gelişini, siparişi ve içeriğini, yanan yemeği, biten malzemeyi söyler. **Ayarlar › Sesli Anonslar** ile kapatılır ya da yalnızca olaylara indirilir.
+
+- **Stok:** kasalardaki sayı içeride kaç malzeme kaldığını gösterir. Aşçı **Sipariş Bilgisayarından** malzeme ister, 10 saniye sonra tedarikçi arka kapıdan girip kasaları doldurur. Para kasadan çıkar.
+- **Masa kontrolü:** garson, gruba uyan boş ve temiz bir masa yoksa grubu almaz. Yanlışlıkla alınan grup **Y** ile sıraya geri gönderilir.
+- **Temizlik:** kalkan müşterinin masası lekeli kalır. Garson dolaptan temizlik setini alır, **A** ile sprey sıkar, **B** basılı tutup siler. Spreysiz silinen masa yapış yapış kalır, kirli bezle silinen masa kokar ve oturan müşteri tepki verir. Bez dolapta **B** basılı tutularak durulanır.
+- **Gün sonu dükkanı:** daha iyi aletler, büyük depo, otomatik sipariş, doğrama makinesi, bulaşık robotu, temizlik robotu ve robot garson alınır. Robotlar kendi işlerini kendileri yapar.
 
 ### Hazine Adası
 

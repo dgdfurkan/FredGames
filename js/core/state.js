@@ -23,7 +23,7 @@
     standings: [0, 0, 0, 0],
     teamWins: { A: 0, B: 0 },
     history: [],
-    settings: { music: 0.6, sfx: 0.85, rumble: true, shake: true, quality: 'high', len: {} },
+    settings: { music: 0.6, sfx: 0.85, rumble: true, shake: true, quality: 'high', len: {}, voice: 'full' },
   });
 
   S.load = function () {
@@ -160,7 +160,8 @@
   // Oyun süresi tercihi (oyun başına hatırlanır)
   S.lenOf = (def) => {
     const v = S.settings.len[def.id];
-    return v === 'short' || v === 'normal' || v === 'long' ? v : 'normal';
+    if (def.lengths && Object.prototype.hasOwnProperty.call(def.lengths, v)) return v;
+    return def.lenDefault || 'normal';
   };
   S.setLen = (def, v) => {
     S.settings.len[def.id] = v;

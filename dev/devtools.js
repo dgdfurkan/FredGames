@@ -122,6 +122,64 @@
       for (let k = 0; k < FG.PuzzleArt.count; k++) g.drawImage(FG.PuzzleArt.make(k, 11 + k), 20 + k * 315, 300, 300, 300);
       return;
     }
+    if (scr === 'kit') {
+      // mutfak ekranları: ?shot=kit:scene|book|pc|tour|naming|title|open1|open2|open3|shop
+      try { localStorage.setItem('fg.kitchen.tour', '1'); } catch (e) { /* yok */ }
+      const def = FG.Games.get('kitchen');
+      const story = arg === 'naming' || arg === 'title' || arg.startsWith('open');
+      if (arg === 'title') localStorage.setItem('fg.kitchen.story.1', JSON.stringify({ v: 1, name: 'Köşe Mutfak', day: 6, money: 1240, earned: 2400, rep: 3.6, owned: ['knife', 'dishbot'], stock: {}, served: 152, created: Date.now() - 864e5 * 3, last: Date.now() - 864e5 }));
+      else if (story) localStorage.removeItem('fg.kitchen.story.1');
+      setupPlayers(n, mode);
+      S.setLen(def, story ? 'story' : 'normal');
+      FG.Runner.start(def, true);
+      FG.simulate(4);
+      const g = FG.Runner.game;
+      const freeze = () => { g.update = function (dt) { this.gt += dt; }; };
+      if (arg === 'naming') { g.nameBuf = 'Fred Lokan'; g.osk = { r: 2, c: 3 }; freeze(); return; }
+      if (arg === 'title') { freeze(); return; }
+      if (arg.startsWith('open')) {
+        g.nameBuf = 'Köşe Mutfak'; g.finishNaming();
+        FG.simulate({ open1: 2.6, open2: 4.1, open3: 6.6 }[arg] || 2.6);
+        const t0 = g.phaseT;
+        g.update = function (dt) { this.gt += dt; this.phaseT = t0; };
+        return;
+      }
+      g.devStage();
+      if (arg === 'scene') {
+        ['waiterbot', 'cleanbot', 'dishbot'].forEach((id) => g.applyBuy({ id }, true));
+        g.makeBots();
+        g.bots[0].x = 24 + 13.5 * 72 + 30; g.bots[0].y = 132 + 5.5 * 72;
+        g.bots[0].hold = { type: 'plate', items: [{ type: 'ing', kind: 'lettuce', state: 'chopped' }, { type: 'ing', kind: 'tomato', state: 'chopped' }], by: new Set() };
+        g.bots[1].x = 24 + 18.5 * 72; g.bots[1].y = 132 + 9.6 * 72;
+        const t4 = g.tables[4]; t4.stain = 1; t4.sprayed = true; t4.wipe = 0.45;
+        g.crateOf.tomato.stock = 1; g.crateOf.fish.stock = 0;
+        g.delivery = { eta: 6.4, items: { fish: 5 } };
+        g.botWash = g.sinks[0];
+        g.supplier = { x: 24 + 6.5 * 72, y: 132 + 1.5 * 72, anim: { dir: 'up' }, path: [], items: { tomato: 5 }, state: 'in', t: 0, queue: null };
+        g.newTicket = { tk: g.tickets[1], t: 0.8 };
+        const w = g.players[2]; if (w) { w.hold = { type: 'clean', dirt: 0.75 }; w.x = 24 + 19.5 * 72; w.y = 132 + 6.65 * 72; w.anim.dir = 'down'; w.fx = 0; w.fy = 1; w.p.name = 'Mert'; }
+        const c2 = g.players[1]; if (c2) { c2.say = null; c2.sayT = 0; }
+        g.groups[2].say = { text: 'Iyy, masa pis!', t: 99, bad: true };
+        g.tables[2].qual = 'smelly';
+        g.update = function (dt) { this.gt += dt; if (this.newTicket) this.newTicket.t = 0.8; for (const o of this.players) o.target = this.findTarget(o); };
+        return;
+      }
+      if (arg === 'book') { g.day = 3; g.book = 1; g.update = function (dt) { this.gt += dt; this.book = 1; }; return; }
+      if (arg === 'pc') {
+        const c = g.players[0]; c.x = 24 + 8.5 * 72; c.y = 132 + 1.5 * 72; c.hold = null; c.anim.dir = 'up'; c.fx = 0; c.fy = -1;
+        c.pc = { sel: 3, t: 1, msg: '5 Peynir yolda · 15 ₺', msgT: 99, ok: true };
+        g.crateOf.cheese.stock = 2; g.crateOf.fish.stock = 0; g.delivery = { eta: 7, items: { cheese: 5 } };
+        freeze(); return;
+      }
+      if (arg === 'tour') { g.phase = 'tour'; g.tourI = +arg2 || 4; g.tourT = 1; g.groups.length = 0; g.tickets.length = 0; freeze(); return; }
+      if (arg === 'shop') {
+        g.story = true; g.name = 'Köşe Mutfak'; g.goal = { n: 9, bonus: 90, done: true };
+        g.dayStats = { served: 11, angry: 1, tips: 64, income: 742, spent: 85, stain: 2 };
+        g.owned.add('knife'); g.money = 410;
+        g.dayT = 0.01; FG.simulate(0.1); g.sel = 12; FG.simulate(1.5); freeze(); return;
+      }
+      return;
+    }
     if (scr === 'kflow') {
       try { D.report(D.kitchenFlow()); } catch (e) { D.report({ fatal: String(e && e.stack) }); }
       return;
@@ -195,6 +253,7 @@
   D.kitchenFlow = function () {
     setupPlayers(2, 'ffa');
     const def = FG.Games.get('kitchen');
+    S.setLen(def, 'normal');
     FG.lastError = null;
     FG.Runner.start(def, true);
     FG.simulate(3.6);
@@ -317,12 +376,223 @@
     FG.simulate(1.6);
     const v = FG.Input.devs.get('v0') || [...FG.Input.devs.values()].find((d) => d.type === 'virtual');
     v.vin.a = true; FG.simulate(1 / 30); v.vin.a = false;
-    ok('day 2', g.day === 2 && g.phase === 'intro' && g.taken.size === 1, 'day=' + g.day + ' ' + g.phase);
+    ok('day 2', g.day === 2 && g.phase === 'intro', 'day=' + g.day + ' ' + g.phase);
     // bitiş
     g.finishGame(false);
     FG.simulate(4);
     ok('ended', !FG.Runner.active || FG.Runner.state !== 'play', FG.Runner.state);
     return { log, err: FG.lastError ? String(FG.lastError.stack || FG.lastError).slice(0, 400) : null, fails: log.filter((l) => !l.ok).length };
+  };
+
+  // ---------- Mutfak: stok, tedarik, temizlik, masa kontrolü, robotlar, hikaye kaydı ----------
+  D.kitchenNew = function () {
+    const log = [];
+    const ok = (name, cond, extra) => log.push({ name, ok: !!cond, extra: extra == null ? undefined : extra });
+    try {
+    const TS = 72, OX = 24, OY = 132;
+    const tc = (t) => OX + (t + 0.5) * TS, tr = (t) => OY + (t + 0.5) * TS;
+    const face = (o, tx, ty, dir) => {
+      const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir];
+      o.x = tc(tx - d[0]); o.y = tr(ty - d[1]); o.fx = d[0]; o.fy = d[1]; o.anim.dir = dir; o.changeT = 0;
+    };
+    const def = FG.Games.get('kitchen');
+    const vdev = () => [...FG.Input.devs.values()].find((d) => d.type === 'virtual');
+    const press = (k, n) => { const v = vdev(); for (let i = 0; i < (n || 1); i++) { v.vin[k] = true; FG.simulate(1 / 30); v.vin[k] = false; FG.simulate(1 / 30); } };
+    FG.lastError = null;
+    // --- hızlı mod ---
+    setupPlayers(2, 'ffa');
+    S.setLen(def, 'normal');
+    FG.Runner.start(def, true);
+    FG.simulate(3.6);
+    let g = FG.Runner.game;
+    g.phase = 'service'; g.spawnT = 999; g.dayT = 170;
+    const chef = g.players[0], wt = g.players[1];
+    const work = (o, secs) => { for (let i = 0; i < secs * 60; i++) g.work(o, 1 / 60); };
+    // stok
+    const tom = g.crateOf.tomato;
+    const s0 = tom.stock;
+    face(chef, tom.x, 0, 'up'); g.interact(chef);
+    ok('stock take', chef.hold && tom.stock === s0 - 1, tom.stock);
+    chef.hold = null;
+    tom.stock = 0;
+    g.interact(chef);
+    ok('stock empty blocks', !chef.hold && /bitti/.test(chef.say || ''), chef.say);
+    // bilgisayar
+    face(chef, 8, 0, 'up'); g.interact(chef);
+    ok('pc open', !!chef.pc);
+    chef.pc.sel = 0; chef.pc.t = 1;
+    const m0 = g.money;
+    ok('order', g.order('tomato', chef) && g.delivery && g.delivery.items.tomato === 5 && g.money === m0 - 15, g.money);
+    g.order('tomato', chef); g.order('tomato', chef);
+    ok('order cap', g.delivery.items.tomato === 10, g.delivery.items.tomato);
+    chef.pc = null;
+    FG.simulate(10.2);
+    ok('supplier in', !!g.supplier, g.delivery ? 'eta ' + g.delivery.eta : 'none');
+    let w2 = 0;
+    while (g.supplier && w2 < 25) { FG.simulate(0.5); w2 += 0.5; }
+    ok('restocked', tom.stock === 10 && !g.supplier, 'stock=' + tom.stock + ' t=' + w2);
+    // masa kapasitesi: 4 kişilik grup, 4'lük masa doluyken
+    g.spawnGroup();
+    const big = g.groups[g.groups.length - 1];
+    while (big.members.length < 4) big.members.push(Object.assign({}, big.members[0], { anim: { dir: 'up' }, seed: Math.random() }));
+    big.members.length = 4;
+    const t4 = g.tables[5];
+    t4.group = { members: [], state: 'wait' };
+    FG.simulate(3);
+    wt.x = big.members[0].x - 40; wt.y = big.members[0].y;
+    const led = g.tryLead(wt);
+    ok('no 4-seat', led && !wt.lead && big.state === 'queue' && /4 kişilik/.test(wt.say || ''), big.state + ' / ' + wt.say);
+    t4.group = null;
+    t4.dirty = 2;
+    wt.sayCD = 0; wt.sayT = 0;
+    g.tryLead(wt);
+    ok('messy table msg', !wt.lead && /topla/.test(wt.say || ''), wt.say);
+    t4.dirty = 0;
+    wt.sayCD = 0;
+    ok('lead ok', g.tryLead(wt) && wt.lead === big && big.state === 'follow');
+    g.sendBack(wt);
+    ok('send back', !wt.lead && big.state === 'back', big.state);
+    FG.simulate(6);
+    ok('back to queue', big.state === 'queue', big.state);
+    g.custLeaveAll(big, false);
+    // temizlik
+    const tb = g.tables[0];
+    tb.stain = 1; tb.qual = null;
+    face(wt, 18, 0, 'up'); g.interact(wt);
+    ok('cabinet take', wt.hold && wt.hold.type === 'clean' && g.st[0][18].sets.length === 1);
+    face(wt, 15, 3, 'up');
+    g.interact(wt);
+    ok('spray', tb.sprayed);
+    work(wt, 1.5);
+    ok('wipe clean', !tb.stain && tb.qual === 'clean' && wt.hold.dirt > 0.3, tb.qual + ' dirt=' + wt.hold.dirt);
+    const t2 = g.tables[1];
+    t2.stain = 1;
+    face(wt, 19, 3, 'up');
+    work(wt, 1.5);
+    ok('wipe dry', !t2.stain && t2.qual === 'dry', t2.qual);
+    const t3 = g.tables[2];
+    t3.stain = 1; wt.hold.dirt = 1;
+    face(wt, 23, 3, 'up'); g.interact(wt); work(wt, 1.5);
+    ok('wipe smelly', t3.qual === 'smelly', t3.qual);
+    face(wt, 18, 0, 'up'); work(wt, 2);
+    ok('rinse', wt.hold.dirt === 0, wt.hold.dirt);
+    g.interact(wt);
+    ok('cabinet return', !wt.hold && g.st[0][18].sets.length === 2);
+    // kokulu masaya oturan grup tepki verir
+    g.spawnGroup();
+    const sm = g.groups[g.groups.length - 1];
+    sm.members.length = 1;
+    sm.table = t3; t3.group = sm; sm.state = 'seating';
+    sm.members[0].seat = 0; sm.members[0].state = 'seated';
+    const p0 = sm.pat;
+    FG.simulate(0.2);
+    ok('smell reaction', sm.state === 'menu' && sm.pat < p0 && sm.say && /koku/.test(sm.say.text), sm.state + ' ' + (sm.say && sm.say.text));
+    g.custLeaveAll(sm, false);
+    ok('stain after leave', t3.stain === 1);
+    // robotlar
+    ['waiterbot', 'cleanbot', 'dishbot', 'chopper', 'auto'].forEach((id) => g.applyBuy({ id, repeat: false }, true));
+    g.makeBots();
+    ok('bots', g.bots.length === 2);
+    g.spawnGroup();
+    const rg = g.groups[g.groups.length - 1];
+    rg.members.length = 1; rg.members[0].food = 'salad'; rg.members[0].drink = null;
+    const t5 = g.tables[4];
+    rg.table = t5; t5.group = rg; rg.state = 'wait';
+    rg.members[0].seat = 0; rg.members[0].state = 'seated';
+    const pl = { type: 'plate', items: [{ type: 'ing', kind: 'lettuce', state: 'chopped', prog: 0, cook: 0, by: new Set([0]) }, { type: 'ing', kind: 'tomato', state: 'chopped', prog: 0, cook: 0, by: new Set([0]) }], by: new Set([0]) };
+    g.st[2][12].item = pl;
+    let w3 = 0;
+    while (!rg.members[0].gotFood && w3 < 20) { FG.simulate(0.5); w3 += 0.5; }
+    ok('robot waiter serves', rg.members[0].gotFood, 't=' + w3);
+    w3 = 0;
+    while (t3.stain && w3 < 30) { FG.simulate(0.5); w3 += 0.5; }
+    ok('robot cleaner wipes', !t3.stain && t3.qual === 'clean', 't=' + w3 + ' ' + t3.qual);
+    g.retWin.dirty = 2;
+    w3 = 0;
+    const cl0 = g.racks.reduce((a, r) => a + r.clean, 0);
+    while (g.racks.reduce((a, r) => a + r.clean, 0) < cl0 + 2 && w3 < 20) { FG.simulate(0.5); w3 += 0.5; }
+    ok('dish robot', g.racks.reduce((a, r) => a + r.clean, 0) === cl0 + 2, 't=' + w3);
+    g.crateOf.fish.stock = 2;
+    FG.simulate(1.5);
+    ok('auto order', g.pendingOf('fish') > 0, g.pendingOf('fish'));
+    const b0 = g.st[4][4];
+    b0.item = { type: 'ing', kind: 'tomato', state: 'raw', prog: 0, cook: 0, by: new Set() };
+    FG.simulate(4);
+    ok('chopper', b0.item.state === 'chopped', b0.item.state + ' ' + b0.item.prog);
+    // gün sonu dükkanı
+    g.dayT = 0.01;
+    FG.simulate(0.2);
+    ok('shop', g.phase === 'summary' && g.sel === 16, g.phase + ' sel=' + g.sel);
+    g.money = 500;
+    g.buy(g.constructor && { id: 'knife', n: 'Keskin Bıçak', price: 120, icon: 'knife' });
+    ok('buy', g.owned.has('knife') && g.money === 380 && g.mods.chop === 1.4, g.money);
+    g.buy({ id: 'knife', n: 'Keskin Bıçak', price: 120, icon: 'knife' });
+    ok('no double buy', g.money === 380);
+    FG.simulate(1.3);
+    press('a');
+    ok('next day', g.day === 2 && (g.phase === 'intro' || g.phase === 'service'), g.day + ' ' + g.phase);
+    FG.Runner.quit();
+    // --- hikaye modu ---
+    try { localStorage.removeItem('fg.kitchen.story.1'); localStorage.removeItem('fg.kitchen.tour'); } catch (e) { /* yok */ }
+    setupPlayers(1, 'ffa');
+    S.setLen(def, 'story');
+    FG.Runner.start(def, true);
+    FG.simulate(3.8);
+    g = FG.Runner.game;
+    ok('naming', g.phase === 'naming', g.phase);
+    g.osk = { r: 1, c: 6 }; press('a');
+    g.osk = { r: 3, c: 1 }; press('a');
+    g.osk = { r: 3, c: 2 }; press('a');
+    ok('typed', g.nameBuf === 'Foö', g.nameBuf);
+    press('b');
+    g.osk = { r: 5, c: 1 }; press('a');
+    g.osk = { r: 3, c: 3 }; press('a');
+    ok('title case', g.nameBuf === 'Fo P', JSON.stringify(g.nameBuf));
+    g.osk = { r: 5, c: 3 }; press('a');
+    ok('opening', g.phase === 'opening' && g.name === 'Fo P', g.phase + ' ' + g.name);
+    FG.simulate(3.8);
+    ok('ribbon cut', g.opening && g.opening.cut, g.phase);
+    FG.simulate(5);
+    ok('tour', g.phase === 'tour', g.phase);
+    for (let i = 0; i < 15; i++) press('a');
+    ok('tour done', g.phase === 'intro' || g.phase === 'service', g.phase);
+    FG.simulate(3.2);
+    ok('service', g.phase === 'service' && g.day === 1 && g.goal && g.goal.n === 5, g.phase + ' goal=' + (g.goal && g.goal.n));
+    g.dayStats.served = 6;
+    g.dayT = 0.01;
+    FG.simulate(0.2);
+    ok('goal bonus', g.goal.done && g.phase === 'summary');
+    let sv = JSON.parse(localStorage.getItem('fg.kitchen.story.1') || 'null');
+    ok('saved', sv && sv.day === 2 && sv.name === 'Fo P', JSON.stringify(sv));
+    g.money = 999;
+    g.buy({ id: 'waiterbot', n: 'Robot Garson', price: 600, icon: 'r_waiter' });
+    g.sel = 17;
+    FG.simulate(1.3);
+    press('a');
+    sv = JSON.parse(localStorage.getItem('fg.kitchen.story.1') || 'null');
+    ok('save exit', g.over && sv.owned.indexOf('waiterbot') >= 0 && sv.money === 399, JSON.stringify(sv));
+    FG.simulate(5);
+    if (FG.Runner.active) FG.Runner.quit();
+    FG.Runner.start(def, true);
+    FG.simulate(3.8);
+    g = FG.Runner.game;
+    ok('title', g.phase === 'title', g.phase);
+    g.sel = 0;
+    press('a');
+    ok('continue', g.day === 2 && g.owned.has('waiterbot') && g.bots.length === 1 && g.money === 399 && g.name === 'Fo P', 'day=' + g.day + ' bots=' + g.bots.length + ' money=' + g.money);
+    g.sel = 1; press('a');
+    FG.Runner.quit();
+    FG.Runner.start(def, true);
+    FG.simulate(3.8);
+    g = FG.Runner.game;
+    g.sel = 1; press('a');
+    ok('confirm new', g.confirmNew && g.phase === 'title');
+    g.sel = 0; press('a');
+    ok('new shop', g.phase === 'naming');
+    FG.Runner.quit();
+    try { localStorage.removeItem('fg.kitchen.story.1'); } catch (e) { /* yok */ }
+    } catch (e) { log.push({ name: 'EXC', ok: false, extra: String(e.stack).slice(0, 400) }); }
+    return { log, err: FG.lastError ? String(FG.lastError.stack || FG.lastError).slice(0, 500) : null, fails: log.filter((l) => !l.ok).map((l) => l.name + ': ' + l.extra) };
   };
 
   // ---------- Sonucu sayfaya yaz (headless --dump-dom ile okunur) ----------

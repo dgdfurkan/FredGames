@@ -4,7 +4,8 @@
   const FG = window.FG, U = FG.U, A = FG.Audio, I = FG.Input, S = FG.State, UI = FG.UI;
   const h = UI.h, ico = UI.ico, esc = U.escape;
   const LEN_NAMES = { short: 'Kısa', normal: 'Normal', long: 'Uzun' };
-  const LENS = ['short', 'normal', 'long'];
+  const lenKeys = (def) => Object.keys(def.lengths);
+  const lenName = (def, k) => (def.lenNames && def.lenNames[k]) || LEN_NAMES[k] || k;
 
   function standingsHTML(limit) {
     const act = S.active();
@@ -191,11 +192,11 @@
     const n = players.length;
     box.innerHTML = '<div class="ht-left"><canvas width="1144" height="640"></canvas><div class="ht-name">' + esc(def.name) + '</div><div class="ht-desc">' + esc(def.desc) + '</div>' +
       '<div class="ht-rules">' + (def.rules || []).map((r) => '<div>' + esc(r) + '</div>').join('') + '</div>' +
-      (def.lengths ? '<div class="ht-len"><span class="ll">Süre</span><span class="lv"></span></div>' : '') + '</div>' +
+      (def.lengths ? '<div class="ht-len"><span class="ll">' + esc(def.lenLabel || 'Süre') + '</span><span class="lv"></span></div>' : '') + '</div>' +
       '<div class="ht-right"><div class="ht-modeline">' + ico(team ? 'team' : 'user') + '<span>' + esc(S.modeLabel()) + '</span><b>' + esc(team ? def.modes.team : def.modes.ffa) + '</b></div>' +
       '<div class="ht-cols' + (n === 1 ? ' n1' : '') + '" style="grid-template-columns:repeat(' + n + ',minmax(0,1fr))"></div>' +
       '<div class="ht-foot"><span class="fl">Herkes kendi <b>Aksiyon</b> tuşuna basınca oyun başlar</span><span class="fl">' +
-      (def.lengths ? '<span class="cap">◀ ▶</span> süreyi değiştir · ' : '') + '<span class="cap">Esc</span> geri</span></div></div>';
+      (def.lengths ? '<span class="cap">◀ ▶</span> ' + (def.lenLabel ? 'seçimi' : 'süreyi') + ' değiştir · ' : '') + '<span class="cap">Esc</span> geri</span></div></div>';
     const cols = box.querySelector('.ht-cols');
     players.forEach((p) => {
       const t = teams ? teams.find((x) => x.members.some((m) => m.slot === p.slot)) : null;
@@ -215,7 +216,7 @@
       const lv = box.querySelector('.ht-len .lv');
       if (!lv) return;
       const cur = S.lenOf(def);
-      lv.innerHTML = LENS.map((k) => '<span class="' + (k === cur ? 'on' : '') + '" data-len="' + k + '">' + LEN_NAMES[k] + '<small>' + esc(def.lengths[k]) + '</small></span>').join('');
+      lv.innerHTML = lenKeys(def).map((k) => '<span class="' + (k === cur ? 'on' : '') + '" data-len="' + k + '">' + esc(lenName(def, k)) + '<small>' + esc(def.lengths[k]) + '</small></span>').join('');
     };
     renderLen();
     box.addEventListener('click', (ev) => {
@@ -255,7 +256,7 @@
     const box = h('div', 'ocard wide pause');
     const R = FG.Runner;
     const def = R.def;
-    box.innerHTML = '<div class="pz-l"><div class="kicker">Duraklatıldı</div><h2>' + esc(def.name) + '</h2><div class="os">' + esc(S.modeLabel()) + (def.lengths ? ' · ' + LEN_NAMES[S.lenOf(def)] + ' (' + esc(def.lengths[S.lenOf(def)]) + ')' : '') + ' · ' + U.fmtTime(R.t) + ' oynandı</div><div class="pz-btns"></div></div>' +
+    box.innerHTML = '<div class="pz-l"><div class="kicker">Duraklatıldı</div><h2>' + esc(def.name) + '</h2><div class="os">' + esc(S.modeLabel()) + (def.lengths ? ' · ' + esc(lenName(def, S.lenOf(def))) + ' (' + esc(def.lengths[S.lenOf(def)]) + ')' : '') + ' · ' + U.fmtTime(R.t) + ' oynandı</div><div class="pz-btns"></div></div>' +
       '<div class="pz-r"><div class="pz-cols"></div></div>';
     const bb = box.querySelector('.pz-btns');
     bb.appendChild(UI.btn('Devam Et', acts.resume, { cls: 'btn primary', icon: 'play' }));
@@ -419,6 +420,13 @@
       return '<span class="tg' + (P.on ? ' on' : '') + '">' + (!P.supported ? 'Desteklenmiyor' : P.on ? (n ? n + ' telefon bağlı' : 'Açık') : 'Kapalı') + '</span><span class="go">' + ico('next') + '</span>';
     }, () => {}, () => UI.show('phones', { from: 'settings' }));
     setList.appendChild(phRow);
+    const VOICE = [['off', 'Kapalı'], ['events', 'Olaylar'], ['full', 'Siparişlerle']];
+    setList.appendChild(row('mic', 'Sesli Anonslar', () => '<span class="opt">' + VOICE.map(([k, n]) => '<span class="' + ((S.settings.voice || 'full') === k ? 'on' : '') + '">' + n + '</span>').join('') + '</span>', (d) => {
+      const i = VOICE.findIndex(([k]) => k === (S.settings.voice || 'full'));
+      S.settings.voice = VOICE[(i + (d || 1) + VOICE.length) % VOICE.length][0];
+      S.save();
+      A.play('select');
+    }));
     setList.appendChild(row('vibrate', 'Kol Titreşimi', () => tog(S.settings.rumble), () => {
       S.settings.rumble = !S.settings.rumble;
       S.save();
