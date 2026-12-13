@@ -802,81 +802,292 @@
   // KOL TESTİ: tarayıcının gördüğü kolları ve tuşlarını canlı gösterir
   // =========================================================
   const pt = UI.screen('padtest', 'settings');
-  pt.el.innerHTML = UI.head('Kontroller', 'Kol Testi', 'Tarayıcının gördüğü kollar burada. Koldaki tuşlara bas, karşılığı yanmalı.') +
+  pt.el.innerHTML = UI.head('Kontroller', 'Kol Testi', 'Koldaki tuşlara bas: karşılığı ve alttaki numarası yanmalı.') +
     '<div class="pt-grid"></div>' +
     '<div class="pt-side panel"><h4>Kol Görünmüyorsa</h4><ol class="ph-steps">' +
-    '<li><b>1</b><span>Koldaki herhangi bir tuşa bas. Tarayıcı kolu ancak ilk tuşa basılınca tanır.</span></li>' +
-    '<li><b>2</b><span>Oyunu Chrome ya da Edge ile aç.</span></li>' +
-    '<li><b>3</b><span>Windows\'ta <b>Win + R</b>\'ye bas, <b>joy.cpl</b> yaz. Kol oradaki listede yoksa Windows onu görmüyor: kabloyu, pili ya da sürücüyü kontrol et.</span></li>' +
-    '<li><b>4</b><span>Tarayıcı aynı anda en çok 4 kol gösterir. Fazlası için telefonları kullan.</span></li></ol>' +
-    '<h4 style="margin-top:22px">PS3 Kolu ve SCP Toolkit</h4>' +
-    '<p class="ph-tip" style="margin-top:0">SCP Toolkit, PS3 kolunu Bluetooth ile bağlarken bilgisayarın Bluetooth\'unu kendine alır. Bu sırada Xbox kolu Bluetooth ile bağlanamaz. Xbox kolunu USB kablosuyla tak, ya da SCP yerine <b>DsHidMini</b> ve <b>BthPS3</b> kur: ikisi Bluetooth\'u diğer kollarla paylaşır.</p>' +
-    '<p class="ph-tip">Kablolu Xbox kolu da görünmüyorsa SCP\'nin sürücü kurulumunda Xbox kolu seçilmiş olabilir. Aygıt Yöneticisi\'nde kolu kaldır, "sürücüyü sil" kutusunu işaretle ve kolu yeniden tak.</p>' +
-    '<p class="ph-tip">PS3 kolu oyunda Xbox kolu olarak görünür, bu normal.</p><div class="pt-phones"></div><div class="ph-btns pt-btns"></div></div>' +
-    UI.hintsHTML([['b', 'Geri']]);
+    '<li><b>1</b><span>Koldaki bir tuşa bas. Tarayıcı kolu ilk tuşla tanır.</span></li>' +
+    '<li><b>2</b><span>Oyunu Chrome ya da Edge ile aç. Tarayıcı en çok 4 kol gösterir.</span></li></ol>' +
+    '<h4 style="margin-top:20px">Tuşlar Yanmıyorsa</h4><ol class="ph-steps">' +
+    '<li><b>3</b><span>Kartta <b>Tuşları Tanıt</b>\'a bas ve kolun tuşlarını sırayla göster. Oyun bu kolu artık böyle okur.</span></li>' +
+    '<li><b>4</b><span>Alttaki numaraların hiçbiri yanmıyorsa veri Windows\'tan gelmiyor. <b>Win + R</b>, <b>joy.cpl</b> yaz, kolun Özellikler\'inde tuşlara bas. Orada da yanmıyorsa SCP Toolkit kolun sürücüsünü değiştirmiş: Aygıt Yöneticisi\'nde kolu kaldır, "sürücüyü sil" kutusunu işaretle, kolu yeniden tak.</span></li></ol>' +
+    '<p class="ph-tip">PS3 kolu SCP ile Xbox kolu olarak görünür, bu normal.</p><div class="pt-phones"></div><div class="ph-btns pt-btns"></div></div>' +
+    UI.hintsHTML([['b', 'Basılı Tut: Geri']]);
   const ptGrid = pt.el.querySelector('.pt-grid');
   const PT_BTN = [['a', 0], ['b', 1], ['x', 2], ['y', 3]];
-  const PT_PILL = [['LB', 4], ['RB', 5], ['LT', 6], ['RT', 7], ['Geri', 8], ['Menü', 9], ['L3', 10], ['R3', 11]];
-  const PT_DIR = [['u', 12], ['d', 13], ['l', 14], ['r', 15]];
+  const PT_PILL = [['LB', 4, 'l'], ['RB', 5, 'r'], ['LT', 6], ['RT', 7], ['Geri', 8], ['Menü', 9, 'start'], ['L3', 10], ['R3', 11]];
+  const PT_DIR = [['u', 12, 'up'], ['d', 13, 'down'], ['l', 14, 'left'], ['r', 15, 'right']];
+  // Tanıtma adımları: [eylem, ad, isteğe bağlı]
+  const PT_STEPS = [
+    ['a', 'A', false], ['b', 'B', false], ['x', 'X', true], ['y', 'Y', true],
+    ['up', 'Yukarı', false], ['down', 'Aşağı', false], ['left', 'Sol', false], ['right', 'Sağ', false],
+    ['l', 'LB / L1', true], ['r', 'RB / R1', true], ['start', 'Menü', true],
+  ];
+  const PT_ARROW = { up: '↑', down: '↓', left: '←', right: '→' };
   const ptKeys = ['', '', '', ''];
+  const ptSeen = [null, null, null, null];
+  let ptLearn = null;
   const ptName = (id) => {
     const t = String(id || '').replace(/\(.*?\)/g, ' ').replace(/\s+/g, ' ').trim();
-    if (/xinput|xbox|045e/i.test(id)) return /360/.test(id) ? 'Xbox 360 kolu (XInput)' : 'Xbox kolu (XInput)';
+    if (/xinput|xbox|045e/i.test(id)) return /360/.test(id) ? 'Xbox 360 kolu' : 'Xbox kolu';
     if (/054c|playstation|dualsense|dualshock|wireless controller/i.test(id)) return 'PlayStation kolu';
-    return t.slice(0, 34) || 'Oyun kolu';
+    return t.slice(0, 24) || 'Oyun kolu';
   };
+  const ptPads = () => {
+    let pads = [];
+    try { pads = navigator.getGamepads ? [...navigator.getGamepads()] : []; } catch (e) { pads = []; }
+    return pads;
+  };
+  const ptPressed = (x) => !!x && (x.pressed || x.value > 0.5);
+  const ptStepName = (k) => (PT_STEPS.find((s) => s[0] === k) || [k, k])[1];
+  const ptSame = (p, q) => !!p && !!q && p.b === q.b && p.a === q.a && p.s === q.s &&
+    (p.v == null ? q.v == null : q.v != null && Math.abs(p.v - q.v) < 0.09);
+  // Silinen bir düğmede odak kaldıysa odağı Geri'ye taşı
+  const ptFixFocus = () => { if (!UI.focus || !document.body.contains(UI.focus)) UI.setFocus(pt.first, true); };
+
   function ptBuild(i, gp) {
     const box = ptGrid.children[i];
+    ptSeen[i] = null;
     if (!gp) {
       box.className = 'pt-card empty';
       box.innerHTML = '<div class="pt-slot">Yuva ' + (i + 1) + '</div><div class="pt-none">Boş<small>Kolu bağla ve bir tuşuna bas</small></div>';
+      ptFixFocus();
       return;
     }
+    const learned = !!I.padMapFor(gp.id);
+    const nb = Math.min(gp.buttons.length, 20), na = Math.min(gp.axes.length, 10);
+    let rb = '', ra = '';
+    for (let j = 0; j < nb; j++) rb += '<i>' + j + '</i>';
+    for (let j = 0; j < na; j++) ra += '<span class="pt-ax"><em></em><b>E' + j + '</b></span>';
     box.className = 'pt-card';
     box.innerHTML = '<div class="pt-top"><span class="pt-slot">Yuva ' + (i + 1) + '</span><b>' + esc(ptName(gp.id)) + '</b></div>' +
       '<div class="pt-id">' + esc(String(gp.id).slice(0, 70)) + '</div>' +
       '<div class="pt-pad"><div class="pt-stick"><i></i></div><div class="pt-dpad">' + PT_DIR.map(([k]) => '<i class="' + k + '"></i>').join('') + '</div>' +
       '<div class="pt-face">' + PT_BTN.map(([k]) => '<span class="btnglyph ' + k + '">' + k.toUpperCase() + '</span>').join('') + '</div><div class="pt-stick r"><i></i></div></div>' +
       '<div class="pt-pills">' + PT_PILL.map(([n]) => '<span>' + n + '</span>').join('') + '</div>' +
-      '<div class="pt-foot"></div>';
+      '<div class="pt-raw"><div class="pt-rb">' + rb + '</div><div class="pt-ra">' + ra + '</div></div>' +
+      '<div class="pt-foot"><span class="pt-map"></span><span class="pt-flow"></span></div>';
+    const top = box.querySelector('.pt-top');
+    top.appendChild(UI.btn(learned ? 'Yeniden Tanıt' : 'Tuşları Tanıt', () => ptLearnStart(i), { cls: 'btn small', icon: 'pad' }));
+    if (learned) {
+      const del = UI.btn('Sil', () => {
+        I.clearPadMap(gp.id);
+        ptKeys[i] = '#';
+        A.play('back');
+        UI.toast('Kolun eşlemesi silindi', null, 'pad');
+      }, { cls: 'btn small ghost pt-del', icon: 'close' });
+      del.title = 'Eşlemeyi sil';
+      top.appendChild(del);
+    }
+    ptFixFocus();
   }
+
+  // ---------- Tuşları tanıtma ----------
+  function ptSnap(gp) {
+    return { b: Array.from(gp.buttons, ptPressed), a: Array.from(gp.axes) };
+  }
+  function ptLearnStart(i) {
+    const gp = ptPads()[i];
+    if (!gp) return;
+    const s = ptSnap(gp);
+    // tuşlar bırakılmış kabul edilir; eksenlerin duruş değeri (tetik -1, yön ekseni 1,28 gibi) şimdiden alınır
+    ptLearn = { slot: i, gpId: gp.id, step: 0, map: {}, rest: { b: s.b.map(() => false), a: s.a }, wait: true, cand: null, msg: '' };
+    A.play('select');
+    ptLearnView();
+  }
+  function ptLearnView() {
+    const L = ptLearn, box = ptGrid.children[L.slot];
+    const [k, name, opt] = PT_STEPS[L.step];
+    const face = k.length === 1 && 'abxy'.indexOf(k) >= 0;
+    const glyph = face ? '<span class="btnglyph ' + k + '">' + name + '</span>' : '<span class="pt-key' + (PT_ARROW[k] ? '' : ' long') + '">' + (PT_ARROW[k] || name) + '</span>';
+    const ask = face ? name + ' olacak tuşa bas' : PT_ARROW[k] ? name + ' yönüne bas' : name + ' olacak tuşa bas';
+    const sub = PT_ARROW[k] ? 'Yön tuşu ya da sol çubuk, hangisiyle oynayacaksan.' : opt ? 'Kolda bu tuş yoksa B ile atla.' : 'Kolda karşılığı olan tuşa bas.';
+    box.className = 'pt-card learn';
+    box.innerHTML = '<div class="pt-top"><span class="pt-slot">Yuva ' + (L.slot + 1) + '</span><b>Tuşları Tanıt</b><span class="pt-step">' + (L.step + 1) + ' / ' + PT_STEPS.length + '</span></div>' +
+      '<div class="pt-ask">' + glyph + '<div><b>' + ask + '</b><small>' + sub + '</small></div></div>' +
+      '<div class="pt-msg">' + esc(L.msg) + '</div><div class="pt-lacts"></div>';
+    const acts = box.querySelector('.pt-lacts');
+    if (opt) acts.appendChild(UI.btn('Atla', () => ptLearnNext(null), { cls: 'btn small ghost' }));
+    acts.appendChild(UI.btn('Vazgeç', () => ptLearnCancel(), { cls: 'btn small ghost', icon: 'close' }));
+    ptFixFocus();
+  }
+  function ptLearnNext(got) {
+    const L = ptLearn;
+    if (!L) return;
+    if (got) L.map[PT_STEPS[L.step][0]] = got;
+    L.msg = '';
+    L.step++;
+    if (L.step >= PT_STEPS.length) {
+      const ok = I.setPadMap(L.gpId, L.map);
+      ptLearn = null;
+      ptKeys[L.slot] = '#';
+      A.play(ok ? 'ready' : 'error');
+      UI.toast(ok ? 'Kol tanıtıldı, oyun bu kolu artık böyle okur' : 'Eşleme kaydedilemedi', ok ? null : 'err', 'pad');
+      return;
+    }
+    A.play(got ? 'tick' : 'nav', { p: 1.2 });
+    ptLearnView();
+  }
+  function ptLearnCancel() {
+    if (!ptLearn) return;
+    ptKeys[ptLearn.slot] = '#';
+    ptLearn = null;
+    A.play('back');
+  }
+  function ptLearnTick(gp) {
+    const L = ptLearn;
+    const now = ptSnap(gp);
+    const off = (j) => Math.abs(now.a[j] - (L.rest.a[j] || 0));
+    if (L.wait) {
+      // önceki basış bırakılmadan yeni adım başlamaz
+      if (now.b.every((v) => !v) && now.a.every((v, j) => off(j) < 0.3)) L.wait = false;
+      return;
+    }
+    let got = null;
+    for (let j = 0; j < now.b.length && !got; j++) if (now.b[j]) got = { b: j };
+    if (!got) {
+      // eksen: en çok oynayanı al, çubuk sonuna varsın diye kısa süre tepe değeri izle
+      if (!L.cand) {
+        let best = -1, bd = 0.45;
+        for (let j = 0; j < now.a.length; j++) if (off(j) > bd) { bd = off(j); best = j; }
+        if (best < 0) return;
+        L.cand = { a: best, peak: now.a[best], t: performance.now() };
+        return;
+      }
+      const c = L.cand, v = now.a[c.a];
+      if (Math.abs(v - (L.rest.a[c.a] || 0)) > Math.abs(c.peak - (L.rest.a[c.a] || 0))) c.peak = v;
+      if (performance.now() - c.t < 140) return;
+      L.cand = null;
+      const r = L.rest.a[c.a] || 0;
+      // boştayken 1'in dışında duran eksen yön eksenidir (her yön ayrı bir değer): değeriyle saklanır.
+      // Çubuk ve tetik yönüyle saklanır, yarım itilse de doğru yön alınır.
+      got = Math.abs(r) > 1.05 ? { a: c.a, v: Math.round(c.peak * 1000) / 1000 } : { a: c.a, s: c.peak > r ? 1 : -1 };
+    }
+    L.wait = true;
+    if (PT_STEPS[L.step][2] && L.map.b && ptSame(got, L.map.b)) {
+      ptLearnNext(null);
+      return;
+    }
+    for (const k in L.map) {
+      if (ptSame(got, L.map[k])) {
+        L.msg = 'Bu tuş zaten ' + ptStepName(k) + ' oldu. Başka bir tuşa bas.';
+        A.play('error');
+        ptLearnView();
+        return;
+      }
+    }
+    ptLearnNext(got);
+  }
+
   function ptRender() {
-    let pads = [];
-    try { pads = navigator.getGamepads ? [...navigator.getGamepads()] : []; } catch (e) { pads = []; }
+    const pads = ptPads();
+    const now = performance.now();
     for (let i = 0; i < 4; i++) {
-      const gp = pads[i] && pads[i].connected ? pads[i] : null;
-      const key = gp ? gp.id + '|' + gp.mapping : '';
+      const gp = pads[i] && pads[i].connected !== false ? pads[i] : null;
+      if (ptLearn && ptLearn.slot === i) {
+        if (gp && gp.id === ptLearn.gpId) {
+          ptLearnTick(gp);
+          continue;
+        }
+        ptLearnCancel();
+      }
+      const map = gp ? I.padMapFor(gp.id) : null;
+      const key = gp ? gp.id + '|' + gp.mapping + '|' + !!map + '|' + gp.buttons.length + '|' + gp.axes.length : '';
       if (key !== ptKeys[i]) { ptKeys[i] = key; ptBuild(i, gp); }
       if (!gp) continue;
       const box = ptGrid.children[i];
-      const on = (n) => { const b = gp.buttons[n]; return !!b && (b.pressed || b.value > 0.5); };
-      box.querySelectorAll('.pt-face .btnglyph').forEach((el, k) => el.classList.toggle('dim', !on(PT_BTN[k][1])));
-      box.querySelectorAll('.pt-pills span').forEach((el, k) => el.classList.toggle('on', on(PT_PILL[k][1])));
-      box.querySelectorAll('.pt-dpad i').forEach((el, k) => el.classList.toggle('on', on(PT_DIR[k][1])));
+      const raw = (n) => ptPressed(gp.buttons[n]);
+      const on = (n, k) => (map ? !!k && I.bindVal(gp, map[k]) > 0 : raw(n));
+      box.querySelectorAll('.pt-face .btnglyph').forEach((el, k) => el.classList.toggle('dim', !on(PT_BTN[k][1], PT_BTN[k][0])));
+      box.querySelectorAll('.pt-pills span').forEach((el, k) => el.classList.toggle('on', on(PT_PILL[k][1], PT_PILL[k][2])));
+      box.querySelectorAll('.pt-dpad i').forEach((el, k) => el.classList.toggle('on', on(PT_DIR[k][1], PT_DIR[k][2])));
       const sticks = box.querySelectorAll('.pt-stick i');
       const ax = (n) => U.clamp(gp.axes[n] || 0, -1, 1);
       sticks[0].style.transform = 'translate(' + (ax(0) * 26).toFixed(1) + 'px,' + (ax(1) * 26).toFixed(1) + 'px)';
       sticks[1].style.transform = 'translate(' + (ax(2) * 26).toFixed(1) + 'px,' + (ax(3) * 26).toFixed(1) + 'px)';
+      // ham veri: tuş numaraları ve eksenler
+      let sig = '';
+      box.querySelectorAll('.pt-rb i').forEach((el, j) => {
+        const p = raw(j);
+        el.classList.toggle('on', p);
+        if (p) sig += j + ',';
+      });
+      box.querySelectorAll('.pt-ax em').forEach((el, j) => {
+        const v = U.clamp(gp.axes[j] || 0, -1, 1);
+        el.style.left = (50 + Math.min(0, v) * 50).toFixed(1) + '%';
+        el.style.width = (Math.abs(v) * 50).toFixed(1) + '%';
+        sig += '|' + Math.round((gp.axes[j] || 0) * 4);
+      });
+      // veri akışı: kolun durumu en son ne zaman değişti
+      let seen = ptSeen[i];
+      if (!seen) seen = ptSeen[i] = { sig, at: now, any: false, txt: '' };
+      else if (sig !== seen.sig) { seen.sig = sig; seen.at = now; seen.any = true; }
+      const age = (now - seen.at) / 1000;
+      const flow = !seen.any ? '<span class="wait">Tuşa bas: veri bekleniyor</span>'
+        : age < 1.5 ? '<span class="ok">Veri geliyor</span>'
+        : 'Son veri ' + Math.min(99, Math.floor(age)) + ' sn önce';
       const dev = I.get('gp' + gp.index);
       const p = dev && S.byDevice(dev.id);
-      box.querySelector('.pt-foot').innerHTML = (gp.mapping === 'standard' ? '<span class="ok">Standart eşleme</span>' : '<span class="bad">Standart dışı eşleme: tuşlar karışık olabilir</span>') +
-        '<span>' + (p ? 'Oyuncu: <b>' + esc(p.name) + '</b>' : 'Oyuncular ekranında A ile katılır') + '</span>';
+      const mapTxt = (map ? '<span class="ok">Elle tanıtıldı</span>'
+        : gp.mapping === 'standard' ? '<span class="ok">Standart eşleme</span>'
+        : '<span class="bad">Standart dışı: Tuşları Tanıt</span>') + (p ? ' · <b>' + esc(p.name) + '</b>' : '');
+      const txt = mapTxt + '#' + flow;
+      if (txt !== seen.txt) {
+        seen.txt = txt;
+        box.querySelector('.pt-map').innerHTML = mapTxt;
+        box.querySelector('.pt-flow').innerHTML = flow;
+      }
     }
     const n = FG.Phone && FG.Phone.on ? FG.Phone.list().length : 0;
-    pt.el.querySelector('.pt-phones').innerHTML = '<span class="ph-tip">' + (n ? n + ' telefon bağlı. Telefonlar kollarla birlikte çalışır.' : 'Telefonlar kollarla birlikte de çalışır: Ayarlar › Telefonu Kol Yap.') + '</span>';
+    const ph = n ? n + ' telefon bağlı. Telefonlar kollarla birlikte çalışır.' : 'Telefonlar kollarla birlikte de çalışır: Ayarlar › Telefonu Kol Yap.';
+    if (pt.phTxt !== ph) {
+      pt.phTxt = ph;
+      pt.el.querySelector('.pt-phones').innerHTML = '<span class="ph-tip">' + ph + '</span>';
+    }
   }
   pt.enter = (prm) => {
     pt.from = (prm && prm.from) || pt.from || 'settings';
+    ptLearn = null;
+    pt.holdT = 0;
     if (ptGrid.children.length !== 4) ptGrid.innerHTML = '<div></div><div></div><div></div><div></div>';
     ptKeys.fill('#');
+    pt.phTxt = '';
     const btns = pt.el.querySelector('.pt-btns');
     btns.innerHTML = '';
     pt.first = UI.btn('Geri', () => pt.back(), { cls: 'btn small', icon: 'back' });
     btns.appendChild(pt.first);
     ptRender();
   };
+  pt.exit = () => { ptLearn = null; };
   pt.defaultFocus = () => pt.first;
   pt.tick = () => ptRender();
+  // Kollar bu ekranda test edilir, tuşları menüde gezinmez (A'ya basan ekrandan atılmasın).
+  // Klavye ve fare gezinir; kolda B basılı tutulursa geri dönülür.
+  // Tanıtma sürerken Enter isteğe bağlı adımı atlar, Esc vazgeçer.
+  pt.update = (dt) => {
+    if (!ptLearn) {
+      UI.genericNav(I.list().filter((c) => c.type === 'kb').concat([I.menuDev]));
+      if (UI.curName !== 'padtest') return true;
+      let held = false;
+      for (const c of I.list()) if (c.type === 'pad' && c.down('b')) held = true;
+      pt.holdT = held ? (pt.holdT || 0) + dt : 0;
+      if (pt.holdT > 0.8) {
+        pt.holdT = 0;
+        A.play('back');
+        pt.back();
+      }
+      return true;
+    }
+    pt.holdT = 0;
+    let skip = I.menuDev.pressed('a'), cancel = I.esc || I.menuDev.pressed('b');
+    for (const c of I.list()) {
+      if (c.type !== 'kb') continue;
+      if (c.pressed('a')) skip = true;
+      if (c.pressed('b')) cancel = true;
+    }
+    if (cancel) ptLearnCancel();
+    else if (skip && PT_STEPS[ptLearn.step][2]) ptLearnNext(null);
+    return true;
+  };
   pt.back = () => {
     const to = pt.from === 'controls' ? 'controls' : pt.from === 'lobby' ? 'lobby' : 'settings';
     pt.from = null;

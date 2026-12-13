@@ -310,7 +310,78 @@
     return v;
   }
 
+  // ---------- Elle tanıtılan kollar ----------
+  // Standart eşleme vermeyen ya da tuşları karışık gelen kollar Kol Testi'nde tuş tuş tanıtılır.
+  // Eşleme kolun kimliğiyle saklanır. Bağ: { b: tuş no } ya da { a: eksen no, s: ±1 } ya da
+  // { a: eksen no, v: değer } (yön tuşunu tek eksende değerle bildiren kollar için).
+  const PADMAP_KEY = 'fg_padmaps';
+  I.PAD_ACTS = ['a', 'b', 'x', 'y', 'up', 'down', 'left', 'right', 'l', 'r', 'start'];
+  I.padMaps = {};
+  const validBind = (k) => k && typeof k === 'object' &&
+    ((Number.isInteger(k.b) && k.b >= 0 && k.b < 64) ||
+      (Number.isInteger(k.a) && k.a >= 0 && k.a < 32 && ((k.s === 1 || k.s === -1) || (typeof k.v === 'number' && isFinite(k.v)))));
+  try {
+    const d = JSON.parse(localStorage.getItem(PADMAP_KEY) || '{}');
+    if (d && typeof d === 'object') {
+      for (const id in d) {
+        const m = d[id], o = {};
+        if (!m || typeof m !== 'object') continue;
+        for (const k of I.PAD_ACTS) if (validBind(m[k])) o[k] = m[k];
+        if (o.a && o.up && o.down && o.left && o.right) I.padMaps[String(id).slice(0, 200)] = o;
+      }
+    }
+  } catch (e) { /* bozuk kayıt: yok say */ }
+  const savePadMaps = () => {
+    try { localStorage.setItem(PADMAP_KEY, JSON.stringify(I.padMaps)); } catch (e) { /* dolu: yok say */ }
+  };
+  I.setPadMap = (gpId, m) => {
+    const o = {};
+    for (const k of I.PAD_ACTS) if (validBind(m && m[k])) o[k] = m[k];
+    if (!(o.a && o.up && o.down && o.left && o.right)) return false;
+    I.padMaps[String(gpId).slice(0, 200)] = o;
+    savePadMaps();
+    return true;
+  };
+  I.clearPadMap = (gpId) => {
+    delete I.padMaps[String(gpId).slice(0, 200)];
+    savePadMaps();
+  };
+  I.padMapFor = (gpId) => I.padMaps[String(gpId || '').slice(0, 200)] || null;
+  // Bağın gücü: 0 basılı değil, 0-1 arası basılı (eksende ne kadar itildiği)
+  I.bindVal = (gp, k) => {
+    if (!k) return 0;
+    if (k.b != null) {
+      const x = gp.buttons[k.b];
+      return x && (x.pressed || x.value > 0.5) ? 1 : 0;
+    }
+    const v = gp.axes[k.a];
+    if (typeof v !== 'number') return 0;
+    if (k.v != null) return Math.abs(v - k.v) < 0.09 ? 1 : 0;
+    const t = v * k.s;
+    return t > 0.5 ? Math.min(1, t) : 0;
+  };
+  function readMapped(c, gp, m) {
+    const st = c.st;
+    const on = (k) => I.bindVal(gp, m[k]) > 0;
+    st.a = on('a'); st.b = on('b'); st.x = on('x'); st.y = on('y');
+    st.l = on('l'); st.r = on('r'); st.start = on('start');
+    st.lt = st.rt = st.back = false;
+    st.up = on('up'); st.down = on('down'); st.left = on('left'); st.right = on('right');
+    // aynı eksene bağlı karşılıklı yönler çubuktur: hareket analog okunur
+    const stickAx = (neg, pos) => neg && pos && neg.a != null && pos.a != null && neg.a === pos.a && neg.s && pos.s && neg.s === -pos.s;
+    let mx = (st.right ? 1 : 0) - (st.left ? 1 : 0);
+    let my = (st.down ? 1 : 0) - (st.up ? 1 : 0);
+    if (stickAx(m.left, m.right) || stickAx(m.up, m.down)) {
+      const ax = stickAx(m.left, m.right) ? (gp.axes[m.right.a] || 0) * m.right.s : mx;
+      const ay = stickAx(m.up, m.down) ? (gp.axes[m.down.a] || 0) * m.down.s : my;
+      [mx, my] = dz(U.clamp(ax, -1, 1), U.clamp(ay, -1, 1), 0.24);
+    } else if (mx && my) { mx *= Math.SQRT1_2; my *= Math.SQRT1_2; }
+    c.x = mx; c.y = my; c.rx = 0; c.ry = 0;
+  }
+
   function readPad(c, gp) {
+    const pm = I.padMapFor(c.gpId);
+    if (pm) { readMapped(c, gp, pm); return; }
     const st = c.st;
     const b = (i) => {
       const x = gp.buttons[i];
