@@ -424,7 +424,7 @@
   }
 
   // ---------- şapka / aksesuar ----------
-  function hat(g, id, view, hx, hy, R, lw, P) {
+  function hat(g, id, view, hx, hy, R, lw, P, col) {
     if (!id || id === 'none') return;
     const side = view === 's', back = view === 'b';
     const sx = side ? R * 0.08 : 0;
@@ -443,11 +443,11 @@
       g.beginPath();
       g.arc(hx - sx, hy - R * 0.22, R * 0.98, Math.PI * 1.06, Math.PI * 1.94);
       g.closePath();
-      fs(g, '#2f3a66', lw);
+      fs(g, col || '#2f3a66', lw);
       if (!back) {
         if (side) ell(g, hx + R * 0.82, hy - R * 0.32, R * 0.46, R * 0.12, 0.1);
         else ell(g, hx, hy - R * 0.32, R * 0.86, R * 0.2, 0);
-        fs(g, '#253058', lw);
+        fs(g, col ? shade(col, -0.18) : '#253058', lw);
       }
       circ(g, hx - sx, hy - R * 1.18, R * 0.09);
       fs(g, '#ffc83d', lw * 0.6);
@@ -556,6 +556,67 @@
       fs(g, '#9aa3b8', lw);
       rrect(g, x0 - R * 0.95, hy - R * 0.5, R * 1.9, R * 0.22, R * 0.08);
       fs(g, '#7d869c', lw * 0.8);
+    } else if (id === 'chefShort') {
+      // kısa aşçı şapkası: alçak, yanları düz
+      const x0 = hx - sx;
+      rrect(g, x0 - R * 0.7, hy - R * 1.08, R * 1.4, R * 0.46, R * 0.14);
+      fs(g, '#ffffff', lw);
+      ell(g, x0, hy - R * 1.1, R * 0.68, R * 0.2, 0);
+      fs(g, '#f1ede4', lw * 0.8);
+      if (col) { rrect(g, x0 - R * 0.7, hy - R * 0.76, R * 1.4, R * 0.12, R * 0.04); fs(g, col, lw * 0.6); }
+    } else if (id === 'bandana') {
+      // başı saran renkli bandana, arkada düğüm
+      const c = col || '#c8312b';
+      g.beginPath();
+      g.arc(hx - sx, hy - R * 0.12, R * 1.02, Math.PI * 1.04, Math.PI * 1.96);
+      g.closePath();
+      fs(g, c, lw);
+      g.fillStyle = 'rgba(255,255,255,0.75)';
+      for (let i = 0; i < 5; i++) { circ(g, hx - sx - R * 0.6 + i * R * 0.3, hy - R * 0.62 - (i % 2) * R * 0.18, R * 0.06); g.fill(); }
+      if (back || side) {
+        const kx = side ? hx - R * 0.95 : hx;
+        poly(g, [kx, hy - R * 0.5, kx - R * 0.42, hy - R * 0.2, kx - R * 0.3, hy - R * 0.62]);
+        fs(g, c, lw * 0.8);
+        poly(g, [kx, hy - R * 0.5, kx + (side ? -0.1 : 0.42) * R, hy - R * 0.12, kx + (side ? -0.5 : 0.36) * R, hy - R * 0.06]);
+        fs(g, c, lw * 0.8);
+      }
+    } else if (id === 'kasket') {
+      const c = col || '#5b4a3a';
+      ell(g, hx - sx, hy - R * 0.62, R * 1.02, R * 0.5, 0);
+      fs(g, c, lw);
+      if (!back) {
+        if (side) ell(g, hx + R * 0.86, hy - R * 0.36, R * 0.42, R * 0.12, 0.2);
+        else ell(g, hx, hy - R * 0.3, R * 0.8, R * 0.18, 0);
+        fs(g, c, lw);
+      }
+      g.strokeStyle = 'rgba(0,0,0,0.25)';
+      g.lineWidth = lw * 0.5;
+      g.beginPath(); g.moveTo(hx - sx - R * 0.6, hy - R * 0.8); g.lineTo(hx - sx + R * 0.6, hy - R * 0.8); g.stroke();
+      g.strokeStyle = INK;
+    } else if (id === 'beret') {
+      const c = col || '#1b1e2e';
+      ell(g, hx - sx - R * 0.12, hy - R * 0.82, R * 1.0, R * 0.42, -0.12);
+      fs(g, c, lw);
+      circ(g, hx - sx - R * 0.1, hy - R * 1.24, R * 0.1);
+      fs(g, c, lw * 0.6);
+    } else if (id === 'helmet') {
+      // kurye kaskı: renkli kabuk, vizör
+      const c = col || '#fa0050';
+      g.beginPath();
+      g.arc(hx - sx, hy - R * 0.05, R * 1.12, Math.PI * 0.98, Math.PI * 2.02);
+      g.closePath();
+      fs(g, c, lw);
+      g.fillStyle = 'rgba(255,255,255,0.3)';
+      ell(g, hx - sx - R * 0.4, hy - R * 0.72, R * 0.32, R * 0.14, -0.5);
+      g.fill();
+      if (!back) {
+        if (side) rrect(g, hx + R * 0.1, hy - R * 0.42, R * 1.02, R * 0.42, R * 0.12);
+        else rrect(g, hx - R * 0.86, hy - R * 0.42, R * 1.72, R * 0.4, R * 0.14);
+        g.fillStyle = 'rgba(40,50,70,0.55)';
+        g.fill();
+        g.lineWidth = lw * 0.8;
+        g.stroke();
+      }
     } else if (id === 'chef') {
       const x0 = hx - sx;
       rrect(g, x0 - R * 0.62, hy - R * 1.12, R * 1.24, R * 0.5, R * 0.1);
@@ -596,8 +657,43 @@
   }
 
   // ---------- kıyafetler (gövde üstü) ----------
-  function outfit(g, id, view, u, by, P, lw) {
+  // önlük deseni: önlük şeklinin içine kırpılarak çizilir
+  const shade = (c, k) => U.shade(c, k);
+  function pattern(g, kind, x, y, w, h, u) {
+    if (!kind || kind === 'plain') return;
+    g.save();
+    g.clip();
+    g.fillStyle = 'rgba(27,30,46,0.22)';
+    if (kind === 'stripe') for (let i = 0; i < w; i += 7 * u) g.fillRect(x + i, y, 2.6 * u, h);
+    else if (kind === 'check') {
+      for (let i = 0; i < w; i += 8 * u) g.fillRect(x + i, y, 3 * u, h);
+      for (let j = 0; j < h; j += 8 * u) g.fillRect(x, y + j, w, 3 * u);
+    } else if (kind === 'dots') for (let j = 0; j < h; j += 7 * u) for (let i = (j / (7 * u)) % 2 ? 3.5 * u : 0; i < w; i += 7 * u) { circ(g, x + i + 2 * u, y + j + 2 * u, 1.5 * u); g.fill(); }
+    g.restore();
+  }
+  function outfit(g, id, view, u, by, P, lw, fc) {
     const side = view === 's', back = view === 'b';
+    fc = fc || {};
+    if (id === 'courier') {
+      // kurye ceketi ve sırtta termal çanta
+      const jc = fc.jacket || '#fa0050';
+      g.save();
+      ell(g, 0, -25 * u + by, side ? 20 * u : 22.5 * u, 21 * u, 0);
+      g.clip();
+      g.fillStyle = jc;
+      g.fillRect(-24 * u, -48 * u + by, 48 * u, 32 * u);
+      g.fillStyle = 'rgba(255,255,255,0.5)';
+      g.fillRect(-24 * u, -24 * u + by, 48 * u, 3 * u);
+      g.restore();
+      if (back || side) {
+        const bx = side ? -26 * u : -15 * u;
+        rrect(g, bx, -58 * u + by, side ? 18 * u : 30 * u, 30 * u, 4 * u);
+        fs(g, jc, lw);
+        rrect(g, bx + 3 * u, -52 * u + by, (side ? 12 : 24) * u, 7 * u, 2 * u);
+        fs(g, fc.ink || '#ffffff', lw * 0.5);
+      }
+      return;
+    }
     if (id === 'chef') {
       // beyaz önlük
       if (back) {
@@ -612,27 +708,31 @@
         return;
       }
       const w = side ? 15 * u : 26 * u, x0 = side ? 2 * u : -13 * u;
+      const ac = fc.apron || '#fbf8f1';
       rrect(g, x0, -36 * u + by, w, 31 * u, 6 * u);
-      fs(g, '#fbf8f1', lw * 0.8);
+      fs(g, ac, lw * 0.8);
+      rrect(g, x0, -36 * u + by, w, 31 * u, 6 * u);
+      pattern(g, fc.pattern, x0, -36 * u + by, w, 31 * u, u);
       if (!side) {
         rrect(g, -6 * u, -22 * u + by, 12 * u, 8 * u, 2 * u);
-        fs(g, '#e9e2d4', lw * 0.5);
+        fs(g, shade(ac, -0.08), lw * 0.5);
       }
     } else if (id === 'waiter') {
       // beyaz gömlek, koyu yelek, kırmızı papyon
+      const vc = fc.vest || '#262a3d';
       if (back) {
         ell(g, 0, -25 * u + by, 20 * u, 19 * u, 0);
-        fs(g, '#262a3d', 0);
+        fs(g, vc, 0);
         return;
       }
       if (side) {
         ell(g, 4 * u, -25 * u + by, 15 * u, 19 * u, 0);
-        fs(g, '#262a3d', 0);
+        fs(g, vc, 0);
         ell(g, 11 * u, -27 * u + by, 6 * u, 13 * u, 0);
         fs(g, '#fbf8f1', 0);
       } else {
         ell(g, 0, -25 * u + by, 20.5 * u, 19.5 * u, 0);
-        fs(g, '#262a3d', 0);
+        fs(g, vc, 0);
         poly(g, [-7 * u, -43 * u + by, 7 * u, -43 * u + by, 4 * u, -8 * u + by, -4 * u, -8 * u + by]);
         fs(g, '#fbf8f1', 0);
         for (let i = 0; i < 2; i++) {
@@ -641,13 +741,13 @@
           g.fill();
         }
       }
-      const bx = side ? 12 * u : 0, byy = -43 * u + by;
+      const bx = side ? 12 * u : 0, byy = -43 * u + by, tc = fc.tie || '#e0443a';
       poly(g, [bx, byy, bx - 7 * u, byy - 4 * u, bx - 7 * u, byy + 4 * u]);
-      fs(g, '#e0443a', lw * 0.6);
+      fs(g, tc, lw * 0.6);
       poly(g, [bx, byy, bx + 7 * u, byy - 4 * u, bx + 7 * u, byy + 4 * u]);
-      fs(g, '#e0443a', lw * 0.6);
+      fs(g, tc, lw * 0.6);
       circ(g, bx, byy, 2.2 * u);
-      fs(g, '#b5302a', 0);
+      fs(g, shade(tc, -0.2), 0);
     } else if (id === 'sumo') {
       // mavaşi kuşağı
       const w = side ? 20 * u : 22.5 * u;
@@ -733,7 +833,7 @@
     const bounce = ko > 0 ? 0 : mv > 0.05 ? Math.abs(Math.sin(wk)) * (3.2 + run * 2.6) * u * mv : Math.sin(t * 2.4 + (o.seed || 0)) * 0.9 * u;
     const lw = Math.max(1, 3.2 * u);
     const fit = o.outfit;
-    const hatId = o.hat || (fit === 'chef' ? 'chef' : fit === 'diver' ? 'diver' : look.hat);
+    const hatId = o.hat || (fit === 'chef' ? 'chef' : fit === 'diver' ? 'diver' : fit === 'courier' ? 'helmet' : look.hat);
     if (ko > 0.25 && !o.expr) o = Object.assign({}, o, { expr: 'dizzy' });
 
     g.save();
@@ -829,8 +929,8 @@
       g.stroke();
     }
     if (fit) {
-      if (yaw && view === 'f') { g.save(); g.translate(yaw * 4 * u, 0); outfit(g, fit, view, u, by, P, lw); g.restore(); }
-      else outfit(g, fit, view, u, by, P, lw);
+      if (yaw && view === 'f') { g.save(); g.translate(yaw * 4 * u, 0); outfit(g, fit, view, u, by, P, lw, o.fitCol); g.restore(); }
+      else outfit(g, fit, view, u, by, P, lw, o.fitCol);
     }
     if (view === 'b') {
       if (sp === 'dragon') {
@@ -950,8 +1050,34 @@
       g.stroke();
     }
     earsFront(g, sp, view, acc, hy, R, P, lw, t);
-    hat(g, hatId, view, acc, hy, R, lw, P);
+    hat(g, hatId, view, acc, hy, R, lw, P, o.hatCol);
     if (ko > 0.5) koStars(g, hx, hy, R, t);
+    // telefonla oyalanan personel: iki elle tutulan telefon, ekran ışığı yüze vurur
+    if (o.phone && view !== 'b') {
+      const px = view === 's' ? 15 * u : yaw * 6 * u, py = -50 * u + by;
+      g.save();
+      g.translate(px, py);
+      g.rotate(view === 's' ? -0.35 : 0);
+      rrect(g, -6 * u, -10 * u, 12 * u, 19 * u, 2.5 * u);
+      fs(g, '#1b1e2e', lw * 0.7);
+      const ph = (t * 1.6) % 1;
+      g.save();
+      rrect(g, -4.5 * u, -8.5 * u, 9 * u, 16 * u, 1.5 * u);
+      g.clip();
+      g.fillStyle = '#f4ecdc';
+      g.fillRect(-5 * u, -9 * u, 10 * u, 17 * u);
+      const cols = ['#e86a8a', '#ffc83d', '#7ab8f5', '#8fd88a', '#c79bf2'];
+      for (let i = 0; i < 4; i++) {
+        g.fillStyle = cols[(i + Math.floor(t * 1.6)) % cols.length];
+        g.fillRect(-4 * u, (-8 + i * 7 - ph * 7) * u, 8 * u, 5.5 * u);
+      }
+      g.restore();
+      g.restore();
+      for (const d of view === 's' ? [1] : [-1, 1]) {
+        circ(g, px + d * 7 * u, py + 4 * u, 5.5 * u);
+        fs(g, P.limb, lw);
+      }
+    }
     if (o.carry) {
       for (const d of view === 's' ? [1] : [-1, 1]) {
         ell(g, (view === 's' ? 16 : d * 27 + yaw * 3) * u, -70 * u + by, 6 * u, 11 * u, view === 's' ? 0.5 : d * 0.32);

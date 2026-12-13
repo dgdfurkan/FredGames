@@ -23,7 +23,7 @@
     standings: [0, 0, 0, 0],
     teamWins: { A: 0, B: 0 },
     history: [],
-    settings: { music: 0.6, sfx: 0.85, rumble: true, shake: true, quality: 'high', len: {}, opt: {}, voice: 'full' },
+    settings: { music: 0.6, sfx: 0.85, amb: 0.8, voiceVol: 0.9, rumble: true, shake: true, quality: 'high', len: {}, opt: {}, voice: 'full' },
   });
 
   S.load = function () {
@@ -37,8 +37,14 @@
       if (d.teamWins) S.teamWins = { A: +d.teamWins.A || 0, B: +d.teamWins.B || 0 };
       if (Array.isArray(d.history)) S.history = d.history.slice(-30);
     } catch (e) { /* bozuk kayıt: varsayılanlar kalır */ }
+    for (const k of ['music', 'sfx', 'amb', 'voiceVol']) {
+      const v = +S.settings[k];
+      S.settings[k] = Number.isFinite(v) ? U.clamp(v, 0, 1) : { music: 0.6, sfx: 0.85, amb: 0.8, voiceVol: 0.9 }[k];
+    }
     FG.Audio.vol.music = S.settings.music;
     FG.Audio.vol.sfx = S.settings.sfx;
+    FG.Audio.vol.amb = S.settings.amb;
+    FG.Audio.vol.voice = S.settings.voiceVol;
     FG.Input.loadKeys(S.settings.keys);
   };
   S.saveKeys = function () {

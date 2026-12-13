@@ -78,15 +78,36 @@ Menüdeki **Rastgele** kartı oyunu sizin yerinize seçer.
 
 Oyun başlamadan önce **Oyun** satırından seçim yapılır:
 
-- **Hikaye:** dükkana bir isim verirsiniz, kırmızı kurdele kesilir, dükkan açılır. Her gün bir hedef var. Gün sonunda kasa, yıldız, aldıklarınız ve kasalardaki malzeme kaydedilir. Bir dahaki sefere **Devam Et** ile kaldığınız günden sürer. **Yeni Dükkan Aç** kaydı siler, önce onay ister.
+- **Hikaye:** dükkana bir isim verirsiniz, kırmızı kurdele kesilir, dükkan açılır. Oyun gün gün ilerler ve her gün sonunda kaydedilir. Sekiz bölüm var, 100. güne kadar yaklaşık 10-12 saat sürer, sonrasında da devam eder. **Devam Et** kaldığınız günden sürer, **Yeni Dükkan Aç** kaydı siler ve önce onay ister.
 - **Kısa, Normal, Uzun:** 2, 4 ya da 7 günlük tek oturum. Kayıt tutmaz.
 
-İlk açılışta mutfak turu her istasyonu tek tek gösterir. Oyun sırasında **Y** basılı tutulunca Tarif Defteri açılır: her yemeğin malzemesi ve nerede hazırlandığı yazar. Gelen sipariş ekranın üstünde büyük bir kartla belirir, fişler üst barda durur. Sesli anonslar müşteri gelişini, siparişi ve içeriğini, yanan yemeği, biten malzemeyi söyler. **Ayarlar › Sesli Anonslar** ile kapatılır ya da yalnızca olaylara indirilir.
+Bir gün sabah 11'de açılır, gece 23'te kapanır. Akşama doğru salon kararır, lambalar yanar, gelen müşteri azalır. 22.15'ten sonra yeni müşteri alınmaz.
 
-- **Stok:** kasalardaki sayı içeride kaç malzeme kaldığını gösterir. Aşçı **Sipariş Bilgisayarından** malzeme ister, 10 saniye sonra tedarikçi arka kapıdan girip kasaları doldurur. Para kasadan çıkar.
-- **Masa kontrolü:** garson, gruba uyan boş ve temiz bir masa yoksa grubu almaz. Yanlışlıkla alınan grup **Y** ile sıraya geri gönderilir.
-- **Temizlik:** kalkan müşterinin masası lekeli kalır. Garson dolaptan temizlik setini alır, **A** ile sprey sıkar, **B** basılı tutup siler. Spreysiz silinen masa yapış yapış kalır, kirli bezle silinen masa kokar ve oturan müşteri tepki verir. Bez dolapta **B** basılı tutularak durulanır.
-- **Gün sonu dükkanı:** daha iyi aletler, büyük depo, otomatik sipariş, doğrama makinesi, bulaşık robotu, temizlik robotu ve robot garson alınır. Robotlar kendi işlerini kendileri yapar.
+**Mutfakta**
+
+- İlk açılışta mutfak turu her istasyonu tek tek gösterir.
+- **Y** basılı tutulunca Tarif Defteri sol alt köşede açılır. Önce bekleyen siparişlerin tarifi gelir. Fişler üst barda kalır, defter onları kapatmaz.
+- Menüde 18 yemek ve 9 içecek var: burgerler, çorbalar, salata, patates, dürümler, lahmacun, kaşarlı lahmacun, pideler, balık; ayran, çay, limonata, kola, gazoz, su, maden suyu, acılı ve acısız şalgam. Yeni yemekler günler ilerledikçe açılır.
+- Her malzemeyi kendi tedarikçisi getirir: sebze Bayrampaşa Hali'nden, et Namet'ten, tavuk Banvit'ten, ekmek ve lavaş Uno'dan, pide hamuru fırından, balık balıkçıdan, kaşar ve içecek Metro Toptan'dan. Sipariş, mutfaktaki Sipariş Bilgisayarından ya da gün arasında telefondaki Tedarik uygulamasından verilir.
+
+**Salonda**
+
+- Garson, gruba uyan boş ve temiz bir masa yoksa grubu almaz. Yanlışlıkla alınan grup **Y** ile sıraya geri gönderilir.
+- Kalkan müşterinin masası lekeli kalır. Garson dolaptan temizlik setini alır, **A** ile sprey sıkar, **B** basılı tutup siler. Spreysiz silinen masa yapış yapış kalır, kirli bezle silinen masa kokar ve oturan müşteri tepki verir. Bez dolapta **B** basılı tutularak durulanır.
+
+**Gün Arası Telefonu**
+
+Gün bitince ekrana bir telefon gelir. Uygulamaları:
+
+- **Rapor:** günün cirosu, kira, fatura, maaş ve robot giderleriyle fiş, son günlerin grafiği.
+- **Geliştir:** 38 geliştirme, her biri 1 ile 20 kademe arası. Ocak, fritöz, taş fırın, bulaşık makinesi, tabak takımı, içecek dolabı, masalar, bahçe, 1. kat, teras ve robotlar burada.
+- **Kariyer:** iş ilanı verilir, başvuranlarla görüşülür, maaş pazarlığı yapılır.
+- **Personel:** maaş artırılır ya da kısılır, çalışacağı alan seçilir. Disiplini ya da morali düşük çalışan arada telefonda oyalanır, yanına gidip **A** ile uyarılır.
+- **Paket Servis:** Yemeksepeti, Getir Yemek, Uber Eats ve Migros Yemek ile anlaşma, telefon hattı. Paketler numaralı fişle gelir, paket tezgahında hazırlanır, rafa konur, kuryeler raftan alır. Robotlar paketlere dokunmaz.
+- **Dekor ve Kıyafet:** zemin, duvar, masa ve pano; herkesin önlüğü, yeleği, şapkası ve deseni.
+- **Masa Yerleşimi:** masalar taşınır, iki ya da dört kişilik yapılır.
+
+Ses seviyeleri **Ayarlar** ekranında ayrı ayrı ayarlanır: müzik, efektler, ortam ve pişirme sesleri, anons sesi. **Anons İçeriği** satırı anonsları kapatır, yalnızca olaylara indirir ya da sipariş içeriğini de okutur.
 
 ### Hazine Adası
 

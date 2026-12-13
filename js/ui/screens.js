@@ -190,8 +190,8 @@
     const team = S.mode !== 'ffa';
     const teams = FG.Runner.ctx.teams;
     const n = players.length;
-    box.innerHTML = '<div class="ht-left"><canvas width="1144" height="640"></canvas><div class="ht-name">' + esc(def.name) + '</div><div class="ht-desc">' + esc(def.desc) + '</div>' +
-      '<div class="ht-rules">' + (def.rules || []).map((r) => '<div>' + esc(r) + '</div>').join('') + '</div>' +
+    box.innerHTML = '<div class="ht-left"><canvas width="1144" height="640"></canvas><div class="ht-name">' + esc(def.name) + '</div><div class="ht-info"><div class="ht-scroll"><div class="ht-desc">' + esc(def.desc) + '</div>' +
+      '<div class="ht-rules">' + (def.rules || []).map((r) => '<div>' + esc(r) + '</div>').join('') + '</div></div></div>' +
       (def.lengths ? '<div class="ht-len" data-row="len"><span class="ll">' + esc(def.lenLabel || 'Süre') + '</span><span class="lv"></span></div>' : '') +
       (def.option && n >= (def.option.minPlayers || 1) ? '<div class="ht-len" data-row="opt"><span class="ll">' + esc(def.option.label) + '</span><span class="lv"></span></div>' : '') + '</div>' +
       '<div class="ht-right"><div class="ht-modeline">' + ico(team ? 'team' : 'user') + '<span>' + esc(S.modeLabel()) + '</span><b>' + esc(team ? def.modes.team : def.modes.ffa) + '</b></div>' +
@@ -214,6 +214,25 @@
     const cv = box.querySelector('.ht-left canvas');
     const g = cv.getContext('2d');
     let t = 0;
+    // Uzun açıklama: kutuya sığmazsa yavaşça aşağı kayar, sonda bekleyip başa döner. Fare tekerleği elle kaydırır.
+    const info = box.querySelector('.ht-info'), scr = box.querySelector('.ht-scroll');
+    const sc = { y: 0, dir: 1, wait: 3, hand: 0 };
+    info.addEventListener('wheel', (ev) => { sc.hand = 6; sc.y += ev.deltaY; ev.preventDefault(); }, { passive: false });
+    const tickScroll = (dt) => {
+      const over = Math.max(0, scr.scrollHeight - info.clientHeight);
+      info.classList.toggle('ov', over > 2);
+      info.classList.toggle('end', over > 2 && sc.y >= over - 2);
+      if (over <= 2) { if (sc.y) { sc.y = 0; scr.style.transform = ''; } return; }
+      if (sc.hand > 0) sc.hand -= dt;
+      else if (sc.wait > 0) sc.wait -= dt;
+      else {
+        sc.y += sc.dir * (sc.dir > 0 ? 30 : 160) * dt;
+        if (sc.y >= over) { sc.dir = -1; sc.wait = 3.2; }
+        else if (sc.y <= 0) { sc.dir = 1; sc.wait = 4; }
+      }
+      sc.y = U.clamp(sc.y, 0, over);
+      scr.style.transform = 'translateY(' + (-sc.y).toFixed(1) + 'px)';
+    };
     const renderLen = () => {
       const rows = box.querySelectorAll('.ht-len');
       rows.forEach((row, i) => row.classList.toggle('f', rows.length > 1 && i === (FG.Runner.howRow || 0)));
@@ -239,6 +258,7 @@
     UI.openOverlay(box, {
       _tick: (dt) => {
         t += dt;
+        tickScroll(dt);
         g.setTransform(1, 0, 0, 1, 0, 0);
         FG.Covers.draw(g, def, 1144, 640, t);
       },
@@ -431,6 +451,20 @@
       S.save();
       A.play('coin');
     }));
+    setList.appendChild(row('amb', 'Ortam ve Pişirme Sesleri', () => bars(S.settings.amb), (d) => {
+      S.settings.amb = U.clamp(Math.round((S.settings.amb + d * 0.1) * 10) / 10, 0, 1);
+      A.vol.amb = S.settings.amb;
+      A.applyVolumes();
+      S.save();
+      A.play('sizzleIn', { cat: 'amb' });
+    }));
+    setList.appendChild(row('mic', 'Anons Sesi', () => bars(S.settings.voiceVol), (d) => {
+      S.settings.voiceVol = U.clamp(Math.round((S.settings.voiceVol + d * 0.1) * 10) / 10, 0, 1);
+      A.vol.voice = S.settings.voiceVol;
+      A.applyVolumes();
+      S.save();
+      if (FG.VoiceTest) FG.VoiceTest();
+    }));
     const keysRow = row('keyboard', 'Klavye Tuşları', () => '<span class="opt"><span class="on">' + esc(keysPresetName()) + '</span></span><span class="go">' + ico('next') + '</span>', () => {}, () => UI.show('keys', { from: 'settings' }));
     setList.appendChild(keysRow);
     const phRow = row('phone', 'Telefonu Kol Yap', () => {
@@ -440,7 +474,7 @@
     }, () => {}, () => UI.show('phones', { from: 'settings' }));
     setList.appendChild(phRow);
     const VOICE = [['off', 'Kapalı'], ['events', 'Olaylar'], ['full', 'Siparişlerle']];
-    setList.appendChild(row('mic', 'Sesli Anonslar', () => '<span class="opt">' + VOICE.map(([k, n]) => '<span class="' + ((S.settings.voice || 'full') === k ? 'on' : '') + '">' + n + '</span>').join('') + '</span>', (d) => {
+    setList.appendChild(row('info', 'Anons İçeriği', () => '<span class="opt">' + VOICE.map(([k, n]) => '<span class="' + ((S.settings.voice || 'full') === k ? 'on' : '') + '">' + n + '</span>').join('') + '</span>', (d) => {
       const i = VOICE.findIndex(([k]) => k === (S.settings.voice || 'full'));
       S.settings.voice = VOICE[(i + (d || 1) + VOICE.length) % VOICE.length][0];
       S.save();

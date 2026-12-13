@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const FG = window.FG, U = FG.U;
-  const A = (FG.Audio = { ready: false, ctx: null, vol: { music: 0.6, sfx: 0.85 }, last: {}, bank: {}, built: false });
+  const A = (FG.Audio = { ready: false, ctx: null, vol: { music: 0.6, sfx: 0.85, amb: 0.8, voice: 0.9 }, last: {}, bank: {}, built: false });
   const TAU = Math.PI * 2;
   const mf = (n) => 440 * Math.pow(2, (n - 69) / 12);
   A.midi = mf;
@@ -520,12 +520,20 @@
     A.master.connect(A.muffle);
     A.muffle.connect(comp);
     comp.connect(ctx.destination);
+    // müzik → kısma (anons sırasında) → ana çıkış
+    A.musicDuck = ctx.createGain();
+    A.musicDuck.connect(A.master);
     A.musicBus = ctx.createGain();
-    A.musicBus.connect(A.master);
+    A.musicBus.connect(A.musicDuck);
     A.sfxBus = ctx.createGain();
     A.sfxBus.connect(A.master);
+    // ortam ve pişirme sesleri ayrı ayarlanır, anons sırasında biraz kısılır
+    A.ambDuck = ctx.createGain();
+    A.ambDuck.connect(A.master);
     A.ambBus = ctx.createGain();
-    A.ambBus.connect(A.sfxBus);
+    A.ambBus.connect(A.ambDuck);
+    A.voiceBus = ctx.createGain();
+    A.voiceBus.connect(A.master);
     A.revMusic = ctx.createConvolver();
     A.revMusic.buffer = makeImpulse(ctx, 2.2, 3);
     const rmg = ctx.createGain();
@@ -567,6 +575,18 @@
     if (!A.ready) return;
     A.musicBus.gain.value = A.vol.music * 0.55;
     A.sfxBus.gain.value = A.vol.sfx;
+    A.ambBus.gain.value = A.vol.amb;
+    A.voiceBus.gain.value = A.vol.voice * 1.25;
+  };
+  // Anons çalarken müzik ve ortam sesi kısılır, bitince yavaşça geri gelir
+  A.duckFor = function (secs) {
+    if (!A.ready) return;
+    const now = A.ctx.currentTime, end = now + Math.max(0.2, secs);
+    for (const [n, k] of [[A.musicDuck, 0.38], [A.ambDuck, 0.6]]) {
+      n.gain.cancelScheduledValues(now);
+      n.gain.setTargetAtTime(k, now, 0.08);
+      n.gain.setTargetAtTime(1, end, 0.35);
+    }
   };
   A.now = () => (A.ctx ? A.ctx.currentTime : 0);
   A.locked = () => !A.ctx || A.ctx.state !== 'running';
@@ -699,9 +719,9 @@
   };
 
   // ---------- efekt kütüphanesi ----------
-  const H = (o, name, x) => A.hit(name, Object.assign({ pan: o.pan }, x));
-  const T = (o, x) => A.tone(Object.assign({ pan: o.pan }, x));
-  const N = (o, x) => A.noise(Object.assign({ pan: o.pan }, x));
+  const H = (o, name, x) => A.hit(name, Object.assign({ pan: o.pan, bus: o.bus }, x));
+  const T = (o, x) => A.tone(Object.assign({ pan: o.pan, bus: o.bus }, x));
+  const N = (o, x) => A.noise(Object.assign({ pan: o.pan, bus: o.bus }, x));
   const arp = (o, inst, notes, gap, vol, x) => notes.forEach((n, i) => H(o, inst, Object.assign({ note: n, t: i * gap, vol, rev: 1 }, x)));
   const st = (o) => Math.round(Math.log2(o.p || 1) * 12);
   const S = {
@@ -819,6 +839,8 @@
   A.play = function (name, opts) {
     if (!A.ready) return;
     const o = Object.assign({ p: 1 }, opts || {});
+    // cat: 'amb' pişirme ve ortam seslerini kendi ses ayarına gönderir
+    if (o.cat === 'amb') o.bus = A.ambBus;
     const now = A.ctx.currentTime;
     const gap = o.gap != null ? o.gap : 0.03;
     const key = name + (o.key || '');
