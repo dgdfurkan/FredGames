@@ -83,9 +83,15 @@
     edgeShift(v, x, w) {
       if (!v) return 0;
       const s = v.uiS, half = (w / 2 + 10) * s;
-      const L = v.cx - v.w / 2 / v.z + half, R = v.cx + v.w / 2 / v.z - half;
+      const L = v.cx - v.w / 2 / v.z + half, R = v.cx + (v.attached ? v.w / 2 + 700 : v.w / 2) / v.z - half;
       if (L > R) return 0;
       return (U.clamp(x, L, R) - x) / s;
+    },
+    // bu görünüm bu dünya konumunu çiziyor mu: mutfak ve salon ayrı bölmedeyken ikisi aynı katı paylaşır
+    vIn(v, x) {
+      const a = G.AREAS[v.area];
+      const x0 = v.ox0 != null ? v.ox0 : a.gx * TS - TS, x1 = v.ox1 != null ? v.ox1 : (a.gx + a.w) * TS + TS;
+      return x >= x0 && x < x1;
     },
     // dünya üstündeki yazılar uzak görünümde büyür
     wui(g, v, x, y, fn) {
@@ -143,12 +149,8 @@
         return;
       }
       if (s.type === 'ydoor') {
-        // kapı alt duvardaysa yalnızca üst kenarı görünür, avludaysa tam kapı
-        if (s.area === 0) {
-          g.drawImage(Art.wallSprite('#', s.mask, null), x0 - 2, y0 - BH.wall - 2);
-          FX.rr(g, x0 + 10, y0 - BH.wall + 6, TS - 20, 12, 4); g.fillStyle = '#3f7a63'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke();
-          g.beginPath(); g.moveTo(x0 + TS / 2 - 6, y0 - BH.wall + 9); g.lineTo(x0 + TS / 2, y0 - BH.wall + 15); g.lineTo(x0 + TS / 2 + 6, y0 - BH.wall + 9); g.lineWidth = 2.5; g.strokeStyle = '#ffffff'; g.stroke();
-        } else g.drawImage(Art.ydoorSprite(), x0 - 2, y0 - BH.ydoor - 2);
+        // mutfağın sol duvarındaki avlu kapısı
+        g.drawImage(Art.ydoorSprite(), x0 - 2, y0 - BH.ydoor - 2);
         return;
       }
       if (s.type === 'gdoor') {
@@ -235,7 +237,7 @@
     progressBars(g, v) {
       const a = G.AREAS[v.area], x0a = a.gx, x1a = a.gx + a.w;
       for (const s of this.stations) {
-        if (s.x < x0a || s.x >= x1a) continue;
+        if (s.x < x0a || s.x >= x1a || !this.vIn(v, s.x * TS + TS / 2)) continue;
         const bh = BH[s.type] || 20;
         const cx = s.x * TS + TS / 2, top = s.y === 0 ? s.y * TS + TS - 2 : s.y * TS - bh - 14;
         const it = s.item;
@@ -472,17 +474,6 @@
         g.fillStyle = U.mix(this.skyColor(h), '#1b1e2e', 0.2); g.fillRect(X0 - 400, -400, a.w * TS + 800, 400);
       }
       g.drawImage(this.floorCanvas(a.id), X0, 0);
-      if (a.yard) {
-        // duvara asılı ampul zinciri
-        g.strokeStyle = INK; g.lineWidth = 2;
-        g.beginPath();
-        for (let i = 0; i < 8; i++) { const xx = (a.gx + 0.9 + i * 1.32) * TS, yy = 0.62 * TS + Math.sin(((i % 4) / 4) * Math.PI) * 14; if (i) g.lineTo(xx, yy - 6); else g.moveTo(xx, yy - 6); }
-        g.stroke();
-        for (let i = 0; i < 8; i++) {
-          const xx = (a.gx + 0.9 + i * 1.32) * TS, yy = 0.62 * TS + Math.sin(((i % 4) / 4) * Math.PI) * 14;
-          g.beginPath(); g.ellipse(xx, yy, 5, 6.5, 0, 0, 6.283); g.fillStyle = '#ffe7a8'; g.fill(); g.lineWidth = 1.5; g.stroke();
-        }
-      }
       const L = this._L || (this._L = []);
       L.length = 0;
       for (let y = 0; y < a.h; y++) L.push({ y: (y + 1) * TS - 1, k: 0, row: y });
@@ -495,7 +486,7 @@
         const x = key % GW, y = (key / GW) | 0;
         if (x >= a.gx && x < a.gx + a.w) L.push({ y: (y + 1) * TS - 6, k: 5, x, y, kind });
       }
-      const inA = (x) => x >= X0 - TS && x < X1 + TS;
+      const inA = (x) => this.vIn(v, x);
       if (live) {
         for (const gr of this.groups) for (const m of gr.members) {
           if (m.state === 'gone') continue;
@@ -530,18 +521,38 @@
         else this.drawWalker(g, e.w);
       }
       if (a.id === 0) this.drawOpenSign(g, a, h);
+      if (a.yard) {
+        // başların üstünden geçen ampul zincirleri: çitten mutfak duvarına
+        const B = this.yardBulbs(a);
+        g.strokeStyle = INK; g.lineWidth = 2;
+        for (let r = 0; r < B.length; r += 4) {
+          g.beginPath(); g.moveTo(X0 + 4, B[r][1] - 14);
+          for (let i = 0; i < 4; i++) g.lineTo(B[r + i][0], B[r + i][1] - 6);
+          g.lineTo(X1, B[r][1] - 14); g.stroke();
+        }
+        for (const [xx, yy] of B) { g.beginPath(); g.ellipse(xx, yy, 5, 6.5, 0, 0, 6.283); g.fillStyle = '#ffe7a8'; g.fill(); g.lineWidth = 1.5; g.stroke(); }
+      }
       this.drawLight(g, v);
       if (live) {
         FX.draw(g);
-        this.worldUI(g, v);
+        // avlu şeridi dar: onun yazıları tüm görünümler çizildikten sonra kırpılmadan basılır
+        if (!v.attached) this.worldUI(g, v);
       }
       g.restore();
-      // alan etiketi ve çerçeve
-      if (this.views && this.views.length > 1) {
+      // salon geri açılırken yeni görünen kısım karartmadan aydınlanır
+      const rv = live && v.key === 'G' && this.gReveal;
+      if (rv) {
+        const age = this.gt - rv.t;
+        if (age >= 0 && age < 0.45) { g.save(); g.globalAlpha = 1 - age / 0.45; g.fillStyle = '#0d0f17'; g.fillRect(rv.x, v.y, v.x + v.w - rv.x, v.h); g.restore(); }
+      }
+      // alan etiketi ve çerçeve (mutfak bölmesinin çerçevesi avlu şeridini de içine alır)
+      if (v.frame) {
+        const [fx, fy, fw, fh] = v.fr || [v.x, v.y, v.w, v.h];
+        const lb = v.label || a.n;
         g.save();
-        g.lineWidth = 4; g.strokeStyle = INK; g.strokeRect(v.x + 2, v.y + 2, v.w - 4, v.h - 4);
+        g.lineWidth = 4; g.strokeStyle = INK; g.strokeRect(fx + 2, fy + 2, fw - 4, fh - 4);
         g.restore();
-        this.pill(g, v.x + 20 + FX.textWidth(g, a.n, 20, 800, true) / 2 + 10, v.y + 28, a.n, '#ffc83d', INK, 20);
+        this.pill(g, fx + 20 + FX.textWidth(g, lb, 20, 800, true) / 2 + 10, fy + 28, lb, '#ffc83d', INK, 20);
       }
       // kapıdan yeni geçilen alan kısa bir karartmadan açılır ve adı ortada yazar
       if (live && v.born != null) {
@@ -551,7 +562,7 @@
         }
       }
       const bn = this.areaBanner && this.areaBanner[a.id];
-      if (live && bn && bn.t > 0) {
+      if (live && bn && bn.t > 0 && !v.attached && !(v.key === 'G' && this.paneN > 1)) {
         const al = Math.min(1, bn.t / 0.4, (1.9 - bn.t) / 0.25);
         const s = Math.min(1, v.w / 900);
         g.save();
@@ -568,8 +579,7 @@
     // dünya üstü arayüz: masa balonları, isimler, hedef çerçeveleri
     worldUI(g, v) {
       if (this.phase === 'film') return;
-      const a = G.AREAS[v.area], X0 = a.gx * TS, X1 = (a.gx + a.w) * TS;
-      const inA = (x) => x >= X0 - TS && x < X1 + TS;
+      const inA = (x) => this.vIn(v, x);
       this.drawTargets(g, v);
       this.progressBars(g, v);
       for (const gr of this.groups) {
@@ -695,7 +705,7 @@
     drawTargets(g, v) {
       for (const o of this.players) {
         const tg = o.target;
-        if (!tg || areaAt(tileOf(o.x)) !== v.area) continue;
+        if (!tg || areaAt(tileOf(o.x)) !== v.area || !this.vIn(v, o.x)) continue;
         let x0, y0, w = TS, h = TS, bh;
         if (tg.kind === 'staff') {
           this.wui(g, v, tg.w.x, tg.w.y - 150, (g2) => this.pill(g2, 0, 0, 'A: Telefonu bıraktır', '#ffc83d', INK, 17));
@@ -855,6 +865,7 @@
       if (!this.views) this.computeViews();
       g.fillStyle = '#0c0e18'; g.fillRect(0, 0, W, H);
       for (const v of this.views) this.drawView(g, v, true);
+      for (const v of this.views) if (v.attached) { g.save(); this.viewTransform(g, v); this.worldUI(g, v); g.restore(); }
       this.drawHUD(g);
       if (this.newTicket && (this.phase === 'service' || this.phase === 'closing')) this.drawNewOrder(g);
       this._panX = {};
@@ -872,8 +883,8 @@
       return { x: 0, y: top, w: W, h: hh, area: aid, cx: (a.gx + a.w / 2) * TS, cy: (a.h * TS - 44) / 2 + 22 - 22, z, uiS: 1 };
     },
     viewOf(o) {
-      const aid = areaAt(tileOf(o.x));
-      return (this.views || []).find((v) => v.area === aid) || this.fullView(0);
+      const aid = areaAt(tileOf(o.x)), vs = this.views || [];
+      return vs.find((v) => v.area === aid && this.vIn(v, o.x)) || vs.find((v) => v.key === 'G') || this.fullView(0);
     },
     drawOver(g) {
       const title = this.story && !this.closed ? 'Dükkan Kaydedildi' : this.closed ? 'Lokanta Kapandı' : 'Son Servis Bitti';

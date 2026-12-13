@@ -17,7 +17,7 @@
       'Malzeme biter. Sipariş bilgisayarından iste: sebzeyi Bayrampaşa Hali, eti Namet, tavuğu Gedik Piliç, ekmeği Uno getirir. Her tedarikçi kendi aracıyla gelir.',
       'Boşalan masayı temizlik setiyle sil: önce A ile sprey sık, sonra B basılı tutup sil. Bezi dolapta durula, yoksa masa kokar.',
       'Açılış ve kapanış saatini gün sonunda telefondaki Dükkan uygulamasından seçersin. Uzun açık kalmak daha çok müşteri, daha yüksek fatura ve mesai demek.',
-      'Çalıştıkça yorulursun, yorgunken yavaşlarsın. Mutfaktaki arka kapıdan avluya çık, bankta ya da kül tablasının yanında mola ver. Hareket edince mola biter.',
+      'Çalıştıkça yorulursun, yorgunken yavaşlarsın. Mutfağın sol duvarındaki yeşil kapıdan avluya çık, bankta ya da kül tablasının yanında mola ver. Hareket edince mola biter.',
       'Salondaki radyoya A ile bas, istasyon değişir. Dükkan uygulamasından da seçebilirsin.',
       'Gün sonunda telefondan dükkanı geliştir, personel ve robot al, kendi kuryelerini çalıştır, maaşları ayarla, platformlarla anlaş, masaları ve mutfağı yerleştir, dükkanı ve kıyafetleri düzenle.',
       'Hikaye modunda her şey kaydedilir. Kaldığın günden devam edersin.',

@@ -70,9 +70,15 @@
     if (x === a.w - 1) return [a.gx + a.w - 2, y];
     return [a.gx + x, y - 1];
   };
-  const PORTALS = D.PORTALS.map((p) => ({ a: p.a[0], b: p.b[0], ta: [AREAS[p.a[0]].gx + p.a[1], p.a[2]], tb: [AREAS[p.b[0]].gx + p.b[1], p.b[2]], fa: front(...p.a), fb: front(...p.b) }));
+  const PORTALS = D.PORTALS.map((p) => ({
+    a: p.a[0], b: p.b[0], ta: [AREAS[p.a[0]].gx + p.a[1], p.a[2]], tb: [AREAS[p.b[0]].gx + p.b[1], p.b[2]],
+    fa: p.fa ? [AREAS[p.a[0]].gx + p.fa[0], p.fa[1]] : front(...p.a),
+    fb: p.fb ? [AREAS[p.b[0]].gx + p.fb[0], p.fb[1]] : front(...p.b),
+  }));
   // süs bitkileri ve ağaçlar (alan koordinatı)
-  const DECO = { 0: [[28, 13, 'plant'], [15, 12, 'plant']], 1: [[22, 1, 'tree'], [22, 13, 'tree'], [12, 13, 'flowers'], [17, 13, 'flowers']], 2: [[1, 13, 'plant'], [22, 13, 'plant']], 3: [[22, 1, 'planter'], [22, 13, 'planter'], [1, 13, 'planter']], 4: [[1, 6, 'plant'], [9, 5, 'tree'], [4, 6, 'flowers'], [6, 6, 'flowers'], [9, 2, 'planter']] };
+  const DECO = { 0: [[28, 13, 'plant'], [15, 12, 'plant']], 1: [[22, 1, 'tree'], [22, 13, 'tree'], [12, 13, 'flowers'], [17, 13, 'flowers']], 2: [[1, 13, 'plant'], [22, 13, 'plant']], 3: [[22, 1, 'planter'], [22, 13, 'planter'], [1, 13, 'planter']], 4: [[1, 13, 'planter'], [2, 13, 'flowers']] };
+  // avlunun üstünden karşıdan karşıya gerilen ampul zincirlerinin satırları
+  const YARD_STRINGS = [2.2, 7.0, 11.4];
   const KLAMPS = [[6, 2], [6, 6], [6, 10], [2, 12], [10, 12]];
 
   K.G = { AREAS, GW, GH, ROWS, CH, tc, tileOf, areaAt, PORTALS, ENTRY, QUEUE, BACKDOOR, HUD, DOOR_CH, applyKitchen, kitMovable, kitClass, YARD: D.YARD };
@@ -224,7 +230,7 @@
       // dükkanın önündeki sokak lambaları
       for (const q of [18.5, 28.5]) out.push({ x: tc(G0.gx + q), y: 15.3 * TS, r: 230, a: 0, warm: true });
       const Y = AREAS[D.YARD];
-      out.push({ x: tc(Y.gx + 3), y: tc(1), r: 240, a: Y.id, warm: true }, { x: tc(Y.gx + 8), y: tc(4), r: 260, a: Y.id, warm: true });
+      for (const yy of YARD_STRINGS) out.push({ x: (Y.gx + Y.w / 2) * TS, y: yy * TS, r: 200, a: Y.id, warm: true });
       return out;
     },
     // menüdeki tariflerin kullandığı malzemeler; kullanılmayan kasalar kapalı durur
@@ -358,56 +364,134 @@
     },
 
     // ---------- görünümler ve kamera ----------
+    // Ekran düzeni. Herkes zemin kattaysa tek görünüm: solda dar avlu, mutfak ve salon.
+    // Biri bahçeye ya da üst kata çıkınca mutfak olduğu yerde kalır, sağ taraf o katı gösterir;
+    // kapıdan geçen yalnızca sağ tarafı değiştirir. Mutfakta kimse yoksa ekran eşit bölünür.
     computeViews(dt) {
-      const occ = [];
+      const A0 = AREAS[0], YA = AREAS[D.YARD];
+      const top = HUD + 4, hh = H - top;
+      const ahOf = (a) => a.h * TS + 44;
+      const zH = Math.min(1.05, hh / ahOf(A0));
+      const kitEnd = (A0.gx + A0.div + 1) * TS; // mutfak ve ara duvarın sağ kenarı
+      let kOcc = false, hOcc = false;
+      const rem = [];
       for (const o of this.players) {
         const a = Math.max(0, areaAt(tileOf(o.x)));
-        if (!occ.includes(a)) occ.push(a);
+        if (a === D.YARD) kOcc = true;
+        else if (a === 0) { if (o.x < kitEnd) kOcc = true; else hOcc = true; }
+        else if (!rem.includes(a)) rem.push(a);
       }
-      occ.sort((a, b) => a - b);
-      const top = HUD + 4, hh = H - top;
-      let rects;
-      if (occ.length <= 1) rects = [[0, top, W, hh]];
-      else if (occ.length === 2) rects = [[0, top, W / 2 - 3, hh], [W / 2 + 3, top, W / 2 - 3, hh]];
-      else if (occ.length === 3) rects = [[0, top, W / 2 - 3, hh], [W / 2 + 3, top, W / 2 - 3, hh / 2 - 3], [W / 2 + 3, top + hh / 2 + 3, W / 2 - 3, hh / 2 - 3]];
-      else rects = [[0, top, W / 2 - 3, hh / 2 - 3], [W / 2 + 3, top, W / 2 - 3, hh / 2 - 3], [0, top + hh / 2 + 3, W / 2 - 3, hh / 2 - 3], [W / 2 + 3, top + hh / 2 + 3, W / 2 - 3, hh / 2 - 3]];
+      rem.sort((a, b) => a - b);
+      const live = dt != null;
+      const ease = live ? 1 - Math.exp(-11 * dt) : 1;
+      // zemin ölçeği avlu şeridiyle birlikte hesaplanır; mutfağın sol duvarı ekranda hep kx'te durur
+      const zG = Math.min(1.05, W / ((A0.w + YA.w) * TS), zH);
+      const kx = (W - (A0.w + YA.w) * TS * zG) / 2 + YA.w * TS * zG;
+      const kitW = (A0.div + 1) * TS * zG;
+      const mode = !rem.length ? 'A' : kOcc ? 'B' : 'C';
+      const panes = [];
+      if (mode === 'A') panes.push({ key: 'G', area: 0, r: [0, top, W, hh], anchor: true });
+      else if (mode === 'B') {
+        panes.push({ key: 'G', area: 0, r: [0, top, Math.round(kx + kitW), hh], anchor: true, label: 'Mutfak', ox1: kitEnd });
+        const R = (hOcc ? ['H'] : []).concat(rem);
+        const x0 = Math.round(kx + kitW) + 6, n = R.length, ph = (hh - 6 * (n - 1)) / n;
+        R.forEach((k, i) => panes.push({ key: k === 'H' ? 'H' : 'A' + k, area: k === 'H' ? 0 : k, r: [x0, top + i * (ph + 6), W - x0, ph], z: n === 1 ? zH : n === 2 ? 0.64 : 0.54, ox0: k === 'H' ? kitEnd : null, label: k === 'H' ? 'Salon' : null }));
+      } else {
+        const keys = (hOcc ? ['G'] : []).concat(rem), n = keys.length;
+        const hw = W / 2 - 3, hh2 = hh / 2 - 3;
+        const rects = n === 1 ? [[0, top, W, hh]]
+          : n === 2 ? [[0, top, hw, hh], [W / 2 + 3, top, hw, hh]]
+            : n === 3 ? [[0, top, hw, hh], [W / 2 + 3, top, hw, hh2], [W / 2 + 3, top + hh / 2 + 3, hw, hh2]]
+              : [[0, top, hw, hh2], [W / 2 + 3, top, hw, hh2], [0, top + hh / 2 + 3, hw, hh2], [W / 2 + 3, top + hh / 2 + 3, hw, hh2]];
+        keys.forEach((k, i) => {
+          const r = rects[i], a = AREAS[k === 'G' ? 0 : k];
+          const zfit = Math.min(1.05, r[2] / (a.w * TS), r[3] / ahOf(a));
+          panes.push({ key: k === 'G' ? 'G' : 'A' + k, area: k === 'G' ? 0 : k, r, z: n === 1 ? Math.min(zfit, zH) : r[3] > hh * 0.8 ? zH : 0.62, label: k === 'G' ? 'Salon' : null });
+        });
+      }
       this.cams = this.cams || {};
       this.vrect = this.vrect || {};
       const prev = this.views || [];
-      const ease = dt == null ? 1 : 1 - Math.exp(-11 * dt);
-      this.views = occ.map((aid, i) => {
-        const [tx, ty, tw, th] = rects[i];
-        // yeni açılan görünüm kendi yerinde hafifçe büyüyerek belirir; düzen değişince görünümler kayarak yerleşir
-        let r = this.vrect[aid];
+      // mutfak bölmesi takip modundan sabit konuma dönerken kamera bir an yumuşak kayar
+      if (mode === 'C') this.gFollowT = 0.6; else if (live) this.gFollowT = Math.max(0, (this.gFollowT || 0) - dt);
+      const settle = this.gFollowT > 0;
+      const views = [];
+      for (const p of panes) {
+        const [tx, ty, tw, th] = p.r;
+        let r = this.vrect[p.key];
         if (!r) {
-          r = this.vrect[aid] = dt != null && prev.length
+          // kapıdan geçince açılan bölme kendi yerinde hafifçe büyüyerek ve karanlıktan açılır
+          r = this.vrect[p.key] = live && prev.length && p.key !== 'G'
             ? { x: tx + tw * 0.04, y: ty + th * 0.04, w: tw * 0.92, h: th * 0.92, born: this.gt }
             : { x: tx, y: ty, w: tw, h: th, born: -9 };
         }
-        r.x += (tx - r.x) * ease; r.y += (ty - r.y) * ease; r.w += (tw - r.w) * ease; r.h += (th - r.h) * ease;
-        if (Math.abs(r.x - tx) + Math.abs(r.y - ty) + Math.abs(r.w - tw) + Math.abs(r.h - th) < 1) { r.x = tx; r.y = ty; r.w = tw; r.h = th; }
-        const x = r.x, y = r.y, w = r.w, h = r.h;
-        const a = AREAS[aid];
-        const aw = a.w * TS, ah = a.h * TS + 44;
-        const fit = Math.min(w / aw, h / ah);
-        let z = occ.length === 1 ? Math.min(a.zmax || 1.05, fit) : Math.min(a.zmax || 9, Math.max(fit, w * h > 800000 ? 0.66 : 0.56));
-        // dikey boşluk kalıyorsa biraz yaklaş: alan ekranı daha iyi doldurur
-        if (occ.length > 1) z = Math.max(z, Math.min(h / ah, 0.8));
-        // takip: bu alandaki oyuncuların ortası
-        let mx = 0, my = 0, k = 0;
-        for (const o of this.players) if (areaAt(tileOf(o.x)) === aid) { mx += o.x; my += o.y; k++; }
-        if (!k) { mx = (a.gx + a.w / 2) * TS; my = (a.h / 2) * TS; } else { mx /= k; my /= k; }
-        const vw = w / z, vh = h / z;
-        const x0 = a.gx * TS, y0 = -44;
-        const cx = vw >= aw ? x0 + aw / 2 : U.clamp(mx, x0 + vw / 2, x0 + aw - vw / 2);
-        const cy = vh >= ah ? y0 + ah / 2 : U.clamp(my - 30, y0 + vh / 2, y0 + ah - vh / 2);
-        let cam = this.cams[aid];
-        if (!cam || dt == null || cam.gone) cam = this.cams[aid] = { x: cx, y: cy, z: r.born === this.gt ? z * 0.9 : z };
+        if (p.anchor && !settle) {
+          // mutfak yerinden oynamaz: salon geri gelirken açılan kısım karartmadan aydınlanır
+          if (live && tw > r.w + 40) this.gReveal = { x: r.x + r.w, t: this.gt };
+          r.x = tx; r.y = ty; r.w = tw; r.h = th;
+        } else {
+          r.x += (tx - r.x) * ease; r.y += (ty - r.y) * ease; r.w += (tw - r.w) * ease; r.h += (th - r.h) * ease;
+          if (Math.abs(r.x - tx) + Math.abs(r.y - ty) + Math.abs(r.w - tw) + Math.abs(r.h - th) < 1) { r.x = tx; r.y = ty; r.w = tw; r.h = th; }
+        }
+        const a = AREAS[p.area], ah = ahOf(a);
+        let cx, cy, z;
+        if (p.anchor) {
+          z = zG;
+          cx = A0.gx * TS + (r.x + r.w / 2 - kx) / z;
+          cy = -44 + ah / 2;
+        } else {
+          z = p.z;
+          const bx0 = p.key === 'H' ? (A0.gx + A0.div) * TS : a.gx * TS, bx1 = (a.gx + a.w) * TS;
+          let mx = 0, my = 0, k = 0;
+          for (const o of this.players) {
+            if (areaAt(tileOf(o.x)) !== p.area || (p.key === 'H' && o.x < kitEnd)) continue;
+            mx += o.x; my += o.y; k++;
+          }
+          if (!k) { mx = (bx0 + bx1) / 2; my = (a.h / 2) * TS; } else { mx /= k; my /= k; }
+          const vw = r.w / z, vh = r.h / z;
+          cx = vw >= bx1 - bx0 ? (bx0 + bx1) / 2 : U.clamp(mx, bx0 + vw / 2, bx1 - vw / 2);
+          cy = vh >= ah ? -44 + ah / 2 : U.clamp(my - 30, -44 + vh / 2, -44 + ah - vh / 2);
+        }
+        let cam = this.cams[p.key];
+        if (!cam || !live || cam.gone) cam = this.cams[p.key] = { x: cx, y: cy, z: r.born === this.gt ? z * 0.92 : z };
+        else if (p.anchor && !settle) { cam.x = cx; cam.y = cy; cam.z = z; }
         else { cam.x = U.damp(cam.x, cx, 7, dt); cam.y = U.damp(cam.y, cy, 7, dt); cam.z = U.damp(cam.z, z, 7, dt); }
-        return { x, y, w, h, area: aid, cx: cam.x, cy: cam.y, z: cam.z, uiS: U.clamp(0.95 / cam.z, 1, 1.7), born: r.born };
-      });
-      for (const key in this.vrect) if (!occ.includes(+key)) { delete this.vrect[key]; if (this.cams[key]) this.cams[key].gone = true; }
+        views.push({
+          key: p.key, x: r.x, y: r.y, w: r.w, h: r.h, area: p.area, cx: cam.x, cy: cam.y, z: cam.z,
+          uiS: U.clamp(0.95 / cam.z, 1, 1.7), born: r.born, frame: panes.length > 1, fr: [r.x, r.y, r.w, r.h],
+          label: p.label || a.n, ox0: p.ox0 != null ? p.ox0 : null, ox1: p.ox1 != null ? p.ox1 : null,
+        });
+      }
+      // avlu şeridi zemin görünümünün mutfak duvarına yapışık, aynı ölçekte çizilir
+      const gv = views.find((v) => v.key === 'G');
+      if (gv && mode !== 'C') {
+        const yv = this.attachYard(gv);
+        if (yv) views.unshift(yv);
+      }
+      const keys = panes.map((p) => p.key);
+      for (const key in this.vrect) if (!keys.includes(key)) { delete this.vrect[key]; if (this.cams[key]) this.cams[key].gone = true; }
+      if (!gv || mode === 'C') this.gReveal = null;
+      this.views = views;
+      this.paneN = panes.length;
       return this.views;
+    },
+    // avlu ampulleri: her zincirde dört ampul, ortası hafifçe sarkık
+    yardBulbs(a) {
+      if (this._yb) return this._yb;
+      const out = [];
+      for (const r of YARD_STRINGS) for (let i = 0; i < 4; i++) out.push([(a.gx + 0.32 + i * 0.79) * TS, r * TS - 70 + Math.sin((i / 3) * Math.PI) * 12]);
+      return (this._yb = out);
+    },
+    // zemin görünümünün solunda mutfak duvarına kadar kalan yere avlu çizilir; zemin görünümü o kadar daralır
+    attachYard(gv) {
+      const A0 = AREAS[0], YA = AREAS[D.YARD];
+      const sx0 = gv.x + gv.w / 2 + (A0.gx * TS - gv.cx) * gv.z;
+      const yw = U.clamp(sx0 - gv.x, 0, gv.w);
+      if (yw < 1) return null;
+      const wr = (YA.gx + YA.w) * TS;
+      const yv = { key: 'Y', x: gv.x, y: gv.y, w: yw, h: gv.h, area: D.YARD, cx: wr - yw / 2 / gv.z, cy: gv.cy, z: gv.z, uiS: gv.uiS, born: -9, frame: false, attached: true, label: YA.n, ox0: null, ox1: null };
+      gv.cx += yw / 2 / gv.z; gv.x += yw; gv.w -= yw;
+      return yv;
     },
     viewTransform(g, v) {
       g.translate(v.x + v.w / 2, v.y + v.h / 2);
@@ -540,13 +624,11 @@
           g.drawImage(spr, l.x - l.r, l.y - l.r);
         }
         if (a.yard) {
-          // avluda tek sıra ampul
           const t = this.gt;
-          for (let i = 0; i < 8; i++) {
-            const xx = (a.gx + 0.9 + i * 1.32) * TS, yy = 0.62 * TS + Math.sin(((i % 4) / 4) * Math.PI) * 14;
+          this.yardBulbs(a).forEach(([xx, yy], i) => {
             g.globalAlpha = L.glow * (0.85 + 0.15 * Math.sin(t * 2 + i));
-            g.drawImage(Art.glowSprite(34, 'rgba(255,214,120,0.9)'), xx - 34, yy - 34);
-          }
+            g.drawImage(Art.glowSprite(30, 'rgba(255,214,120,0.9)'), xx - 30, yy - 30);
+          });
         } else if (a.outdoor) {
           const t = this.gt;
           for (let row = 0; row < 3; row++) {

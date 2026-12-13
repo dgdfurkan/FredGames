@@ -124,8 +124,8 @@
       const yard = {
         clock: 20.4, area: D.YARD, tables: [], groups: [],
         players: [
-          actor(0, 'chef', Y.gx + 5, 1, 'down', { smoke: { t: 0 } }),
-          actor(1, 'waiter', Y.gx + 7.4, 1.2, 'down', { smoke: { t: 1.6 } }),
+          actor(0, 'chef', Y.gx + 1, 1, 'down', { smoke: { t: 0 } }),
+          actor(1, 'waiter', Y.gx + 1.75, 4.1, 'left', { smoke: { t: 1.6 } }),
         ],
         items: [],
       };
@@ -239,16 +239,19 @@
           kitchen: [0, lerp(9.9, 9.3, e), lerp(6.2, 5.6, e), lerp(1.55, 1.85, e)],
           salon: [0, lerp(15.5, 22.5, e), lerp(7.6, 7.2, e), lerp(1.3, 1.36, e)],
           night: [0, lerp(20.5, 21, e), lerp(9.6, 9.0, e), lerp(1.62, 1.3, e)],
-          yard: [D.YARD, lerp(Y.gx + 6.6, Y.gx + 6.2, e), lerp(2.9, 2.6, e), lerp(1.75, 1.95, e)],
+          // avlu çekimi mutfağın sol duvarına bakar: solda dar avlu, sağda mutfak kapısı ve ocaklar
+          yard: [0, lerp(4.6, 4.2, e), lerp(4.5, 4.3, e), lerp(1.5, 1.65, e)],
         }[sh.id];
         const v = { x: 0, y: 0, w: W, h: H, area: cam[0], cx: cam[1] * TS, cy: cam[2] * TS, z: cam[3], uiS: 1 };
+        const yv = sh.id === 'yard' ? this.attachYard(v) : null;
         const sv = this.filmSave(set);
         try {
           this.filmApply(set);
+          if (yv) this.drawView(g, yv, true);
           this.drawView(g, v, true);
           if (sh.id === 'yard' && lt > 1.5) {
-            const o = set.players[0];
-            const [sx, sy] = this.toScreen(v, o.x, o.y - 118);
+            const o = set.players[1];
+            const [sx, sy] = this.toScreen(yv || v, o.x, o.y - 118);
             this.filmBubble(g, sx, sy, 'Oh be, rahatladım', Math.min(1, (lt - 1.5) * 4));
           }
         } finally { this.filmRestore(sv); }

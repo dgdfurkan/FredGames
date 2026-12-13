@@ -864,13 +864,17 @@
       }
       if (run && Math.random() < dt * 14) FX.burst(o.x, o.y - 2, { n: 1, color: ['rgba(255,255,255,0.6)'], speed: [10, 40], size: 5, life: [0.25, 0.4], angle: Math.atan2(-o.vy, -o.vx), spread: 0.8 });
     }
-    // merdivene ya da bahçe kapısına doğru itince öbür tarafa geçilir
-    // merdivene, bahçe kapısına ya da avlu kapısına doğru itince öbür tarafa geçilir
+    // merdivene, bahçe kapısına ya da avlu kapısına doğru itince öbür tarafa geçilir.
+    // Avlu kapısı mutfağın sol duvarında; avlu tarafında kapı karesi yok, en sağ sütundan sağa itilir.
     tryPortal(o, ix, iy, dt) {
       const tx = tileOf(o.x), ty = tileOf(o.y);
       let door = null;
-      if (Math.abs(iy) > 0.5) { const c2 = G.CH(tx, ty + Math.sign(iy)); if ((c2 === 'Y' && iy < 0) || c2 === '!') door = c2; }
-      if (!door && Math.abs(ix) > 0.5 && G.CH(tx + Math.sign(ix), ty) === 'B') door = 'B';
+      if (Math.abs(iy) > 0.5 && iy < 0 && G.CH(tx, ty - 1) === 'Y') door = 'Y';
+      if (!door && Math.abs(ix) > 0.5) {
+        const c2 = G.CH(tx + Math.sign(ix), ty);
+        if (c2 === 'B' || (c2 === '!' && ix < 0)) door = c2;
+        else if (ix > 0 && areaAt(tx) === G.YARD && this.portalAt.has(ty * GW + tx)) door = '!';
+      }
       if (!door) { o.portT = 0; return; }
       // avlu kapısı herkese açık; salona ve üst katlara önlükle çıkılmaz
       if (door !== '!' && o.role === 'chef') { o.portT += dt; if (o.portT > 0.3) { o.portT = 0; this.sayTo(o, 'Önlükle salona çıkılmaz'); } return; }
@@ -888,16 +892,19 @@
       o.x = tc(dest[0]); o.y = tr(dest[1]);
       o.vx = 0; o.vy = 0;
       o.tp = 0.35;
-      const dx = dest[0] - tx;
-      if (G.DOOR_CH[G.CH(dest[0], dest[1] - 1)]) { o.fx = 0; o.fy = 1; o.anim.dir = 'down'; }
+      // avlu dünyada uzakta ama ekranda mutfağın hemen solunda: yön ekrandaki harekete göre
+      const dx = door === '!' ? (to === G.YARD ? -1 : 1) : dest[0] - tx;
+      if (door === '!') { o.fx = dx; o.fy = 0; o.anim.dir = dx > 0 ? 'right' : 'left'; }
+      else if (G.DOOR_CH[G.CH(dest[0], dest[1] - 1)]) { o.fx = 0; o.fy = 1; o.anim.dir = 'down'; }
       else if (G.DOOR_CH[G.CH(dest[0], dest[1] + 1)]) { o.fx = 0; o.fy = -1; o.anim.dir = 'up'; }
       else { o.fx = dx > 0 ? 1 : -1; o.fy = 0; o.anim.dir = dx > 0 ? 'right' : 'left'; }
       A.play('door', { p: door === '!' ? 0.9 : 1.2, v: 0.7 });
       this.buzz(o, 0.2, 50);
-      // girilen alanın adı kısa bir an yazsın
+      // girilen alanın adı kısa bir an yazsın; avlu mutfağın yanında göründüğü için orada yalnızca ipucu çıkar
       this.areaBanner = this.areaBanner || {};
       const ar = G.AREAS[to];
-      this.areaBanner[to] = { t: 1.9, n: ar.n, sub: ar.yard ? 'Mola yeri · A: Mola ver' : ar.outdoor ? 'Açık hava' : '' };
+      if (door === '!') { if (to === G.YARD) this.sayTo(o, o.energy > 0.92 ? 'Avlu · Yorulunca banka gel' : 'Avlu · Bankta A: Mola ver'); }
+      else this.areaBanner[to] = { t: 1.9, n: ar.n, sub: ar.outdoor ? 'Açık hava' : '' };
       if (o.lead) for (const m of o.lead.members) m.pathT = 0;
     }
     collideMove(o, dx, dy, dt) {

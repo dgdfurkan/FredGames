@@ -8,6 +8,7 @@
   // ---------- Botlar: sanal kollara rastgele ama "makul" giriş ----------
   const brains = {};
   D.botStep = function (dt) {
+    if (D.botsOff) return;
     for (const c of I.devs.values()) {
       if (c.type !== 'virtual') continue;
       const b = brains[c.id] || (brains[c.id] = { t: 0, x: 0, y: 0, a: 0, b: 0, hold: 0 });
@@ -170,7 +171,7 @@
         return;
       }
       sim(4);
-      if (arg === 'rich' || arg2 === 'rich' || arg === 'split' || arg === 'design') rich();
+      if (arg === 'rich' || arg2 === 'rich' || arg === 'split' || arg === 'design' || arg === 'door') rich();
       sim(arg === 'night' ? 6 : 22);
       if (arg === 'night') { g.clock = 21.3; sim(2); }
       if (arg === 'book') { const v = I.devs.get('v0'); if (v) v.vin.by = true; FG.simulate(0.8); return; }
@@ -190,11 +191,27 @@
         const G = K.G, TS = K.D.TS, Y = G.AREAS[K.D.YARD];
         if (arg2 === 'night') { g.clock = 21.6; }
         const o = g.players[0];
-        o.hold = null; o.x = (Y.gx + 5 + 0.5) * TS; o.y = 1.5 * TS; o.anim.dir = 'up'; o.energy = 0.25;
+        o.hold = null; o.x = (Y.gx + 1 + 0.5) * TS; o.y = 1.5 * TS; o.anim.dir = 'up'; o.fx = 0; o.fy = -1; o.energy = 0.25;
         g.computeViews(1 / 60);
         FG.simulate(0.6);
-        g.startBreak(o, g.st[Y.gx + 5]);
+        g.startBreak(o, g.st[Y.gx + 1]);
         FG.simulate(+(new URLSearchParams(location.search).get('t') || 2.2));
+        return;
+      }
+      if (arg === 'door') {
+        // kapıdan geçiş: garsonlardan biri bahçeye (ve ikincisi üst kata) çıkar, mutfak yerinde kalır
+        const G = K.G, TS = K.D.TS;
+        // botlar dolapta rol değiştirebildiği için roller ve yerler burada sabitlenir
+        const P = g.players, n = P.length, nW = n >= 4 ? 2 : 1;
+        P.forEach((o, i) => { o.role = i >= n - nW ? 'waiter' : 'chef'; o.smoke = null; o.pc = null; o.book = 0; });
+        const put = (o, a, x, y) => { o.hold = null; o.lead = null; o.x = (G.AREAS[a].gx + x + 0.5) * TS; o.y = (y + 0.5) * TS; o.vx = 0; o.vy = 0; };
+        const ch = P.filter((o) => o.role === 'chef'), ws = P.filter((o) => o.role === 'waiter');
+        ch.forEach((o, i) => put(o, 0, [6, 10][i] || 4, [9, 3][i] || 6));
+        if (ws[0]) { if (arg2 === 'none') put(ws[0], 0, 24, 5); else put(ws[0], arg2 === 'floor' ? 2 : 1, 8, 6); }
+        if (ws[1]) { if (arg2 === 'both') put(ws[1], 2, 9, 8); else put(ws[1], 0, 20, 9); }
+        for (const v of I.devs.values()) if (v.vin) Object.assign(v.vin, { x: 0, y: 0 });
+        D.botsOff = true;
+        FG.simulate(+(new URLSearchParams(location.search).get('t') || 1.2));
         return;
       }
       if (arg === 'night2') { g.clock = 22.1; FG.simulate(0.5); return; }
@@ -488,19 +505,46 @@
       q.spawnAcc = -1e9;
       const ch2 = q.players[0], TS = KD.TS, Y = G.AREAS[KD.YARD];
       const push = (o, x, y, t) => { const v = I.devs.get(o.p.device); Object.assign(v.vin, { x, y }); FG.simulate(t, () => { q.spawnAcc = -1e9; }); Object.assign(v.vin, { x: 0, y: 0 }); FG.simulate(0.1); };
-      ch2.hold = null; ch2.x = tc(9); ch2.y = tc(13);
-      push(ch2, 0, 1, 0.9);
+      // avlu kapısı mutfağın sol duvarında: sola itince avluya çıkılır, avlu ayrı bölme açmaz
+      ch2.hold = null; ch2.x = tc(1); ch2.y = tc(8);
+      push(ch2, -1, 0, 0.9);
       ok('yard door', ch2.x >= Y.gx * TS && ch2.x < (Y.gx + Y.w) * TS, Math.round(ch2.x / TS) + ',' + Math.round(ch2.y / TS));
-      ch2.x = tc(Y.gx + 5); ch2.y = tc(1); ch2.fx = 0; ch2.fy = -1; ch2.anim.dir = 'up'; ch2.energy = 0.3;
+      q.computeViews(1 / 60);
+      const yv = q.views.find((v) => v.area === KD.YARD), gv0 = q.views.find((v) => v.key === 'G');
+      ok('yard strip', q.paneN === 1 && yv && yv.attached && gv0 && Math.abs(yv.x + yv.w - gv0.x) < 0.5 && q.viewOf(ch2) === yv, q.paneN + ' ' + (yv && Math.round(yv.w)));
+      ch2.x = tc(Y.gx + 1); ch2.y = tc(1); ch2.fx = 0; ch2.fy = -1; ch2.anim.dir = 'up'; ch2.energy = 0.3;
       const bt = q.findTarget(ch2);
       ok('bench target', bt && bt.s && bt.s.type === 'bench', bt && bt.s && bt.s.type);
       q.interact(ch2);
       ok('break starts', !!ch2.smoke);
       FG.simulate(10, () => { q.spawnAcc = -1e9; });
       ok('break restores', !ch2.smoke && ch2.energy > 0.95, ch2.energy);
-      ch2.x = tc(Y.gx + 2); ch2.y = tc(1);
-      push(ch2, 0, -1, 0.9);
-      ok('back to kitchen', ch2.x < G.AREAS[0].div * TS, Math.round(ch2.x / TS) + ',' + Math.round(ch2.y / TS));
+      ch2.x = tc(Y.gx + 2); ch2.y = tc(8);
+      push(ch2, 1, 0, 0.9);
+      ok('back to kitchen', ch2.x < G.AREAS[0].div * TS && ch2.anim.dir === 'right', Math.round(ch2.x / TS) + ',' + Math.round(ch2.y / TS));
+      // kapıdan geçiş: mutfak yerinde kalır, sağ taraf garsonun girdiği yeri gösterir, dönünce tek görünüm
+      {
+        const w2 = q.players[1];
+        if (w2) {
+          q.computeViews(1 / 60);
+          const k0 = q.views.find((v) => v.key === 'G');
+          const wall0 = k0.x + k0.w / 2 + (0 - k0.cx) * k0.z;
+          const gd = G.AREAS[1];
+          const keep = [w2.x, w2.y];
+          w2.x = (gd.gx + 8.5) * TS; w2.y = 6.5 * TS;
+          q.computeViews(1 / 60);
+          const k1 = q.views.find((v) => v.key === 'G'), rv = q.views.find((v) => v.area === 1);
+          const wall1 = k1.x + k1.w / 2 + (0 - k1.cx) * k1.z;
+          ok('door split', q.paneN === 2 && rv && rv.x > k1.x + k1.w && Math.abs(wall1 - wall0) < 0.5 && q.viewOf(w2) === rv, q.paneN + ' ' + Math.round(wall0) + '/' + Math.round(wall1));
+          // açılan bölme kalıcı: sonraki karelerde yeniden doğmaz, büyüme ve karartma biter
+          for (let i = 0; i < 40; i++) { q.gt += 1 / 60; q.computeViews(1 / 60); }
+          const rv2 = q.views.find((v) => v.area === 1);
+          ok('door pane settles', rv2 && rv2.born === rv.born && q.gt - rv2.born > 0.6 && Math.abs(rv2.x + rv2.w - 1920) < 1, rv2 && rv2.born + ' ' + Math.round(rv2.x));
+          w2.x = keep[0]; w2.y = keep[1];
+          q.computeViews(1 / 60);
+          ok('door back', q.paneN === 1 && Math.round(q.views.find((v) => v.key === 'G').w + q.views[0].w) === 1920, q.paneN);
+        }
+      }
       q.setHours(10, 24);
       ok('hours', q.openH === 10 && q.closeH === 24 && Math.abs(q.lastSeat - 23.25) < 1e-6, q.openH + '-' + q.closeH);
       q.setHours(11, 23);

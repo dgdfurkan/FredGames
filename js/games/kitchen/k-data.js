@@ -438,13 +438,13 @@
         'U..OOCCCCC...#,,,,,,,,,,,,,,,h',
         'U............V,,,,,,,,,,,,,,,h',
         'U..KCKCKCK...#,,,,,,,,,,,,,,,B',
-        '#..CCCCCCK...#,,,,,,,,,,,,,,,B',
+        '!..CCCCCCK...#,,,,,,,,,,,,,,,B',
         'S............+,,,,,,,,,,,,,,,h',
         'S............+,,,,,,,,,,,,,,,w',
         'M..IICPPC....#,,,,,,,,,,,,,,,w',
         'D............H,,,,,,,,,,,,,,,h',
         'D............H,,,,,,,,,,,,,,,h',
-        '#opqQCC#k!ZZ##hhLhhhhhhhEEhhhh',
+        '#opqQCC#k#ZZ##hhLhhhhhhhEEhhhh',
       ],
       div: 13, // mutfak ile salon arasındaki duvar sütunu
       tables: [[16, 3, 2], [20, 3, 2], [16, 7, 4], [24, 3, 2], [21, 7, 4], [25, 7, 2], [16, 10, 2], [20, 10, 2], [24, 10, 2], [27, 4, 2]],
@@ -525,23 +525,31 @@
       posters: [],
     },
     {
-      // mutfağın arka kapısından çıkılan küçük avlu: mola, sigara ve nefes alma yeri
-      id: 4, n: 'Arka Avlu', short: 'Avlu', floor: '~', outdoor: true, yard: true, zmax: 1.7,
+      // mutfağın sol duvarındaki kapıdan çıkılan dar avlu: mola, sigara ve nefes alma yeri.
+      // Ekranda mutfağın hemen soluna yapışık çizilir, ayrı bir bölme açmaz.
+      id: 4, n: 'Arka Avlu', short: 'Avlu', floor: '~', outdoor: true, yard: true,
       map: [
-        'hh!hh==h*hh',
-        'g~~~~~~~~~g',
-        'g~~~~~~~~~g',
-        'g~~~~~~~~~g',
-        'g~~~~~~~~~g',
-        'g~~~~~~~~~g',
-        'g~~~~~~~~~g',
-        'ggggggggggg',
+        'g==',
+        'g~~',
+        'g~~',
+        'g~~',
+        'g~~',
+        'g~~',
+        '*~~',
+        'g~~',
+        'g~~',
+        'g~~',
+        'g~~',
+        'g~~',
+        'g~~',
+        'g~~',
+        'ggg',
       ],
       tables: [],
       reserve: [],
       posters: [],
-      // molacıların durduğu yerler: bank önü ve kül tablası yanı
-      spots: [[5, 1], [6, 1], [8, 1], [7, 1], [9, 1], [4, 1]],
+      // molacıların durduğu yerler: bank önü, kül tablası yanı ve duvar dibi
+      spots: [[1, 1], [2, 1], [1, 6], [1, 3], [2, 4], [1, 10], [2, 11]],
     },
   ];
   // geçitler: [alan, x, y] geçidin kendisi (duvardaki merdiven/kapı) → karşı taraf
@@ -549,7 +557,8 @@
     { a: [0, 27, 0], b: [2, 19, 0] }, { a: [0, 28, 0], b: [2, 20, 0] },
     { a: [0, 29, 7], b: [1, 0, 7] }, { a: [0, 29, 8], b: [1, 0, 8] },
     { a: [2, 2, 0], b: [3, 2, 0] }, { a: [2, 3, 0], b: [3, 3, 0] },
-    { a: [0, 9, 14], b: [4, 2, 0] },
+    // avlu kapısı mutfağın sol duvarında; avlunun kendi duvarı yok, karşı taraf avlunun en sağ sütunu
+    { a: [0, 0, 8], b: [4, 3, 8], fb: [2, 8] },
   ];
   D.YARD = 4;
   D.AREA_UP = { 1: 'garden', 2: 'floor1', 3: 'floor2' };

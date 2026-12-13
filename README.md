@@ -86,7 +86,7 @@ Dükkan ilk gün 11.00'de açılır, 23.00'te kapanır. Açılış ve kapanış 
 **Mola ve Radyo**
 
 - Çalıştıkça enerji düşer, adının altında küçük bir çubuk görünür. Enerji azalınca yürüme ve iş yavaşlar.
-- Mutfaktaki arka kapıdan **Arka Avlu**'ya çıkılır. Kamera avluya yaklaşır. Bankta oturunca ya da kül tablasının yanında durunca mola başlar: karakter sigarasını yakar, enerji dolar, "Oh be, rahatladım" gibi bir şey söyler. Hareket edince mola biter.
+- Mutfağın sol duvarındaki yeşil kapıdan **Arka Avlu**'ya çıkılır. Avlu mutfağın hemen solundaki dar, uzun bir şerittir ve zemin katla birlikte hep ekrandadır, ayrı bir bölme açmaz. Bankta oturunca ya da kül tablasının yanında durunca mola başlar: karakter sigarasını yakar, enerji dolar, "Oh be, rahatladım" gibi bir şey söyler. Hareket edince mola biter.
 - İşe alınan aşçı ve garsonlar da sırayla molaya çıkar.
 - Salondaki radyoya **A** ile basınca istasyon değişir; Dükkan uygulamasından da seçilir. İstasyonlar: Fred FM (oyunun kendi müziği, internet gerekmez), Power Türk, Power Türk Taptaze, Power Türk Akustik, Power Türk Slow, Süper FM, Joy Türk, Metro FM ve Virgin Radio. Bunlar radyoların gerçek canlı yayınıdır; hangi şarkının çalacağını radyo belirler, belirli bir şarkı seçilemez.
 - İnternet yoksa ya da yayına ulaşılamazsa radyo kendiliğinden Fred FM'e geçer, oyun sessiz kalmaz.
@@ -122,7 +122,7 @@ Gün bitince ekrana bir telefon gelir. Uygulamaları:
 
 **Bahçe ve Katlar**
 
-Bahçe ve katlar açıldıkça ayrı birer alan olur. Hepsi aynı anda küçük küçük gösterilmez: her oyuncunun ekranı bulunduğu alanı gösterir, oyuncular farklı alanlardaysa ekran bölünür. Bahçeye salondaki cam kapıdan, üst katlara merdivenden, avluya mutfağın arka kapısından geçilir; kapıdan geçince kamera yumuşakça yeni alana kayar ve alanın adı belirir.
+Bahçe ve katlar açıldıkça ayrı birer alan olur. Hepsi aynı anda küçük küçük gösterilmez. Herkes zemin kattaysa ekranda tek görüntü var: solda avlu, ortada mutfak, sağda salon. Bir garson bahçeye ya da üst kata geçince mutfak olduğu yerde kalır, ekranın sağ tarafı garsonun girdiği yeri gösterir; merdivenden inince ya da bahçeden dönünce salon geri gelir. İki garson farklı yerlerdeyse sağ taraf ikiye bölünür. Mutfakta kimse yoksa ekran eşit bölünür. Bahçeye salondaki cam kapıdan, üst katlara merdivenden geçilir; kapıdan geçince yeni alan kısa bir karartmadan açılır ve adı belirir.
 
 Ses seviyeleri **Ayarlar** ekranında ve oyun sırasında duraklatma menüsünde ayrı ayrı ayarlanır: müzik ve radyo, efektler, ortam ve pişirme sesleri, anons sesi. **Anons İçeriği** satırı anonsları kapatır, yalnızca olaylara indirir ya da sipariş içeriğini de okutur.
 
