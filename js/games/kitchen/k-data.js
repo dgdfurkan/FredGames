@@ -116,11 +116,17 @@
     { id: 'uber', n: 'Uber Eats', short: 'UE', col: '#06c167', ink: '#0b0b0b', fee: 0.3, rate: 0.55, cost: 30000, day: 24 },
     { id: 'migros', n: 'Migros Yemek', short: 'MY', col: '#ff7f00', ink: '#ffffff', fee: 0.18, rate: 0.45, cost: 15000, day: 26 },
   ];
+  // Hikaye modunun menü takvimi: yemekler ilk dokuz günde menüye girer. Fırın, dolap ya da çay ocağı
+  // isteyenler gün beklemez, alet alındığı an menüye girer. Hızlı modlar kendi takvimini (day) kullanır.
+  D.STORY_DAY = {
+    burger: 1, salad: 1, fries: 1, cburger: 2, tsoup: 2, full: 3, msoup: 3, tdurum: 4, adurum: 5,
+    tburger: 6, mburger: 7, oburger: 8, fish: 9, ayran: 1, lemon: 1,
+  };
   D.PLAT = {};
   D.PLATFORMS.forEach((p) => (D.PLAT[p.id] = p));
 
   // ---------- giderler ----------
-  D.RENT = { 0: 2600, 1: 900, 2: 2200, 3: 2800 }; // günlük kira, alan açıldıkça eklenir
+  D.RENT = { 0: 2600, 1: 600, 2: 1200, 3: 1800 }; // günlük kira, alan açıldıkça eklenir
   D.BILLS = 450; // günlük sabit fatura
   D.BILL_PER_STATION = 35; // her ocak, fırın, makine için
   D.AD_COST = 1500; // iş ilanı bedeli
@@ -154,7 +160,7 @@
   ];
   // etki katsayıları: kod ve vitrin yazısı aynı sayıyı kullanır. Küçük adımlar, uzun yol.
   D.EFF = {
-    stove: 0.025, fryer: 0.025, oven: 0.03, knife: 0.03, pot: 0.03, sink: 0.04, tea: 0.12,
+    stove: 0.06, fryer: 0.06, oven: 0.06, knife: 0.05, pot: 0.06, sink: 0.06, tea: 0.12,
     qualityPat: 0.015, qualityTip: 0.02, decorPat: 0.01, decorRep: 0.025, music: 0.015, menu: 0.025, tips: 0.03,
     ads: 0.02, shoes: 0.012, staffShoes: 0.01, onlineAds: 0.03, packer: 0.03, packerRep: 0.003, scooter: 0.04,
   };
@@ -164,18 +170,18 @@
   const UP = [
     // mutfak
     { id: 'stove', cat: 'mutfak', n: 'Ocak', icon: 'flame', base: 14000, g: 1.2, max: 20, d: (l) => 'Göz: ' + D.stoveCount(l) + ' · Pişirme hızı ' + P(1 + l * E.stove) },
-    { id: 'fryer', cat: 'mutfak', n: 'Fritöz', icon: 'fries', base: 12000, g: 1.2, max: 16, d: (l) => 'Fritöz: ' + D.fryerCount(l) + ' · Kızartma hızı ' + P(1 + l * E.fryer), req: { day: 2 } },
-    { id: 'oven', cat: 'mutfak', n: 'Taş Fırın', icon: 'oven', base: 42000, g: 1.2, max: 15, d: (l) => l ? 'Fırın: ' + D.ovenCount(l) + ' · Pişirme hızı ' + P(1 + (l - 1) * E.oven) : 'Pide ve lahmacun için gerekli', req: { day: 8 } },
+    { id: 'fryer', cat: 'mutfak', n: 'Fritöz', icon: 'fries', base: 12000, g: 1.2, max: 16, d: (l) => 'Fritöz: ' + D.fryerCount(l) + ' · Kızartma hızı ' + P(1 + l * E.fryer) },
+    { id: 'oven', cat: 'mutfak', n: 'Taş Fırın', icon: 'oven', base: 42000, g: 1.2, max: 15, d: (l) => l ? 'Fırın: ' + D.ovenCount(l) + ' · Pişirme hızı ' + P(1 + (l - 1) * E.oven) : 'Pide ve lahmacun için gerekli' },
     { id: 'knife', cat: 'mutfak', n: 'Bıçak ve Tezgah', icon: 'knife', base: 9000, g: 1.18, max: 20, d: (l) => 'Tahta: ' + D.boardCount(l) + ' · Doğrama hızı ' + P(1 + l * E.knife) },
-    { id: 'pot', cat: 'mutfak', n: 'Çorba Kazanı', icon: 'pot', base: 11000, g: 1.2, max: 12, d: (l) => 'Kazan: ' + D.potCount(l) + ' · ' + D.potPortions(l) + ' kase · Hız ' + P(1 + l * E.pot), req: { day: 4 } },
+    { id: 'pot', cat: 'mutfak', n: 'Çorba Kazanı', icon: 'pot', base: 11000, g: 1.2, max: 12, d: (l) => 'Kazan: ' + D.potCount(l) + ' · ' + D.potPortions(l) + ' kase · Hız ' + P(1 + l * E.pot) },
     { id: 'sink', cat: 'mutfak', n: 'Evye ve Deterjan', icon: 'drop', base: 8000, g: 1.2, max: 15, d: (l) => 'Evye: ' + D.sinkCount(l) + ' · Yıkama hızı ' + P(1 + l * E.sink) },
-    { id: 'dishwasher', cat: 'mutfak', n: 'Bulaşık Makinesi', icon: 'dish', base: 38000, g: 1.17, max: 15, d: (l) => l ? 'Kapasite ' + D.dwCap(l) + ' tabak · Program ' + D.dwTime(l) + ' sn' : 'Kirli tabakları topluca yıkar', req: { day: 6 } },
-    { id: 'pass', cat: 'mutfak', n: 'Servis Tezgahı', icon: 'plate', base: 16000, g: 1.45, max: 4, d: (l) => D.passCount(l) + ' tabak yeri · Garson tabağı mutfağa girmeden alır', req: { day: 3 } },
+    { id: 'dishwasher', cat: 'mutfak', n: 'Bulaşık Makinesi', icon: 'dish', base: 38000, g: 1.17, max: 15, d: (l) => l ? 'Kapasite ' + D.dwCap(l) + ' tabak · Program ' + D.dwTime(l) + ' sn' : 'Kirli tabakları topluca yıkar' },
+    { id: 'pass', cat: 'mutfak', n: 'Servis Tezgahı', icon: 'plate', base: 16000, g: 1.45, max: 4, d: (l) => D.passCount(l) + ' tabak yeri · Garson tabağı mutfağa girmeden alır' },
     { id: 'plates', cat: 'mutfak', n: 'Tabak Takımı', icon: 'plate', base: 4500, g: 1.16, max: 20, d: (l) => 'Toplam ' + D.plateCount(l) + ' tabak' },
     { id: 'depot', cat: 'mutfak', n: 'Depo ve Soğuk Oda', icon: 'crate', base: 10000, g: 1.17, max: 20, d: (l) => 'Kasa başına ' + D.crateCap(l) + ' porsiyon' },
-    { id: 'fridge', cat: 'mutfak', n: 'İçecek Dolabı', icon: 'fridge', base: 26000, g: 1.18, max: 15, d: (l) => l ? 'Her içecekten ' + D.fridgeCap(l) + ' şişe' : 'Kola, gazoz, su ve şalgam satılır', req: { day: 5 } },
-    { id: 'tea', cat: 'mutfak', n: 'Çay Ocağı', icon: 'tea', base: 18000, g: 1.25, max: 8, d: (l) => l ? 'Demleme ' + String(D.teaTime(l).toFixed(1)).replace('.', ',') + ' sn' : 'Menüye çay girer', req: { day: 8 } },
-    { id: 'auto', cat: 'mutfak', n: 'Otomatik Sipariş', icon: 'pc', base: 30000, g: 1.3, max: 8, d: (l) => l ? 'Stok ' + D.autoAt(l) + ' porsiyona inince sipariş verilir' : 'Azalan malzemeyi kendisi ısmarlar', req: { day: 10 } },
+    { id: 'fridge', cat: 'mutfak', n: 'İçecek Dolabı', icon: 'fridge', base: 26000, g: 1.18, max: 15, d: (l) => l ? 'Her içecekten ' + D.fridgeCap(l) + ' şişe' : 'Kola, gazoz, su ve şalgam satılır' },
+    { id: 'tea', cat: 'mutfak', n: 'Çay Ocağı', icon: 'tea', base: 18000, g: 1.25, max: 8, d: (l) => l ? 'Demleme ' + String(D.teaTime(l).toFixed(1)).replace('.', ',') + ' sn' : 'Menüye çay girer' },
+    { id: 'auto', cat: 'mutfak', n: 'Otomatik Sipariş', icon: 'pc', base: 30000, g: 1.3, max: 8, d: (l) => l ? 'Stok ' + D.autoAt(l) + ' porsiyona inince sipariş verilir' : 'Azalan malzemeyi kendisi ısmarlar' },
     // salon
     { id: 'tables0', cat: 'salon', n: 'Zemin Kat Masaları', icon: 'table', base: 9000, g: 1.3, max: 6, d: (l) => (4 + l) + ' masa', area: 0 },
     { id: 'quality', cat: 'salon', n: 'Masa ve Sandalye', icon: 'chair', base: 12000, g: 1.17, max: 20, d: (l) => 'Sabır +' + P(l * E.qualityPat) + ' · Bahşiş +' + P(l * E.qualityTip) },
@@ -186,30 +192,30 @@
     { id: 'ads', cat: 'salon', n: 'Tabela ve Reklam', icon: 'sign', base: 15000, g: 1.18, max: 20, d: (l) => 'Gelen müşteri +' + P(l * E.ads) },
     { id: 'shoes', cat: 'salon', n: 'Rahat Ayakkabı', icon: 'boot', base: 7500, g: 1.25, max: 10, d: (l) => 'Yürüme hızı +' + P(l * E.shoes) },
     // bina
-    { id: 'garden', cat: 'bina', n: 'Bahçe', icon: 'tree', base: 420000, g: 1, max: 1, d: (l) => l ? 'Bahçe açık' : '12 masalık bahçe, ışık zincirleri, çınar gölgesi', req: { day: 30 } },
+    { id: 'garden', cat: 'bina', n: 'Bahçe', icon: 'tree', base: 55000, g: 1, max: 1, d: (l) => l ? 'Bahçe açık' : '12 masalık bahçe, ışık zincirleri, çınar gölgesi' },
     { id: 'tables1', cat: 'bina', n: 'Bahçe Masaları', icon: 'table', base: 22000, g: 1.22, max: 8, d: (l) => (4 + l) + ' masa', req: { up: { garden: 1 } }, area: 1 },
-    { id: 'floor1', cat: 'bina', n: '1. Kat', icon: 'stairs', base: 1100000, g: 1, max: 1, d: (l) => l ? '1. kat açık' : '14 masalık salon, merdivenle çıkılır', req: { day: 50, up: { garden: 1 } } },
+    { id: 'floor1', cat: 'bina', n: '1. Kat', icon: 'stairs', base: 90000, g: 1, max: 1, d: (l) => l ? '1. kat açık' : '14 masalık salon, merdivenle çıkılır' },
     { id: 'tables2', cat: 'bina', n: '1. Kat Masaları', icon: 'table', base: 30000, g: 1.2, max: 10, d: (l) => (4 + l) + ' masa', req: { up: { floor1: 1 } }, area: 2 },
-    { id: 'floor2', cat: 'bina', n: 'Teras Kat', icon: 'sun', base: 2400000, g: 1, max: 1, d: (l) => l ? 'Teras açık' : 'Şehir manzaralı, 16 masalık teras', req: { day: 75, up: { floor1: 1 } } },
+    { id: 'floor2', cat: 'bina', n: 'Teras Kat', icon: 'sun', base: 160000, g: 1, max: 1, d: (l) => l ? 'Teras açık' : 'Şehir manzaralı, 16 masalık teras', req: { up: { floor1: 1 } } },
     { id: 'tables3', cat: 'bina', n: 'Teras Masaları', icon: 'table', base: 40000, g: 1.19, max: 12, d: (l) => (4 + l) + ' masa', req: { up: { floor2: 1 } }, area: 3 },
-    { id: 'shelf', cat: 'bina', n: 'Paket Rafı', icon: 'bag', base: 9000, g: 1.25, max: 8, d: (l) => D.shelfCap(l) + ' paket yeri', req: { day: 18 } },
+    { id: 'shelf', cat: 'bina', n: 'Paket Rafı', icon: 'bag', base: 9000, g: 1.25, max: 8, d: (l) => D.shelfCap(l) + ' paket yeri' },
     // robotlar: robotun kendisi pahalı, seviyesi hızını ve yeteneklerini, adedi kaç tane çalışacağını belirler
-    { id: 'waiterbot', cat: 'robot', n: 'Robot Garson', icon: 'r_waiter', base: 260000, g: 1.15, max: 20, d: (l) => l ? D.botText('waiter', l) : 'Hazır tabağı masaya götürür, hesabı toplar', req: { day: 14 } },
+    { id: 'waiterbot', cat: 'robot', n: 'Robot Garson', icon: 'r_waiter', base: 260000, g: 1.15, max: 20, d: (l) => l ? D.botText('waiter', l) : 'Hazır tabağı masaya götürür, hesabı toplar' },
     { id: 'waiterbot_n', cat: 'robot', n: 'Robot Garson Filosu', icon: 'r_waiter', base: 340000, g: 1.45, max: 5, d: (l) => (1 + l) + ' robot garson', req: { up: { waiterbot: 1 } } },
-    { id: 'cleanbot', cat: 'robot', n: 'Temizlik Robotu', icon: 'r_clean', base: 180000, g: 1.15, max: 20, d: (l) => l ? D.botText('clean', l) : 'Boşalan masaları toplar ve siler', req: { day: 11 } },
+    { id: 'cleanbot', cat: 'robot', n: 'Temizlik Robotu', icon: 'r_clean', base: 180000, g: 1.15, max: 20, d: (l) => l ? D.botText('clean', l) : 'Boşalan masaları toplar ve siler' },
     { id: 'cleanbot_n', cat: 'robot', n: 'Temizlik Robotu Filosu', icon: 'r_clean', base: 230000, g: 1.45, max: 3, d: (l) => (1 + l) + ' temizlik robotu', req: { up: { cleanbot: 1 } } },
-    { id: 'dishbot', cat: 'robot', n: 'Bulaşık Robotu', icon: 'r_dish', base: 160000, g: 1.15, max: 20, d: (l) => l ? D.botText('dish', l) : 'Kirli tabakları taşır ve yıkar', req: { day: 9 } },
-    { id: 'chopbot', cat: 'robot', n: 'Doğrama Robotu', icon: 'r_chop', base: 120000, g: 1.18, max: 15, d: (l) => l ? 'Tahtadaki malzemeyi kendisi doğrar · Hız ' + P(0.4 + l * 0.04) : 'Tahtaya bırakılanı kendisi doğrar', req: { day: 12 } },
+    { id: 'dishbot', cat: 'robot', n: 'Bulaşık Robotu', icon: 'r_dish', base: 160000, g: 1.15, max: 20, d: (l) => l ? D.botText('dish', l) : 'Kirli tabakları taşır ve yıkar' },
+    { id: 'chopbot', cat: 'robot', n: 'Doğrama Robotu', icon: 'r_chop', base: 120000, g: 1.18, max: 15, d: (l) => l ? 'Tahtadaki malzemeyi kendisi doğrar · Hız ' + P(0.4 + l * 0.04) : 'Tahtaya bırakılanı kendisi doğrar' },
     // paket servis
-    { id: 'phone', cat: 'paket', n: 'Telefon Hattı', icon: 'phone', base: 12000, g: 1.25, max: 10, d: (l) => l ? 'Saatte ~' + D.phoneRate(l) + ' arama' : 'Müşteriler arayıp sipariş verir', req: { day: 16 } },
-    { id: 'courier', cat: 'paket', n: 'Kendi Kuryelerin', icon: 'r_courier', base: 60000, g: 1.32, max: 8, d: (l) => l ? l + ' kurye · Telefon siparişi eve gider · Günlük ' + D.NUMF(l * D.COURIER_WAGE) + ' ₺' : 'Telefon siparişlerini kendi motokuryelerin götürür, komisyon yok', req: { day: 16, up: { phone: 1 } } },
+    { id: 'phone', cat: 'paket', n: 'Telefon Hattı', icon: 'phone', base: 12000, g: 1.25, max: 10, d: (l) => l ? 'Saatte ~' + D.phoneRate(l) + ' arama' : 'Müşteriler arayıp sipariş verir' },
+    { id: 'courier', cat: 'paket', n: 'Kendi Kuryelerin', icon: 'r_courier', base: 60000, g: 1.32, max: 8, d: (l) => l ? l + ' kurye · Telefon siparişi eve gider · Günlük ' + D.NUMF(l * D.COURIER_WAGE) + ' ₺' : 'Telefon siparişlerini kendi motokuryelerin götürür, komisyon yok', req: { up: { phone: 1 } } },
     { id: 'scooter', cat: 'paket', n: 'Elektrikli Motor', icon: 'r_courier', base: 24000, g: 1.25, max: 10, d: (l) => 'Gidip dönme ' + D.tripTime(l) + ' sn', req: { up: { courier: 1 } } },
-    { id: 'p_ys', cat: 'paket', n: 'Yemeksepeti Anlaşması', icon: 'plat', plat: 'ys', base: 25000, g: 1, max: 1, d: () => 'Komisyon %30 · En çok siparişi getirir', req: { day: 18 } },
-    { id: 'p_getir', cat: 'paket', n: 'Getir Yemek Anlaşması', icon: 'plat', plat: 'getir', base: 20000, g: 1, max: 1, d: () => 'Komisyon %27 · Hızlı kurye', req: { day: 20 } },
-    { id: 'p_uber', cat: 'paket', n: 'Uber Eats Anlaşması', icon: 'plat', plat: 'uber', base: 30000, g: 1, max: 1, d: () => 'Komisyon %30 · Akşamları yoğun', req: { day: 24 } },
-    { id: 'p_migros', cat: 'paket', n: 'Migros Yemek Anlaşması', icon: 'plat', plat: 'migros', base: 15000, g: 1, max: 1, d: () => 'Komisyon %18 · En düşük kesinti', req: { day: 26 } },
-    { id: 'online_ads', cat: 'paket', n: 'Uygulama Reklamı', icon: 'sign', base: 20000, g: 1.2, max: 20, d: (l) => 'Paket siparişi +' + P(l * E.onlineAds), req: { day: 18 } },
-    { id: 'packer', cat: 'paket', n: 'Paket Malzemesi', icon: 'bag', base: 6000, g: 1.22, max: 12, d: (l) => 'Kuryenin sabrı +' + P(l * E.packer) + ' · Platform puanı daha hızlı artar', req: { day: 18 } },
+    { id: 'p_ys', cat: 'paket', n: 'Yemeksepeti Anlaşması', icon: 'plat', plat: 'ys', base: 25000, g: 1, max: 1, d: () => 'Komisyon %30 · En çok siparişi getirir' },
+    { id: 'p_getir', cat: 'paket', n: 'Getir Yemek Anlaşması', icon: 'plat', plat: 'getir', base: 20000, g: 1, max: 1, d: () => 'Komisyon %27 · Hızlı kurye' },
+    { id: 'p_uber', cat: 'paket', n: 'Uber Eats Anlaşması', icon: 'plat', plat: 'uber', base: 30000, g: 1, max: 1, d: () => 'Komisyon %30 · Akşamları yoğun' },
+    { id: 'p_migros', cat: 'paket', n: 'Migros Yemek Anlaşması', icon: 'plat', plat: 'migros', base: 15000, g: 1, max: 1, d: () => 'Komisyon %18 · En düşük kesinti' },
+    { id: 'online_ads', cat: 'paket', n: 'Uygulama Reklamı', icon: 'sign', base: 20000, g: 1.2, max: 20, d: (l) => 'Paket siparişi +' + P(l * E.onlineAds) },
+    { id: 'packer', cat: 'paket', n: 'Paket Malzemesi', icon: 'bag', base: 6000, g: 1.22, max: 12, d: (l) => 'Kuryenin sabrı +' + P(l * E.packer) + ' · Platform puanı daha hızlı artar' },
   ];
   D.UPGRADES = UP;
   // 0. seviyesi dükkanda zaten olanlar: düğme "Geliştir" der

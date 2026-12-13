@@ -121,7 +121,10 @@ Oyun başlarken, kayıtlı hikayeye devam ederken de, herkes kendi kartında rol
 Gün bitince ekrana bir telefon gelir. Uygulamaları:
 
 - **Rapor:** günün cirosu, kira, fatura, maaş ve robot giderleriyle fiş, son günlerin grafiği.
-- **Geliştir:** her geliştirme 1 ile 20 kademe arası ve her kademe küçük bir adım ekler (örneğin pişirme hızı %2,5). Ocak, fritöz, taş fırın, bulaşık makinesi, tabak takımı, içecek dolabı, masalar, bahçe, 1. kat ve teras burada.
+- **Geliştir:** her geliştirme 1 ile 20 kademe arasıdır. Hiçbiri gün beklemez, parası olan alır; yalnızca mantıklı sıra vardır (bahçe masası için bahçe, teras için 1. kat, kendi kuryelerin için telefon hattı). Ocak, fritöz, taş fırın, bulaşık makinesi, tabak takımı, içecek dolabı, masalar, bahçe, 1. kat ve teras burada.
+- **Aletler yavaş başlar:** ilk ocakta köfte 10 saniyede pişer, fritözde patates 8 saniyede kızarır, doğrama 2,6 saniye sürer. Her ocak kademesi pişirmeyi %6 hızlandırır: 10. kademede köfte 6,3, 20. kademede 4,6 saniyede pişer.
+- **Bahçe ve katlar:** bahçe 55.000 ₺, 1. kat 90.000 ₺, teras 160.000 ₺. Bahçe 10. gün civarında alınabilir.
+- **Menü:** hikayede yemekler ilk dokuz günde menüye girer (1. gün hamburger, salata, patates; 9. gün levrek). Taş fırın, içecek dolabı ya da çay ocağı alındığı gün onların yemek ve içecekleri hemen menüye girer.
 - **Robotlar:** robot garson, temizlik, bulaşık ve doğrama robotu pahalıdır ve seviye atlar. **Filo** geliştirmeleriyle aynı robottan birkaç tane daha alınır.
 - **Kendi Kuryelerin:** telefon hattı açıldıktan sonra kendi motokuryeleriniz telefon siparişlerini eve götürür. Teslimat ücreti size kalır. Kurye sayısı ve Elektrikli Motor kademesi geliştirilir.
 - **Dükkan:** açılış ve kapanış saati, radyo istasyonu.

@@ -6,7 +6,8 @@
   const TS = D.TS, W = 1920;
   const { GW, tc, tileOf, areaAt, QUEUE, ENTRY } = G;
   const tr = tc;
-  const CHOP_T = 1.6, COOK_T = 6, BURN_T = 14, FRY_T = 5, FRY_BURN = 12.5, SOUP_T = 9, WASH_T = 1.25, POUR_T = 1.3, WIPE_T = 1.3, RINSE_T = 1.4, BAKE_T = 7, BAKE_BURN = 17;
+  // 0. seviyede (dükkanın ilk aletleriyle) süreler, saniye. Geliştirmeler bunları kısaltır (D.EFF).
+  const CHOP_T = 2.6, COOK_T = 10, BURN_T = 21, FRY_T = 8, FRY_BURN = 16.5, SOUP_T = 14, WASH_T = 2, POUR_T = 1.3, WIPE_T = 1.3, RINSE_T = 1.4, BAKE_T = 11, BAKE_BURN = 24;
   const CHEF_ONLY = new Set(['board', 'stove', 'fryer', 'oven', 'pot', 'sink', 'dishwasher', 'rack', 'pc', 'crate', 'trash', 'pack']);
   const WAITER_ONLY = new Set(['glass', 'ayran', 'lemon', 'tea', 'fridge', 'cabinet', 'phone']);
   const NUM = new Intl.NumberFormat('tr-TR');
@@ -180,14 +181,21 @@
     giveSet(set, v) { if (set) set.forEach((s) => this.give(s, v)); }
     pan(o) { return U.clamp(((o.x % (30 * TS)) - W / 2) / (W / 2), -1, 1); }
     get menuDay() { return this.story ? this.day : (QUICK[this.ctx.len] || QUICK.normal)[Math.max(0, this.day - 1)] || 40; }
+    // menüye giriş günü: hikayede kısa takvim (D.STORY_DAY), hızlı modlarda kendi günü
+    rday(x, id) { return this.story ? D.STORY_DAY[id] || x.day : x.day; }
+    // hikayede aleti isteyen yemek gün beklemez, alet alınınca girer
+    onMenu(x, id, md) {
+      if (this.story && x.need) return this.lv(x.need) >= 1;
+      return this.rday(x, id) <= md && (!x.need || this.lv(x.need) >= 1);
+    }
     menuAll() {
       const md = Math.max(1, this.menuDay);
-      return D.RECIPES.filter((r) => r.day <= md && (!r.need || this.lv(r.need) >= 1));
+      return D.RECIPES.filter((r) => this.onMenu(r, r.id, md));
     }
     get menu() { return this.menuAll(); }
     get drinks() {
       const md = Math.max(1, this.menuDay);
-      return D.DRINK_ORDER.filter((k) => { const d = D.DRINKS[k]; return d.day <= md && (!d.need || this.lv(d.need) >= 1); });
+      return D.DRINK_ORDER.filter((k) => this.onMenu(D.DRINKS[k], k, md));
     }
     // hızlı modlarda o günün menüsünün gerektirdiği donanım hazır gelir
     quickUnlocks(day) {
@@ -325,8 +333,8 @@
       return ch;
     }
     dayLine() {
-      const fresh = D.RECIPES.filter((r) => r.day === this.menuDay && (!r.need || this.lv(r.need) >= 1)).map((r) => r.n)
-        .concat(D.DRINK_ORDER.filter((k) => D.DRINKS[k].day === this.menuDay && (!D.DRINKS[k].need || this.lv(D.DRINKS[k].need) >= 1)).map((k) => D.DRINKS[k].n));
+      const fresh = D.RECIPES.filter((r) => !(this.story && r.need) && this.rday(r, r.id) === this.menuDay && (!r.need || this.lv(r.need) >= 1)).map((r) => r.n)
+        .concat(D.DRINK_ORDER.filter((k) => !(this.story && D.DRINKS[k].need) && this.rday(D.DRINKS[k], k) === this.menuDay && (!D.DRINKS[k].need || this.lv(D.DRINKS[k].need) >= 1)).map((k) => D.DRINKS[k].n));
       if (this.event) return this.event.n + ': ' + this.event.d;
       if (this.story) {
         const ch = this.chapter();
@@ -506,7 +514,7 @@
     potReady(kind) { return this.stations.some((s) => s.type === 'pot' && s.kind === kind && (s.portions > 0 || s.n >= 2)); }
     // stokta olmayan yemek daha az istenir: malzeme bitince lokanta kilitlenmesin
     pickFood(menu) {
-      const w = menu.map((r) => (this.canMake(r) ? 1 : 0.1) * (r.day >= this.menuDay - 2 ? 1.25 : 1));
+      const w = menu.map((r) => (this.canMake(r) ? 1 : 0.1) * (this.rday(r, r.id) >= this.menuDay - 2 ? 1.25 : 1));
       let x = Math.random() * w.reduce((a, b) => a + b, 0);
       for (let i = 0; i < menu.length; i++) { x -= w[i]; if (x <= 0) return menu[i].id; }
       return menu[menu.length - 1].id;
@@ -589,7 +597,7 @@
       if (gr.state === 'order') return 1 / (44 * k);
       if (gr.state === 'wait') {
         const left = gr.members.some((m) => !m.gotFood || (m.drink && !m.gotDrink));
-        return left ? 1 / ((80 + 16 * gr.members.length) * k) : 0;
+        return left ? 1 / ((95 + 18 * gr.members.length) * k) : 0;
       }
       if (gr.state === 'follow' || gr.state === 'seating') return 1 / (120 * k);
       return 0;

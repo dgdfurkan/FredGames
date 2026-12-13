@@ -388,7 +388,7 @@
         ok('take ' + k, chef.hold && chef.hold.kind === k);
         faceSt(chef, board); g.interact(chef);
         ok('board ' + k, !chef.hold && board.item && board.item.kind === k);
-        hold(chef, 2.2);
+        hold(chef, FG.K.CONST.CHOP_T + 0.6);
         ok('chop ' + k, board.item && board.item.state === 'chopped', board.item && board.item.state);
         g.interact(chef);
         faceSt(chef, counter); g.interact(chef);
@@ -443,7 +443,7 @@
       const sink = st('sink');
       faceSt(chef, sink); g.interact(chef);
       const rack0 = g.racks.reduce((a, r) => a + r.clean, 0);
-      hold(chef, 2);
+      hold(chef, FG.K.CONST.WASH_T + 0.6);
       ok('washed', g.racks.reduce((a, r) => a + r.clean, 0) > rack0);
 
       // ---- masa kontrolü: büyük grup sığmazsa garson almaz ----
