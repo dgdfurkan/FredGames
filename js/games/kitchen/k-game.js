@@ -171,7 +171,7 @@
         if (!this.save && !this.filmSeen()) this.startFilm('naming');
       } else {
         this.quickUnlocks(1);
-        this.startDay();
+        this.pickRoles();
       }
       this.noCount = true;
     }
@@ -275,7 +275,7 @@
       this.day++;
       if (!this.story) this.quickUnlocks(this.day);
       this.clock = this.openH;
-      this.spawnAcc = 0.6;
+      this.spawnAcc = 0.9; // ilk masa kapı açılınca birkaç saniyede gelir
       this.dayStats = { served: 0, angry: 0, tips: 0, sales: 0, income: 0, spent: 0, stain: 0, online: 0, onlineGross: 0, onlineFee: 0, phone: 0, missed: 0, cancel: 0, wait: 0, smell: 0, slack: 0, critic: 0 };
       this.dayFailed = false;
       this.event = this.pickEvent();
@@ -293,7 +293,7 @@
       this.deliveries = {};
       this.newTicket = null;
       this.ring = null;
-      for (const o of this.players) { o.hold = null; o.lead = null; o.work = 0; o.pc = null; o.working = false; o.energy = 1; o.smoke = null; }
+      for (const o of this.players) { o.hold = null; o.lead = null; o.work = 0; o.pc = null; o.working = false; o.energy = 1; o.smoke = null; o.pin = false; o.bookOn = false; o.book = 0; if (o.baseRole) o.role = o.baseRole; }
       this.placePlayers();
       this.makeBots();
       this.makeWorkers();
@@ -372,7 +372,7 @@
       if (this.history.length > 30) this.history.shift();
       this.staffDayEnd();
       ds.event = this.event;
-      this.buzz = this.event && this.event.id === 'influencer' && !ds.angry && ds.served >= 10 ? 1.3 : 1;
+      this.hype = this.event && this.event.id === 'influencer' && !ds.angry && ds.served >= 10 ? 1.3 : 1;
       this.event = null;
       this.keepSt = {};
       for (const s of this.stations) if (s.type === 'cabinet') this.keepSt[s.y * GW + s.x] = s;
@@ -435,8 +435,13 @@
       if (d.cos) this.cos = Object.assign(this.cos, d.cos);
       if (d.outfits) for (const k in d.outfits) if (this.outfits[k]) this.outfits[k] = Object.assign(this.outfits[k], d.outfits[k]);
       this.staff = (d.staff || []).filter((s) => D.ROLES[s.role]);
-      this.layout = d.layout || {};
-      for (const a in this.layout) if (this.validLayout(+a, this.layout[a])) delete this.layout[a];
+      // masa düzeni: bozuk satırlar ayıklanır, sığmayan masa en yakın boş yere taşınır (düzenin tamamı silinmez)
+      this.layout = {};
+      for (const a in d.layout || {}) {
+        const list = Array.isArray(d.layout[a]) ? d.layout[a].filter((q) => Array.isArray(q) && q.length === 3 && Number.isInteger(q[0]) && Number.isInteger(q[1]) && (q[2] === 2 || q[2] === 4)) : [];
+        if (G.AREAS[+a] && list.length) this.layout[a] = list.map((q) => q.slice());
+      }
+      this.fixLayouts();
       this.plat = d.plat || {};
       this.reviews = d.reviews || [];
       this.history = d.history || [];
@@ -845,7 +850,7 @@
     }
     move(o, dt) {
       const c = o.p.in;
-      let ix = c.x, iy = c.y;
+      let ix = o.still ? 0 : c.x, iy = o.still ? 0 : c.y;
       const m = Math.hypot(ix, iy);
       if (m > 1) { ix /= m; iy /= m; }
       const run = c.down('x') && m > 0.3;
@@ -1541,15 +1546,15 @@
     }
 
     // ---------- tedarik bilgisayarı ----------
+    // her tedarikçi her zaman listede: menüde olmayan ürünleri soluk görünür, sipariş edilemez
     pcItems(tab) {
       const sup = D.SUPPLIERS[tab];
       const need = new Set(this.neededKinds());
-      return Object.keys(D.ING).filter((k) => D.ING[k].sup === sup.id && need.has(k)).concat(Object.keys(D.STOCK).filter((k) => D.STOCK[k].sup === sup.id && need.has(k)));
+      const all = Object.keys(D.ING).filter((k) => D.ING[k].sup === sup.id && D.ING[k].unit).concat(Object.keys(D.STOCK).filter((k) => D.STOCK[k].sup === sup.id));
+      return all.filter((k) => need.has(k)).concat(all.filter((k) => !need.has(k)));
     }
-    pcTabs() {
-      const need = new Set(this.neededKinds());
-      return D.SUPPLIERS.map((s, i) => i).filter((i) => this.pcItems(i).length || D.SUPPLIERS[i].id === 'hal' || need.size === 0);
-    }
+    pcTabs() { return D.SUPPLIERS.map((s, i) => i); }
+    inMenu(k) { return this.neededKinds().includes(k); }
     pcMsg(o, text, ok) {
       if (!o.pc) return;
       o.pc.msg = text; o.pc.msgT = 1.8; o.pc.ok = !!ok;
@@ -1563,15 +1568,19 @@
       const items = this.pcItems(pc.tab);
       if (c.nav === 'up') { pc.sel = (pc.sel + items.length - 1) % Math.max(1, items.length); A.play('nav'); }
       if (c.nav === 'down') { pc.sel = (pc.sel + 1) % Math.max(1, items.length); A.play('nav'); }
-      if (c.nav === 'left' || c.nav === 'right') {
+      const side = c.nav === 'left' || c.pressed('l') ? -1 : c.nav === 'right' || c.pressed('r') ? 1 : 0;
+      if (side) {
         const i = tabs.indexOf(pc.tab);
-        pc.tab = tabs[(i + (c.nav === 'left' ? tabs.length - 1 : 1)) % tabs.length];
+        pc.tab = tabs[(i + (side < 0 ? tabs.length - 1 : 1)) % tabs.length];
         pc.sel = 0;
         A.play('nav');
       }
       o.pcTab = pc.tab;
       if (pc.sel >= items.length) pc.sel = 0;
-      if (c.pressed('a') && pc.t > 0.1 && items[pc.sel]) this.order(items[pc.sel], o, false);
+      if (c.pressed('a') && pc.t > 0.1 && items[pc.sel]) {
+        if (!this.inMenu(items[pc.sel])) { this.pcMsg(o, this.nameOf(items[pc.sel]) + ' menüye girince sipariş edilir'); A.play('error'); }
+        else this.order(items[pc.sel], o, false);
+      }
       if (c.pressed('b') || c.pressed('y')) { o.pc = null; A.play('back'); }
     }
   }

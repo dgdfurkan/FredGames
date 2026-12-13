@@ -417,7 +417,7 @@
       const focus = ui.focus === 'grid';
       const x0 = rail(g, tabs.map((ti) => {
         const s = D.SUPPLIERS[ti];
-        const low = this.pcItems(ti).filter((k) => this.stockOf(k) <= 2).length;
+        const low = this.pcItems(ti).filter((k) => this.inMenu(k) && this.stockOf(k) <= 2).length;
         return { n: s.n, icon: (gg, x, y) => { E(gg, x, y, 16, 16); fl(gg, s.col); st(gg, 2.5); }, badge: low ? String(low) : '' };
       }), tabs.indexOf(ui.tab), !focus, app.col);
       const sup = D.SUPPLIERS[ui.tab];
@@ -430,7 +430,10 @@
       items.slice(off, off + vis).forEach((k, j) => {
         const i = j + off, y = TOP + 84 + j * rh, sel = focus && ui.sel === i;
         const n = this.stockOf(k), cap = this.capOf(k), unit = this.unitOf(k), pack = this.packOf(k);
+        const on = this.inMenu(k);
         card(g, x0, y, w, rh - 14, sel, app.col, 16);
+        g.save();
+        if (!on) g.globalAlpha = 0.5;
         if (D.ING[k]) drawIng(g, { kind: k, state: 'raw', top: [] }, x0 + 48, y + 39, 52);
         else drinkIcon(g, this.stockDrink(k), x0 + 48, y + 39, 44, 1);
         TL(g, this.nameOf(k), x0 + 96, y + 28, 23);
@@ -439,10 +442,14 @@
         meter(g, bx, y + 30, bw, 16, n / cap, n <= 2 ? '#ff8a3d' : '#2fbf71');
         TL(g, n + ' / ' + cap, bx + bw + 16, y + 39, 19);
         const room = cap - n;
-        TR(g, room <= 0 ? 'Depo dolu' : (room < pack ? room + ' porsiyon · ' : 'Bir koli · ') + this.fmt(Math.min(pack, room) * unit), x0 + w - 24, y + 28, 20, room <= 0 ? MUTED : INK);
-        if (room > pack) TR(g, 'Depoyu doldur · ' + this.fmt(room * unit), x0 + w - 24, y + 56, 16, MUTED);
+        if (!on) TR(g, 'Menüde yok', x0 + w - 24, y + 39, 20, MUTED);
+        else {
+          TR(g, room <= 0 ? 'Depo dolu' : (room < pack ? room + ' porsiyon · ' : 'Bir koli · ') + this.fmt(Math.min(pack, room) * unit), x0 + w - 24, y + 28, 20, room <= 0 ? MUTED : INK);
+          if (room > pack) TR(g, 'Depoyu doldur · ' + this.fmt(room * unit), x0 + w - 24, y + 56, 16, MUTED);
+        }
+        g.restore();
       });
-      if (!items.length) T(g, 'Menüde bu tedarikçiden bir şey yok', x0 + w / 2, TOP + 220, 22, MUTED);
+      if (!items.length) T(g, 'Bu tedarikçide ürün yok', x0 + w / 2, TOP + 220, 22, MUTED);
       TR(g, 'Otomatik sipariş: ' + (this.lv('auto') ? 'Açık, stok ' + D.autoAt(this.lv('auto')) + ' porsiyonda' : 'Kapalı'), SX + SW - 40, TOP + 30, 17, MUTED);
       this.phoneHint(g, focus ? 'A: Bir Koli · X: Depoyu Doldur · Y: Hepsini Doldur · B: Tedarikçiler' : 'Yukarı / Aşağı: Tedarikçi · Sağ ya da A: Ürünler · B: Ana Ekran');
     },

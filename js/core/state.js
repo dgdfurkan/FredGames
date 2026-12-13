@@ -20,6 +20,8 @@
     profiles: [null, null, null, null],
     // cihaza bağlı profil: telefon, kol ya da klavye yarısı kime aitse onun adı ve karakteri gelir
     devProfiles: {},
+    // kayıtlı oyuncular: cihazdan bağımsız, lobide isim satırında sağ-sol ile seçilir
+    roster: [],
     mode: 'ffa', // ffa | couples | gender
     pairing: 0,
     standings: [0, 0, 0, 0],
@@ -33,6 +35,16 @@
       const d = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
       if (Array.isArray(d.profiles)) S.profiles = d.profiles.slice(0, 4).concat([null, null, null, null]).slice(0, 4);
       if (d.devProfiles && typeof d.devProfiles === 'object' && !Array.isArray(d.devProfiles)) S.devProfiles = d.devProfiles;
+      // eski kayıtlarda liste yoksa cihaz profillerinden kurulur, kimse adını yeniden yazmaz
+      const src = Array.isArray(d.roster) ? d.roster : Object.values(S.devProfiles).reverse().concat(S.profiles.filter(Boolean));
+      S.roster = [];
+      for (const r of src) {
+        if (!r || typeof r.name !== 'string') continue;
+        const name = r.name.trim().slice(0, 14);
+        if (!name || S.isDefaultName(name) || S.roster.some((x) => U.trLower(x.name) === U.trLower(name))) continue;
+        S.roster.push({ name, look: r.look && typeof r.look === 'object' ? { sp: r.look.sp, hat: r.look.hat } : null, color: r.color, gender: r.gender });
+        if (S.roster.length >= 12) break;
+      }
       if (d.settings) Object.assign(S.settings, d.settings);
       if (!S.settings.len || typeof S.settings.len !== 'object') S.settings.len = {};
       if (!S.settings.opt || typeof S.settings.opt !== 'object') S.settings.opt = {};
@@ -57,7 +69,7 @@
   S.save = function () {
     try {
       localStorage.setItem(LS_KEY, JSON.stringify({
-        profiles: S.profiles, devProfiles: S.devProfiles, settings: S.settings, standings: S.standings, teamWins: S.teamWins, history: S.history.slice(-30),
+        profiles: S.profiles, devProfiles: S.devProfiles, roster: S.roster, settings: S.settings, standings: S.standings, teamWins: S.teamWins, history: S.history.slice(-30),
       }));
     } catch (e) { /* depolama kapalı olabilir */ }
   };
@@ -113,6 +125,29 @@
     S.players[slot] = p;
     S.remember(p);
     return p;
+  };
+  S.isDefaultName = (n) => /^oyuncu\s*\d$/i.test(String(n || '').trim());
+  // Bitmiş bir ismi listeye ekler (en yeni başta, en çok 12 kişi). Yazılırken her harfte çağrılmaz.
+  S.rosterAdd = function (p) {
+    const name = String(p.name || '').trim();
+    if (!name || S.isDefaultName(name)) return;
+    const k = U.trLower(name);
+    S.roster = S.roster.filter((x) => U.trLower(x.name) !== k);
+    S.roster.unshift({ name, look: { sp: p.look.sp, hat: p.look.hat }, color: p.color, gender: p.gender });
+    if (S.roster.length > 12) S.roster.length = 12;
+    S.save();
+  };
+  // Bu oyuncunun seçebileceği kayıtlılar: başka bir oyuncunun kullandığı isimler çıkar
+  S.rosterFor = function (p) {
+    const used = new Set(S.active().filter((q) => q !== p).map((q) => U.trLower(q.name)));
+    return S.roster.filter((x) => !used.has(U.trLower(x.name)));
+  };
+  S.applyProfile = function (p, r) {
+    p.name = r.name;
+    p.look = validLook(r.look, p.slot);
+    if (r.color && S.COLORS.some((c) => c.c === r.color) && !S.colorTaken(r.color, p.slot)) p.color = r.color;
+    if (r.gender === 'k' || r.gender === 'e') p.gender = r.gender;
+    S.remember(p);
   };
   S.leave = function (slot) {
     S.players[slot] = null;

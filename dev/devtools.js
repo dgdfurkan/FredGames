@@ -52,6 +52,9 @@
   D.setupPlayers = setupPlayers;
 
   // Kare süresi ölçümü ile oyun çalıştırma (zaman uyumlu)
+  // mutfakta oyun rol seçimiyle başlar: testlerde herkes varsayılan rolüyle hazır sayılır
+  const skipRoles = () => { const q = FG.Runner.game; if (q && q.phase === 'roles' && q.confirmRoles) q.confirmRoles(); };
+  D.skipRoles = skipRoles;
   D.runGame = function (id, n, mode, secs, len) {
     setupPlayers(n, mode);
     const def = FG.Games.get(id);
@@ -59,6 +62,7 @@
     FG.lastError = null;
     FG.UI.canvasMode = 'menu';
     FG.Runner.start(def, true);
+    skipRoles();
     const dt = 1 / 60;
     const frames = Math.round(secs / dt);
     let worst = 0, sum = 0, slow = 0;
@@ -136,11 +140,21 @@
       S.setLen(def, story ? 'story' : 'normal');
       FG.Runner.start(def, true);
       const g = FG.Runner.game;
+      if (arg === 'roles') {
+        // rol seçimi: ikinci oyuncu garsonluğa geçmiş ve hazır, diğerleri seçiyor
+        for (const c of I.devs.values()) if (c.type === 'virtual') Object.assign(c.vin, { x: 0, y: 0, a: false, b: false });
+        FG.simulate(0.6);
+        if (g.players[1]) g.rolePick.ready[1] = true;
+        if (g.players[0]) g.rolePick.ready[0] = true;
+        FG.simulate(0.2);
+        return;
+      }
+      skipRoles();
       const calm = () => { for (const c of I.devs.values()) if (c.type === 'virtual') Object.assign(c.vin, { x: 0, y: 0, a: false, b: false, bx: false, by: false, r: false, l: false }); };
       const sim = (t) => { for (let i = 0; i < t * 60; i++) { D.botStep(1 / 60); FG.tick(1 / 60); } calm(); };
       const rich = () => {
         // ilerlemiş bir dükkan: bahçe, platformlar, robotlar, personel
-        Object.assign(g.up, { stove: 5, fryer: 3, oven: 2, knife: 4, pot: 2, sink: 2, dishwasher: 2, plates: 8, depot: 3, fridge: 2, tea: 1, auto: 1, tables0: 4, quality: 3, decor: 2, garden: 1, tables1: 4, floor1: 1, tables2: 3, shelf: 2, waiterbot: 7, cleanbot: 3, dishbot: 2, chopbot: 1, phone: 2, p_ys: 1, p_getir: 1 });
+        Object.assign(g.up, { stove: 5, fryer: 3, oven: 2, knife: 4, pot: 2, sink: 2, dishwasher: 2, plates: 8, depot: 3, fridge: 2, tea: 1, auto: 1, tables0: 4, quality: 3, decor: 2, garden: 1, tables1: 4, floor1: 1, tables2: 3, shelf: 2, waiterbot: 7, cleanbot: 3, dishbot: 2, chopbot: 1, phone: 2, p_ys: 1, p_getir: 1, pass: 2 });
         g.money = 1250000;
         if (g.hire && g.makeApplicants) { for (const r of ['garson', 'komi', 'bulasikci']) { const ap = g.makeApplicants(r)[0]; g.hire(ap, ap.ask); } }
         g.cos.posters = ['bogaz', 'kapadokya', 'galata'];
@@ -175,6 +189,15 @@
       sim(arg === 'night' ? 6 : 22);
       if (arg === 'night') { g.clock = 21.3; sim(2); }
       if (arg === 'book') { const v = I.devs.get('v0'); if (v) v.vin.by = true; FG.simulate(0.8); return; }
+      if (arg === 'order') {
+        // yeni sipariş: raftaki fişin altında küçük etiket
+        D.botsOff = true;
+        if (!g.tickets.length) { g.spawnGroup(); const gr = g.groups[g.groups.length - 1]; const tb = g.tables.find((t) => !t.group && !t.dirty && !t.coins && t.seats >= gr.members.length); if (tb) { g.seatAt(gr, tb); gr.state = 'order'; g.takeOrder(tb, g.players[g.players.length - 1]); } }
+        const tk = g.tickets[g.tickets.length - 1];
+        if (tk) g.newTicket = { tk, t: 0.35 };
+        FG.simulate(0.05);
+        return;
+      }
       if (arg === 'pc') { const o = g.players[0]; o.pc = { tab: 0, sel: 1, t: 0, msg: null, msgT: 0 }; FG.simulate(0.2); return; }
       if (arg === 'split') {
         const G = K.G, TS = K.D.TS;
@@ -235,6 +258,7 @@
         if (arg2 === 'upgrade' || arg2 === 'shop' || arg2 === 'supply') { g.ui.focus = 'grid'; g.ui.sel = 1; }
         const tab = new URLSearchParams(location.search).get('tab');
         if (tab && arg2 === 'upgrade') g.ui.tab = +tab;
+        if (tab && arg2 === 'supply') { g.ui.tab = +tab; g.ui.focus = 'grid'; g.ui.sel = 0; }
         if (arg2 === 'outfit') g.ui.sel = 1;
         FG.simulate(0.4);
         return;
@@ -252,10 +276,35 @@
     try {
       try { localStorage.setItem(KD.TOUR_KEY, '1'); localStorage.setItem('fg_kitchen_trailer', '1'); localStorage.removeItem(KD.SAVE_KEY); localStorage.removeItem(KD.OLD_SAVE_KEY); } catch (e) { /* yok */ }
       setupPlayers(2, 'ffa');
+      // önceki bot testlerinden kalan çubuk ve tuşlar sıfırlanır
+      for (const c of I.devs.values()) if (c.type === 'virtual') Object.assign(c.vin, { x: 0, y: 0, rx: 0, ry: 0, a: false, b: false, bx: false, by: false, l: false, r: false });
       const def = FG.Games.get('kitchen');
       S.setLen(def, 'normal');
       FG.lastError = null;
+      try { localStorage.removeItem(KD.ROLE_KEY); } catch (e) { /* yok */ }
       FG.Runner.start(def, true);
+      FG.simulate(0.5);
+      {
+        // oyun rol seçimiyle başlar: sağ-sol rolü değiştirir, A hazır, B vazgeç
+        const q = FG.Runner.game, o0 = q.players[0], v0 = I.devs.get(o0.p.device), v1 = I.devs.get(q.players[1].p.device);
+        ok('roles phase', q.phase === 'roles', q.phase);
+        const r0 = o0.role;
+        const tap = (v, k, val) => { v.vin.y = 0; v.vin[k] = val; FG.tick(1 / 60); v.vin[k] = k === 'x' ? 0 : false; FG.tick(1 / 60); FG.tick(1 / 60); };
+        tap(v0, 'x', 1);
+        ok('role flip', o0.role !== r0, o0.role);
+        tap(v0, 'a', true);
+        ok('role ready', q.rolePick && q.rolePick.ready[0]);
+        tap(v0, 'x', -1);
+        ok('ready locks role', o0.role !== r0);
+        tap(v0, 'b', true);
+        tap(v0, 'x', -1);
+        ok('unready and flip back', o0.role === r0 && !q.rolePick.ready[0], o0.role);
+        tap(v0, 'a', true); tap(v1, 'a', true);
+        ok('roles confirmed', q.phase === 'intro' && o0.baseRole === r0 && q.players[1].baseRole === q.players[1].role, q.phase);
+        let mem = null;
+        try { mem = JSON.parse(localStorage.getItem(KD.ROLE_KEY)); } catch (e) { mem = null; }
+        ok('roles remembered', mem && mem[o0.p.name] === r0);
+      }
       FG.simulate(3.6);
       const g = FG.Runner.game;
       ok('service', g.phase === 'service', g.phase);
@@ -453,8 +502,18 @@
       ok('upgrade', g.lv('fryer') === 1);
       g.buyUp(KD.UPG.oven);
       ok('oven gate', g.lv('oven') === (g.nextMenuDay() >= 8 ? 1 : 0), g.nextMenuDay());
+      wt.role = 'chef';
       g.startDay();
       ok('day 2', g.day === 2 && (g.phase === 'intro' || g.phase === 'tour'), g.day + ' ' + g.phase);
+      ok('fixed role next day', wt.role === 'waiter', wt.role);
+      // gün bittikten sonra hesap bir kez alınır, masa boşalır (eski hata: para sınırsız geliyordu)
+      g.phase = 'service';
+      const tb2 = g.tables.find((t) => t.area === 0);
+      tb2.coins = 400; tb2.group = null; tb2.dirty = 0;
+      faceTable(wt, tb2);
+      const mB = g.money;
+      g.interact(wt); g.interact(wt); g.interact(wt);
+      ok('coins once on day 2', g.money - mB === 400 && !tb2.coins && typeof g.buzz === 'function', (g.money - mB) + ' ' + tb2.coins);
       FG.Runner.quit();
 
       // ---- hikaye modu: isim, açılış, kayıt ve devam ----
@@ -469,7 +528,8 @@
       ok('opening', s.phase === 'opening');
       FG.simulate(14, () => { const q = FG.Runner.game; if (q.phase === 'opening' && q.phaseT > 2) q.opening.cut = true; });
       s = FG.Runner.game;
-      ok('after opening', ['tour', 'intro', 'service'].includes(s.phase), s.phase);
+      ok('after opening', ['roles', 'tour', 'intro', 'service'].includes(s.phase), s.phase);
+      skipRoles();
       if (s.phase === 'tour') s.endTour();
       FG.simulate(4);
       ok('story service', s.phase === 'service' && s.day === 1, s.phase + ' d' + s.day);
@@ -500,6 +560,7 @@
       try { localStorage.removeItem(KD.SAVE_KEY); } catch (e) { /* yok */ }
       S.setLen(def, 'normal');
       FG.Runner.start(def, true);
+      skipRoles();
       FG.simulate(3.6);
       const q = FG.Runner.game;
       q.spawnAcc = -1e9;
@@ -577,7 +638,52 @@
         const back = q.st[sv0.y * GW + sv0.x];
         ok('kitchen reset', back && back.type === 'stove', back && back.type);
       }
+      // servis tezgahı: her seviye ara duvarda bir tabak yeri açar
+      ok('pass base', q.passes.length === 3, q.passes.length);
+      q.up.pass = 2; q.rebuild();
+      ok('pass upgrade', q.passes.length === 5 && q.passes.every((x) => x.x === G.AREAS[0].div), q.passes.length);
+      q.up.pass = 0; q.rebuild();
+      // masa düzeni: sığmayan masa silinmez, en yakın boş yere taşınır
+      const def0 = q.defaultLayout(0).map((t) => t.slice());
+      q.layout = { 0: [[3, 3, 2]].concat(def0.slice(1)) };
+      q.fixLayouts();
+      const lay = q.layout[0];
+      ok('layout repaired', lay && !q.validLayout(0, lay.slice(0, q.tableCount(0))) && lay[1][0] === def0[1][0], lay && JSON.stringify(lay[0]));
+      q.layout = {}; q.rebuild();
+      // tedarik: bütün tedarikçiler görünür, menüde olmayan ürün sipariş edilmez
+      ok('all suppliers', q.pcTabs().length === KD.SUPPLIERS.length);
+      const gi = KD.SUPPLIERS.findIndex((x) => x.id === 'gedik');
+      ok('gedik items', q.pcItems(gi).includes('chicken'));
+      const pcO = q.players[0];
+      pcO.role = 'chef'; pcO.pc = { tab: gi, sel: q.pcItems(gi).indexOf('chicken'), t: 1, msg: null, msgT: 0 };
+      const pend0 = q.pendingOf('chicken'), m0 = q.money;
+      const vpc = I.devs.get(pcO.p.device);
+      if (!q.inMenu('chicken')) { vpc.vin.a = true; FG.tick(1 / 60); vpc.vin.a = false; FG.tick(1 / 60); ok('no order off menu', q.money === m0 && q.pendingOf('chicken') === pend0, q.money - m0); }
+      pcO.pc = null;
+      // tarif defteri: açılınca bekleyen sipariş başta, sağ-sol sırayla gezer
+      const bo = q.players[0];
+      q.tickets = [];
+      q.bookOpen(bo);
+      const L0 = q.bookRecipes().list;
+      ok('book opens first', bo.bookId === L0[0].id);
+      q.bookStep(bo, 1); q.bookStep(bo, 1); q.bookStep(bo, -1);
+      ok('book steps', bo.bookId === L0[1].id, bo.bookId);
+      q.bookStep(bo, -1); q.bookStep(bo, -1);
+      ok('book wraps', bo.bookId === L0[L0.length - 1].id, bo.bookId);
       FG.Runner.quit();
+      // müşteri akışı: ilk gün sakin, günler geçtikçe artar
+      {
+        const rate = (day, ups) => {
+          const fake = Object.create(K.Kitchen.prototype);
+          Object.assign(fake, { story: true, day, players: [1, 2], workers: [], bots: [], tables: new Array(4), up: ups || {}, rep: 4, event: null, lastSeat: 22.25 });
+          let n = 0;
+          for (let h = 11; h < 22.25; h += 0.05) { fake.clock = h; n += fake.spawnRate() * (300 / 12) * 0.05; }
+          return n;
+        };
+        const d1 = rate(1), d20 = rate(20, { stove: 5, knife: 5, plates: 6, ads: 3 });
+        ok('calm first day', d1 > 4 && d1 < 10, d1.toFixed(1));
+        ok('busier later', d20 > d1 * 1.4, d20.toFixed(1));
+      }
       try { localStorage.removeItem(KD.SAVE_KEY); } catch (e) { /* yok */ }
       S.setLen(def, 'story');
     } catch (e) { log.push({ name: 'EXC', ok: false, extra: String(e.stack).slice(0, 500) }); }

@@ -336,7 +336,11 @@
       case 'sp': return '<div class="' + cls + '">' + lab('Karakter') + '<span class="val">' + arr(-1) + '<span class="vt">' + CH.spName(p.look.sp) + '</span>' + arr(1) + '</span></div>';
       case 'hat': return '<div class="' + cls + '">' + lab('Aksesuar') + '<span class="val">' + arr(-1) + '<span class="vt">' + CH.hatName(p.look.hat) + '</span>' + arr(1) + '</span></div>';
       case 'color': return '<div class="' + cls + '">' + lab('Renk') + '<span class="sws">' + S.COLORS.map((c) => '<span class="sw' + (c.c === p.color ? ' sel' : '') + (S.colorTaken(c.c, p.slot) ? ' taken' : '') + '" data-col="' + c.c + '" style="background:' + c.c + '"></span>').join('') + '</span></div>';
-      case 'name': return '<div class="' + cls + '" data-act="name">' + lab('İsim') + '<span class="val"><span class="vt">' + esc(p.name) + '</span>' + ico('edit') + '</span></div>';
+      case 'name': {
+        // kayıtlı oyuncu varsa sağ-sol ile seçilir, Aksiyon ile yeni isim yazılır
+        const many = S.rosterFor(p).some((r) => U.trLower(r.name) !== U.trLower(p.name));
+        return '<div class="' + cls + '" data-act="name">' + lab(many ? 'Oyuncu' : 'İsim') + '<span class="val">' + (many ? arr(-1) : '') + '<span class="vt">' + esc(p.name) + '</span>' + ico('edit') + (many ? arr(1) : '') + '</span></div>';
+      }
       case 'gender': return '<div class="' + cls + '" data-act="gender">' + lab('Takım') + '<span class="seg"><span class="' + (p.gender === 'k' ? 'on' : '') + '">Kız</span><span class="' + (p.gender !== 'k' ? 'on' : '') + '">Erkek</span></span></div>';
       case 'slot': return '<div class="' + cls + '">' + lab('Sıra') + '<span class="val">' + arr(-1) + '<span class="vt">' + (p.slot + 1) + '. Oyuncu</span>' + arr(1) + '</span></div>';
       default: return '<div class="' + cls + ' readyrow" data-act="ready">' + (p.ready ? ico('check') + ' Hazır' : 'Hazır Ol') + '</div>';
@@ -447,7 +451,7 @@
     const actEl = ev.target.closest('[data-act]');
     if (!actEl) return;
     const act = actEl.dataset.act;
-    const m = /^(sp|hat|slot)([+-])$/.exec(act);
+    const m = /^(sp|hat|slot|name)([+-])$/.exec(act);
     if (m) lobby.change(p, ROWS.indexOf(m[1]), m[2] === '+' ? 1 : -1);
     else if (act === 'gender') lobby.change(p, 4, 1);
     else if (act === 'ready') lobby.toggleReady(p);
@@ -467,6 +471,17 @@
   lobby.change = (p, row, d) => {
     if (p.ready) return;
     const key = ROWS[row];
+    if (key === 'name') {
+      const list = S.rosterFor(p);
+      if (!list.length || (list.length === 1 && U.trLower(list[0].name) === U.trLower(p.name))) return;
+      const i = list.findIndex((r) => U.trLower(r.name) === U.trLower(p.name));
+      const next = list[i < 0 ? (d > 0 ? 0 : list.length - 1) : (i + d + list.length) % list.length];
+      S.applyProfile(p, next);
+      A.play('pop', { p: 1.15 });
+      lobby.changed(p, true);
+      lobby.render(p.slot);
+      return;
+    }
     if (key === 'sp') {
       const i = CH.SPECIES.findIndex((s) => s.id === p.look.sp);
       p.look.sp = CH.SPECIES[(i + d + CH.SPECIES.length) % CH.SPECIES.length].id;
@@ -533,6 +548,7 @@
       const v = inp.value.trim().replace(/\s+/g, ' ');
       if (save && v) p.name = v.slice(0, 14);
       S.remember(p);
+      if (save && v) S.rosterAdd(p);
       inp.blur();
       nm.textContent = p.name;
       lobby.render(p.slot);
@@ -565,6 +581,7 @@
     if (p.osk.buf.trim()) p.name = formatName(p.osk.buf.trim()).slice(0, 14);
     p.osk = null;
     S.remember(p);
+    S.rosterAdd(p);
     A.play('confirm');
     lobby.render(p.slot);
   };
@@ -581,6 +598,8 @@
       return;
     }
     act.forEach((p) => { p.ready = false; p.osk = null; p.leaveT = 0; });
+    // oynayan ekip listenin başına geçer: bir dahaki sefere ilk onlar gelir
+    act.slice().reverse().forEach((p) => S.rosterAdd(p));
     if (!S.teamModeValid(S.mode)) S.mode = 'ffa';
     FG.Covers && FG.Covers.invalidate();
     UI.show('mode');
@@ -670,7 +689,7 @@
         lobby.render(p.slot);
       } else if (c.nav === 'left' || c.nav === 'right') {
         const k = ROWS[p.row];
-        if (k !== 'ready' && k !== 'name') lobby.change(p, p.row, c.nav === 'left' ? -1 : 1);
+        if (k !== 'ready') lobby.change(p, p.row, c.nav === 'left' ? -1 : 1);
       }
       if (c.pressed('a')) {
         const k = ROWS[p.row];

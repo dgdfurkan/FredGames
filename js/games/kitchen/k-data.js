@@ -10,6 +10,7 @@
   D.SAVE_KEY = 'fg.kitchen.story.2';
   D.OLD_SAVE_KEY = 'fg.kitchen.story.1';
   D.TOUR_KEY = 'fg.kitchen.tour.2';
+  D.ROLE_KEY = 'fg.kitchen.roles';
 
   // ---------- malzemeler ----------
   // chop: tahtada doğranır, cook: ocakta pişer, fry: doğranıp fritöze girer, base: fırına giren hamur, top: hamurun üstüne konur
@@ -169,6 +170,7 @@
     { id: 'pot', cat: 'mutfak', n: 'Çorba Kazanı', icon: 'pot', base: 11000, g: 1.2, max: 12, d: (l) => 'Kazan: ' + D.potCount(l) + ' · ' + D.potPortions(l) + ' kase · Hız ' + P(1 + l * E.pot), req: { day: 4 } },
     { id: 'sink', cat: 'mutfak', n: 'Evye ve Deterjan', icon: 'drop', base: 8000, g: 1.2, max: 15, d: (l) => 'Evye: ' + D.sinkCount(l) + ' · Yıkama hızı ' + P(1 + l * E.sink) },
     { id: 'dishwasher', cat: 'mutfak', n: 'Bulaşık Makinesi', icon: 'dish', base: 38000, g: 1.17, max: 15, d: (l) => l ? 'Kapasite ' + D.dwCap(l) + ' tabak · Program ' + D.dwTime(l) + ' sn' : 'Kirli tabakları topluca yıkar', req: { day: 6 } },
+    { id: 'pass', cat: 'mutfak', n: 'Servis Tezgahı', icon: 'plate', base: 16000, g: 1.45, max: 4, d: (l) => D.passCount(l) + ' tabak yeri · Garson tabağı mutfağa girmeden alır', req: { day: 3 } },
     { id: 'plates', cat: 'mutfak', n: 'Tabak Takımı', icon: 'plate', base: 4500, g: 1.16, max: 20, d: (l) => 'Toplam ' + D.plateCount(l) + ' tabak' },
     { id: 'depot', cat: 'mutfak', n: 'Depo ve Soğuk Oda', icon: 'crate', base: 10000, g: 1.17, max: 20, d: (l) => 'Kasa başına ' + D.crateCap(l) + ' porsiyon' },
     { id: 'fridge', cat: 'mutfak', n: 'İçecek Dolabı', icon: 'fridge', base: 26000, g: 1.18, max: 15, d: (l) => l ? 'Her içecekten ' + D.fridgeCap(l) + ' şişe' : 'Kola, gazoz, su ve şalgam satılır', req: { day: 5 } },
@@ -244,6 +246,7 @@
   D.dwCap = (l) => 6 + l;
   D.dwTime = (l) => Math.max(8, Math.round(26 - l * 1.2));
   D.plateCount = (l) => 8 + l * 2;
+  D.passCount = (l) => 3 + Math.min(4, l | 0);
   D.crateCap = (l) => 10 + l * 2;
   D.fridgeCap = (l) => 8 + l * 2;
   D.teaTime = (l) => Math.max(0.9, 2.2 - l * 0.15);
@@ -434,11 +437,11 @@
         'm............X,,,,,,,,,,,,,,,h',
         'n............X,,,,,,,,,,,,,,,h',
         'W............X,,,,,,,,,,,,,,,w',
-        '#..OOOOCRRR..#,,,,,,,,,,,,,,,w',
-        'U..OOCCCCC...#,,,,,,,,,,,,,,,h',
+        '#..OOOOCRRR..X,,,,,,,,,,,,,,,w',
+        'U..OOCCCCC...X,,,,,,,,,,,,,,,h',
         'U............V,,,,,,,,,,,,,,,h',
-        'U..KCKCKCK...#,,,,,,,,,,,,,,,B',
-        '!..CCCCCCK...#,,,,,,,,,,,,,,,B',
+        'U..KCKCKCK...X,,,,,,,,,,,,,,,B',
+        '!..CCCCCCK...X,,,,,,,,,,,,,,,B',
         'S............+,,,,,,,,,,,,,,,h',
         'S............+,,,,,,,,,,,,,,,w',
         'M..IICPPC....#,,,,,,,,,,,,,,,w',

@@ -103,6 +103,7 @@
         stove: D.stoveCount(this.lv('stove')), fryer: D.fryerCount(this.lv('fryer')), oven: D.ovenCount(this.lv('oven')),
         board: D.boardCount(this.lv('knife')), pot: D.potCount(this.lv('pot')), sink: D.sinkCount(this.lv('sink')),
         dishwasher: this.lv('dishwasher') ? 1 : 0, fridge: this.lv('fridge') ? 1 : 0, tea: this.lv('tea') ? 1 : 0,
+        pass: D.passCount(this.lv('pass')),
       };
       const used = this.usedKinds();
       const keep = this.keepSt || {};
@@ -118,9 +119,10 @@
           if (count[type] != null) {
             // aynı harfli istasyonların ilk haritadaki sırası (taşınsa da değişmez)
             const n = rank[y][x];
-            if (n > count[type]) type = ch === 'f' || ch === 'T' ? 'bar' : 'counter';
+            if (n > count[type]) type = ch === 'f' || ch === 'T' ? 'bar' : ch === 'X' ? null : 'counter';
           }
-          s = { type };
+          // açılmamış servis yeri ara duvarın parçasıdır
+          s = type ? { type } : { type: 'wall', kind: '#' };
         } else if (WALLS[ch]) s = { type: 'wall', kind: ch };
         else if (ch === 'Y') s = { type: 'stairs' };
         else if (ch === 'B') s = { type: 'gdoor' };

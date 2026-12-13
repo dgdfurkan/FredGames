@@ -13,7 +13,7 @@
   <link rel="icon" href="assets/icon.svg">
   <link rel="apple-touch-icon" href="assets/pad-icon.png">
   <link rel="manifest" href="pad.webmanifest">
-  <link rel="stylesheet" href="css/pad.css?v=14">
+  <link rel="stylesheet" href="css/pad.css?v=15">
 </head>
 <body>
   <main id="join" class="screen">
@@ -58,6 +58,8 @@
         <button class="sysb orb" data-ui="orient" id="orb" type="button" aria-label="Düzen"><svg viewBox="0 0 24 24"><rect class="ph" x="3.5" y="7" width="17" height="10" rx="2"/><path d="M17.5 10.5v3"/></svg><span>Yatay</span></button>
         <button class="sysb ico" data-ui="vib" id="vibb" type="button" aria-label="Titreşim"><svg viewBox="0 0 24 24"><path d="M8.5 4.5h7a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 18V6a1.5 1.5 0 0 1 1.5-1.5z M3.5 9v6 M20.5 9v6"/><path class="slash" d="M3 3l18 18"/></svg></button>
         <button class="sysb ico" data-ui="fs" id="fsb" type="button" aria-label="Tam ekran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5"/></svg></button>
+        <button class="sysb sh" data-sys="l" type="button" aria-label="L1"><span>L1</span></button>
+        <button class="sysb sh" data-sys="r" type="button" aria-label="R1"><span>R1</span></button>
         <button class="sysb" data-sys="back" type="button"><svg viewBox="0 0 24 24"><path d="M10 6l-6 6 6 6M4 12h16"/></svg><span>Geri</span></button>
         <button class="sysb" data-sys="start" type="button"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg><span>Menü</span></button>
       </div>
@@ -65,9 +67,11 @@
     <section class="zone sz" id="sz">
       <div class="stick" id="stick"><div class="ring"><i class="glow" id="glow"></i></div><div class="knob" id="knob"><i></i></div></div>
       <div class="zhint" id="zhint">Başparmağını sürükle</div>
+      <button class="shp l" data-sys="l" type="button" aria-label="L1">L1</button>
     </section>
     <section class="zone bz" id="bz">
       <div class="plate" id="plate"></div>
+      <button class="shp r" data-sys="r" type="button" aria-label="R1">R1</button>
       <div class="fb y" data-b="3"><i class="rip"></i><span>Y</span></div>
       <div class="fb x" data-b="2"><i class="rip"></i><span>X</span></div>
       <div class="fb b" data-b="1"><i class="rip"></i><span>B</span></div>
@@ -76,8 +80,8 @@
     <div class="lost hidden" id="lost"><i class="spin"></i><span>Bağlantı koptu, yeniden bağlanıyor</span></div>
   </main>
 
-  <script src="js/core/net.js?v=14"></script>
-  <script src="js/qrscan.js?v=14"></script>
-  <script src="js/pad.js?v=14"></script>
+  <script src="js/core/net.js?v=15"></script>
+  <script src="js/qrscan.js?v=15"></script>
+  <script src="js/pad.js?v=15"></script>
 </body>
 </html>

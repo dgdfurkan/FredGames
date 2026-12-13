@@ -11,7 +11,7 @@
     },
     {
       id: 'kb1', short: 'Oklar', side: 'Sağ el',
-      map: { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], a: ['Enter'], b: ['ShiftRight'], x: ['ControlRight'], y: ['Slash'], l: [], r: [] },
+      map: { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], a: ['Enter'], b: ['ShiftRight'], x: ['ControlRight'], y: ['Slash'], l: ['Comma'], r: ['Period'] },
     },
     {
       id: 'kb2', short: 'IJKL', side: 'Orta',
@@ -237,7 +237,7 @@
       maps: {
         kb0: M(['KeyW'], ['KeyS'], ['KeyA'], ['KeyD'], ['ShiftLeft'], ['ControlLeft'], ['KeyQ'], ['KeyE'], ['KeyZ'], ['KeyX']),
         kb1: M(['Numpad8'], ['Numpad5', 'Numpad2'], ['Numpad4'], ['Numpad6'], ['Numpad0'], ['NumpadEnter'], ['Numpad7'], ['Numpad9'], ['Numpad1'], ['Numpad3']),
-        kb2: M(['ArrowUp'], ['ArrowDown'], ['ArrowLeft'], ['ArrowRight'], ['Enter'], ['ShiftRight'], ['ControlRight'], ['Slash'], [], []),
+        kb2: M(['ArrowUp'], ['ArrowDown'], ['ArrowLeft'], ['ArrowRight'], ['Enter'], ['ShiftRight'], ['ControlRight'], ['Slash'], ['Comma'], ['Period']),
         kb3: M([], [], [], [], [], [], [], [], [], []),
       },
     },

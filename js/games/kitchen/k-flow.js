@@ -27,7 +27,7 @@
     { r: [[21, 0, 21, 0]], t: 'Temizlik Dolabı', d: 'Boşalan masanın tabaklarını topla. Sprey sık, sarı bezle sil. Bez kokmadan dolapta durula.' },
     { r: [[16, 14, 16, 14]], t: 'Kasa ve Telefon', d: 'Telefon hattı açılınca burada çalar. Açan garson gel-al siparişini alır.' },
     { r: [[27, 0, 28, 0], [29, 7, 29, 8]], t: 'Merdiven ve Bahçe Kapısı', d: 'Bahçe ve üst katlar açılınca buradan geçilir. Farklı alandaki oyuncular için ekran bölünür.' },
-    { r: [], t: 'Tarifler', d: "Y tuşunu basılı tut: sol altta bekleyen siparişlerin tarifi açılır. Gün 11:00'de başlar, 23:00'te kapanır. Hadi, kapıları açalım!" },
+    { r: [], t: 'Tarifler', d: "Y tuşunu basılı tut: sol altta tarif defteri açılır, bekleyen siparişler en başta. Sağ-sol ya da L1/R1 ile sayfa çevir. Hadi, kapıları açalım!" },
   ];
   K.TOUR = TOUR;
 
@@ -93,6 +93,7 @@
         return this.updOpening();
       }
       if (P === 'tour') { this.idleAnims(dt); this.computeViews(dt); return this.updTour(dt); }
+      if (P === 'roles') { this.idleAnims(dt); return this.updRoles(); }
       if (P === 'summary') {
         this.updateGroups(dt);
         this.updateCouriers(dt);
@@ -128,15 +129,28 @@
           else { this.updPC(o, dt); o.vx = 0; o.vy = 0; C.step(o.anim, 0, 0, dt, 320); o.target = this.findTarget(o); o.book = Math.max(0, (o.book || 0) - dt * 7); continue; }
         }
         if (o.smoke && this.smokeTick(o, dt)) { o.target = this.findTarget(o); o.book = Math.max(0, (o.book || 0) - dt * 7); continue; }
-        this.move(o, dt);
         const c = o.p.in;
+        // tarif defteri: Y basılı tutulunca açılır, oyuncu durur, sağ-sol tarif değiştirir.
+        // L1/R1 defteri açık tutar (yürürken de okunur), Y'ye bir kez basınca kapanır.
+        const yHeld = !o.lead && c.down('y');
+        if (o.pin && c.pressed('y')) { o.pin = false; o.yLock = true; A.play('page', { v: 0.6 }); }
+        if (!yHeld) o.yLock = false;
+        o.yT = yHeld && !o.yLock ? o.yT + dt : 0;
+        const held = o.yT > 0.32;
+        const lr = !o.lead && (c.pressed('l') ? -1 : c.pressed('r') ? 1 : 0);
+        const wasOpen = o.bookOn;
+        if (lr && !held && !o.pin) { o.pin = true; this.bookOpen(o); }
+        else if (lr) this.bookStep(o, lr);
+        o.bookOn = held || o.pin;
+        if (o.bookOn && !wasOpen && !lr) this.bookOpen(o);
+        if (held && (c.nav === 'left' || c.nav === 'right')) this.bookStep(o, c.nav === 'left' ? -1 : 1);
+        o.still = held;
+        this.move(o, dt);
         if (o.lead && c.pressed('y')) this.sendBack(o);
         else if (c.pressed('a') && o.changeT <= 0 && !this.tryLead(o)) this.interact(o);
         if (c.down('b')) { this.work(o, dt * this.tiredMul(o)); if (o.working) this.drain(o, dt); }
         else { o.work = 0; o.working = false; }
-        // tarif paneli: kısa basış yanlışlıkla açmasın
-        if (!o.lead && c.down('y')) o.yT += dt; else o.yT = 0;
-        o.book = o.yT > 0.32 ? Math.min(1, (o.book || 0) + dt * 7) : Math.max(0, (o.book || 0) - dt * 7);
+        o.book = o.bookOn ? Math.min(1, (o.book || 0) + dt * 7) : Math.max(0, (o.book || 0) - dt * 7);
         o.target = this.findTarget(o);
       }
       this.updateStations(dt);
@@ -154,14 +168,16 @@
       if (this.clock >= this.lastSeat - 0.25) return 0;
       const np = this.players.length;
       const help = this.workers.filter((w) => w.job !== 'bulasikci').length + this.bots.filter((b) => b.job === 'waiter').length * 0.7;
-      const cap = 0.035 + 0.028 * np + 0.02 * help;
-      const tcap = this.tables.length / 52;
-      const md = this.story ? this.day : this.menuDay;
-      const ramp = this.day === 1 ? 0.72 : 0.86 + Math.min(md, 80) * 0.008;
-      let r = Math.min(cap, tcap) * D.rush(this.clock) * ramp;
+      // ilk günler sakin başlar; günler, masalar, personel ve geliştirmeler arttıkça dükkan kalabalıklaşır
+      const cap = 0.018 + 0.016 * np + 0.014 * help;
+      const tcap = this.tables.length / 64;
+      const ramp = this.story ? 0.5 + Math.min(this.day - 1, 44) * 0.0125 : 0.58 + Math.min(this.menuDay - 1, 40) * 0.01;
+      let ups = 0;
+      for (const id in this.up) ups += this.up[id] | 0;
+      let r = Math.min(cap, tcap) * D.rush(this.clock) * ramp * (1 + Math.min(0.35, ups * 0.006));
       r *= 1 + this.lv('ads') * D.EFF.ads;
       r *= 0.7 + U.clamp(this.rep, 0, 5) * 0.08;
-      r *= this.buzz || 1;
+      r *= this.hype || 1;
       const ev = this.event && this.event.id;
       if (ev === 'festival') r *= 1.4;
       if (ev === 'match' && this.clock > 18.6 && this.clock < 21.2) r *= 1.7;
@@ -208,7 +224,7 @@
           else { this.confirmNew = false; this.sel = 1; A.play('back'); }
           return;
         }
-        if (this.sel === 0) { this.loadStory(this.save); this.startDay(); A.play('go'); }
+        if (this.sel === 0) { this.loadStory(this.save); this.pickRoles(); A.play('go'); }
         else if (this.sel === 2) { this.startFilm('title'); A.play('select'); }
         else { this.confirmNew = true; this.sel = 1; A.play('select'); }
         return;
@@ -277,7 +293,7 @@
       if (t > 5.5 && !op.said) { op.said = true; Voice.say(['acildi'], { prio: true }); }
       let skip = false;
       if (t > 1) for (const o of this.players) if (o.p.in.pressed('a')) skip = true;
-      if (t > 8.4 || skip) { this.startDay(); A.play('whoosh'); }
+      if (t > 8.4 || skip) { this.pickRoles(); A.play('whoosh'); }
     },
     updTour(dt) {
       this.tourT += dt;
@@ -292,6 +308,46 @@
         if ((c.pressed('b') || c.nav === 'left') && this.tourI > 0) { this.tourI--; this.tourT = 0; A.play('card'); return; }
         if (c.pressed('y')) return this.endTour();
       }
+    },
+    // ---------- rol seçimi: oyun başında herkes aşçı mı garson mu olacağını kendisi seçer ----------
+    // seçim gün boyu sabittir; dolaptan değişen oyuncu ertesi sabah kendi rolüyle başlar
+    pickRoles() {
+      let mem = {};
+      try { mem = JSON.parse(localStorage.getItem(D.ROLE_KEY) || '{}') || {}; } catch (e) { mem = {}; }
+      for (const o of this.players) { const m = mem[o.p.name]; if (m === 'chef' || m === 'waiter') o.role = m; }
+      this.rolePick = { ready: this.players.map(() => false), flip: this.players.map(() => 0) };
+      this.buildWorld();
+      this.placePlayers();
+      this.computeViews();
+      this.phase = 'roles';
+      this.phaseT = 0;
+      A.play('card');
+    },
+    updRoles() {
+      const rp = this.rolePick;
+      if (this.phaseT < 0.35) return;
+      this.players.forEach((o, i) => {
+        const c = o.p.in;
+        if (rp.flip[i] > 0) rp.flip[i] = Math.max(0, rp.flip[i] - 1 / 60);
+        if (!rp.ready[i]) {
+          if (c.nav === 'left' || c.nav === 'right' || c.pressed('x')) {
+            o.role = o.role === 'chef' ? 'waiter' : 'chef';
+            rp.flip[i] = 0.25;
+            A.play('poof', { v: 0.6 });
+          }
+          if (c.pressed('a')) { rp.ready[i] = true; A.play('select'); this.buzz(o, 0.3, 60); }
+        } else if (c.pressed('b')) { rp.ready[i] = false; A.play('back'); }
+      });
+      if (rp.ready.every(Boolean)) this.confirmRoles();
+    },
+    confirmRoles() {
+      let mem = {};
+      try { mem = JSON.parse(localStorage.getItem(D.ROLE_KEY) || '{}') || {}; } catch (e) { mem = {}; }
+      for (const o of this.players) { o.baseRole = o.role; mem[o.p.name] = o.role; }
+      try { localStorage.setItem(D.ROLE_KEY, JSON.stringify(mem)); } catch (e) { /* kayıt yoksa seçim bu oyunla sınırlı */ }
+      this.rolePick = null;
+      this.startDay();
+      A.play('go');
     },
     endTour() {
       try { localStorage.setItem(D.TOUR_KEY, '1'); } catch (e) { /* kayıt yoksa tur her seferinde gösterilir */ }
@@ -423,9 +479,15 @@
         const cnt = this.tableCount(aid);
         for (let i = 0; i < cnt; i++) {
           if (!this.validLayout(aid, list.slice(0, i + 1))) continue;
+          // sığmayan masa, istenen yere en yakın boş yere geçer
+          const want = list[i];
           let ok = false;
-          for (let y = 1; y < ar.h - 1 && !ok; y++) for (let x = 1; x < ar.w - 1 && !ok; x++) {
-            list[i] = [x, y, list[i][2]];
+          const spots = [];
+          for (let y = 1; y < ar.h - 1; y++) for (let x = 1; x < ar.w - 1; x++) spots.push([x, y]);
+          spots.sort((p, q) => Math.hypot(p[0] - want[0], p[1] - want[1]) - Math.hypot(q[0] - want[0], q[1] - want[1]));
+          for (const [x, y] of spots) {
+            if (ok) break;
+            list[i] = [x, y, want[2]];
             if (!this.validLayout(aid, list.slice(0, i + 1))) ok = true;
           }
           if (!ok) { delete this.layout[aid]; break; }
@@ -449,6 +511,7 @@
       if (a.nav === 'down' && ui.sel < items.length - 1) { ui.sel++; A.play('nav'); }
       const k = items[ui.sel];
       if (!k) return;
+      if ((a.a || a.x) && !this.inMenu(k)) { this.toast(this.nameOf(k) + ' menüye girince sipariş edilir'); A.play('error'); return; }
       if (a.a) { if (this.order(k, null, false)) this.toast(this.packOf(k) + ' ' + this.nameOf(k) + ' depoya girdi', true); else if (this.stockOf(k) >= this.capOf(k)) this.toast('Depo dolu'); else this.toast('Kasada yeterli para yok'); }
       if (a.x) {
         const room = this.capOf(k) - this.stockOf(k);
@@ -460,6 +523,7 @@
         // menüdeki her şeyi tamamla
         let spent = 0, miss = false;
         for (const kk of items) {
+          if (!this.inMenu(kk)) continue;
           const room = this.capOf(kk) - this.stockOf(kk);
           if (room <= 0) continue;
           const m0 = this.money;

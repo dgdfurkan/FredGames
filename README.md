@@ -25,6 +25,7 @@ Açılış ekranında bir tuşa basınca oyun başlar. Tam ekran için **F11** y
 Oyuncular ekranında kolda **A**'ya, klavyede kendi düzeninin A tuşuna basan oyuna katılır. Herkes kendi kartında karakter, şapka, renk, isim ve grup (Kız / Erkek) seçer.
 
 - **İsim:** kolla ekran klavyesinden, klavyeyle doğrudan yazılır.
+- **Kayıtlı oyuncular:** yazılan her isim karakteri, rengi ve grubuyla birlikte kaydedilir, en çok 12 kişi. Yeni bağlanan bir kol ya da telefon "Oyuncu 2" diye başlasa bile kartın **Oyuncu** satırında sağa sola basınca kayıtlı oyuncular sırayla gelir. Başka bir kartta kullanılan isim atlanır. Son oynayan ekip listenin başındadır. Her cihaz kendi son oyuncusunu da hatırlar, aynı kolla katılan kişi adını yeniden yazmaz.
 - **Yer değiştirme:** kartın **Sıra** satırında sağa sola basarak başka bir oyuncuyla yer değiştirirsin.
 - **Vazgeçme:** Hazır olduktan sonra **B** ile geri dönersin. **B**'yi basılı tutarsan oyundan ayrılırsın.
 - **Kol koparsa:** oyun duraklar. Kol yeniden bağlanınca aynı oyuncuya kendiliğinden döner, oyun kaldığı yerden devam eder.
@@ -36,7 +37,7 @@ Her oyundan önce o oyunun tanıtım ekranı çıkar. Her oyuncunun kendi sütun
 | Düzen | Hareket | A | B | X | Y | L / R |
 |---|---|---|---|---|---|---|
 | WASD | W A S D | Boşluk | E | Q | R | Z / X |
-| Oklar | Ok tuşları | Enter | Sağ Shift | Sağ Ctrl | / | yok |
+| Oklar | Ok tuşları | Enter | Sağ Shift | Sağ Ctrl | / | , / . |
 | IJKL | I J K L | H | U | Y | O | N / M |
 | Numpad | Num 8 4 5 6 | Num 0 | Num , | Num 7 | Num 9 | Num 1 / Num 3 |
 | Oyun kolu | Sol çubuk, D-Pad | A | B | X | Y | LB / RB |
@@ -91,11 +92,21 @@ Dükkan ilk gün 11.00'de açılır, 23.00'te kapanır. Açılış ve kapanış 
 - Salondaki radyoya **A** ile basınca istasyon değişir; Dükkan uygulamasından da seçilir. İstasyonlar: Fred FM (oyunun kendi müziği, internet gerekmez), Power Türk, Power Türk Taptaze, Power Türk Akustik, Power Türk Slow, Süper FM, Joy Türk, Metro FM ve Virgin Radio. Bunlar radyoların gerçek canlı yayınıdır; hangi şarkının çalacağını radyo belirler, belirli bir şarkı seçilemez.
 - İnternet yoksa ya da yayına ulaşılamazsa radyo kendiliğinden Fred FM'e geçer, oyun sessiz kalmaz.
 
+**Görev Dağılımı**
+
+Oyun başlarken, kayıtlı hikayeye devam ederken de, herkes kendi kartında rolünü seçer: sağ ve sol ile **Aşçı** ya da **Garson**, **A** ile hazır, **B** ile vazgeç. Herkes hazır olunca gün başlar. Roller her sabah aynı kalır, rastgele değişmez. Gün içinde dolaptan rol değiştirilebilir ama ertesi sabah herkes seçtiği role döner. Seçimler bir sonraki oyuna da hatırlanır.
+
+**Müşteri Yoğunluğu**
+
+İlk gün dükkan sakindir: iki kişi ve dört masayla bütün gün yaklaşık 7 grup gelir. Günler geçtikçe ve geliştirme aldıkça müşteri artar. Masa, oyuncu ve personel sayısı da hızı belirler: örneğin 20. günde 4 kişi, 8 masa ve iki çalışanla günde 30 civarı grup gelir.
+
 **Mutfakta**
 
 - İlk açılışta mutfak turu her istasyonu tek tek gösterir.
-- **Y** basılı tutulunca sol alt köşede bir tablet açılır ve tarifleri gösterir. Önce bekleyen siparişlerin tarifi gelir. Fişler üst barda kalır, tablet onları kapatmaz, diğer oyuncuların görüşünü de kesmez.
-- Sipariş Bilgisayarı da aynı şekilde sol altta küçük bir ekran olarak açılır.
+- **Tarif defteri:** **Y** basılı tutulunca sol alt köşede bir tablet açılır. Bekleyen siparişlerin tarifleri en başta gelir ve sarı sekmeyle işaretlenir. Tablet açıkken sağ ve sol ile tarifler arasında geçilir, sayfa kendiliğinden değişmez. **L1 / R1** ile de açılır ve sayfa çevrilir; bu şekilde açılan tablet **Y**'ye basılana kadar açık kalır. Fişler üst barda kalır, tablet onları kapatmaz.
+- **Yeni sipariş:** ekranın ortasında büyük bir pencere çıkmaz. Üst bardaki yeni fiş birkaç saniye parlar, altında "Yeni · Masa 3" gibi küçük bir etiket belirir.
+- **Sipariş Bilgisayarı** da sol altta dar bir ekran olarak açılır. Sağ ve sol ile tedarikçi, yukarı ve aşağı ile ürün seçilir. Menüdeki ürünler üstte gelir; menüde olmayan ürün soluk görünür ve sipariş edilemez.
+- **Servis Tezgahı:** başta 3 tabak yeri vardır. Gün arası telefonundaki **Geliştir** uygulamasından dört kademede 7 yere çıkar.
 - Üzerine gelinen istasyonun adı oyuncu adının üstünde görünür, adın altında kalmaz.
 - Menüde 18 yemek ve 9 içecek var: burgerler, çorbalar, salata, patates, dürümler, lahmacun, kaşarlı lahmacun, pideler, balık; ayran, çay, limonata, kola, gazoz, su, maden suyu, acılı ve acısız şalgam. Yeni yemekler günler ilerledikçe açılır.
 - Her malzemeyi kendi tedarikçisi getirir: sebze Bayrampaşa Hali'nden, et Namet'ten, tavuk Gedik Piliç'ten, ekmek ve lavaş Uno'dan, pide hamuru fırından, balık balıkçıdan, kaşar ve içecek Metro Toptan'dan. Sipariş, mutfaktaki Sipariş Bilgisayarından ya da gün arasında telefondaki Tedarik uygulamasından verilir.
@@ -203,7 +214,8 @@ Sağ ve sol tuşları döndürür, ileri ve geri yürütür. **B**'yi basılı t
 ## Sorun Giderme
 
 - **Ses gelmiyor:** tarayıcılar sesi ilk tuştan sonra açar. Bir tuşa bas. Müzik ve efekt sesi Ayarlar'dan ayrı ayrı ayarlanır.
-- **Kol algılanmıyor:** kolda bir tuşa bas. Hâlâ yoksa kolu çıkarıp tak ya da Bluetooth eşleşmesini yenile. Oyuncular ekranında her kartın altında o oyuncunun cihazı yazar.
+- **Kol algılanmıyor:** kolda bir tuşa bas, tarayıcı kolu ancak ilk tuşla tanır. Sonra **Ayarlar › Kol Testi**'ni aç: tarayıcının gördüğü kollar dört yuvada, tuşları canlı yanarak görünür. Kol orada yoksa Windows onu görmüyor demektir: **Win + R**, `joy.cpl` ile açılan Oyun Denetleyicileri listesine bak. Tarayıcı aynı anda en çok 4 kol gösterir. Kollar, telefonlar ve klavye aynı anda kullanılabilir.
+- **PS3 kolu SCP Toolkit ile bağlıyken Xbox kolu bağlanmıyor:** SCP Toolkit, PS3 kolunu Bluetooth ile bağlarken bilgisayarın Bluetooth'unu kendine alır ve başka Bluetooth kolu kabul etmez. Xbox kolunu USB kablosuyla tak ya da SCP Toolkit yerine [DsHidMini](https://github.com/nefarius/DsHidMini) ve [BthPS3](https://github.com/nefarius/BthPS3) kur: bunlar Bluetooth'u diğer cihazlarla paylaşır. PS3 kolu oyunda Xbox kolu olarak görünür, bu normal.
 - **Telefon bağlanmıyor:** telefonun mobil veride değil, bilgisayarla aynı Wi-Fi'de olduğuna bak. Misafir ağları ve bazı şirket ağları cihazların birbirini görmesini engeller, öyle bir ağda telefon bağlanmaz. Telefon ekranında **Bağlantı koptu** yazıyorsa kendisi yeniden dener.
 - **İki kişi aynı tuşa basıyor:** Ayarlar › Klavye Tuşları'ndan **Tek Klavyede İki Kişi** düzenini seç.
 - **Güncellemeden sonra eski sürüm açılıyor:** `python3 dev/serve.py` ile aç ya da tarayıcıda Ctrl+F5 yap.

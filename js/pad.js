@@ -325,7 +325,7 @@
   const padEl = $('pad'), sz = $('sz'), bz = $('bz'), stick = $('stick'), knob = $('knob'), glow = $('glow'), plate = $('plate');
   const fbs = [...bz.querySelectorAll('.fb')];
   const sysBtns = [...padEl.querySelectorAll('[data-sys]')];
-  const SYS_BIT = { start: 4, back: 5 };
+  const SYS_BIT = { start: 4, back: 5, l: 6, r: 7 };
   const pointers = new Map(); // id -> {kind:'stick'|'btn'|'sys', b, bx, by}
   let L = { S: 80, R: 60, btn: [], sz: null };
 

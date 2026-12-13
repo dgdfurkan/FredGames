@@ -146,6 +146,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .sysb svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .sysb.on { background: var(--cream); color: var(--ink); transform: translateY(1px); }
 .sysb.ico { width: 40px; padding: 0; justify-content: center; }
+.sysb.sh { min-width: 46px; padding: 0 10px; justify-content: center; font-weight: 900; letter-spacing: 0.02em; }
 .sysb .slash { opacity: 0; }
 .sysb.off { color: var(--muted2); }
 .sysb.off .slash { opacity: 1; }
@@ -240,6 +241,18 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* dikey düzen: üst çubuk sıkışır, yazılar yerine simgeler */
 #pad.vert .bar { gap: 8px; padding-left: calc(10px + var(--safe-l)); padding-right: calc(10px + var(--safe-r)); }
 #pad.vert .sysb span, #pad.vert .net em { display: none; }
+/* dikeyde L1 / R1 üst çubuktan çıkar, iki bölgenin üst köşesine omuz tuşu olarak geçer */
+#pad.vert .sysb.sh { display: none; }
+.shp { display: none; }
+#pad.vert .shp {
+  display: flex; position: absolute; top: 14px; z-index: 3; height: 46px; min-width: 96px; padding: 0 18px;
+  align-items: center; justify-content: center; border-radius: 16px 16px 10px 10px;
+  background: rgba(244, 236, 220, 0.08); border: 2px solid rgba(244, 236, 220, 0.14);
+  font-family: var(--display); font-weight: 900; font-size: 18px; letter-spacing: 0.04em; color: var(--cream);
+}
+#pad.vert .shp.l { left: calc(14px + var(--safe-l)); }
+#pad.vert .shp.r { right: calc(14px + var(--safe-r)); }
+#pad.vert .shp.on { background: var(--cream); color: var(--ink); transform: translateY(1px); }
 #pad.vert .sysb { padding: 0; width: 34px; justify-content: center; }
 #pad.vert .sys { gap: 5px; }
 #pad.vert .net { margin-right: 0; }
@@ -249,3 +262,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #pad.short .av { width: 38px; height: 38px; }
 #pad.short .wtx b { font-size: 19px; }
 #pad.short .sysb { height: 34px; }
+/* dar yatay ekranda Geri ve Menü yalnız simge olur, oyuncu adı kesilmez */
+@media (max-width: 760px) {
+  #pad:not(.vert) .sysb[data-sys="back"] span, #pad:not(.vert) .sysb[data-sys="start"] span { display: none; }
+  #pad:not(.vert) .sysb[data-sys="back"], #pad:not(.vert) .sysb[data-sys="start"] { width: 40px; padding: 0; justify-content: center; }
+}

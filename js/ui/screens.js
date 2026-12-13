@@ -456,6 +456,10 @@
       return '<span class="tg' + (P.on ? ' on' : '') + '">' + (!P.supported ? 'Desteklenmiyor' : P.on ? (n ? n + ' telefon bağlı' : 'Açık') : 'Kapalı') + '</span><span class="go">' + ico('next') + '</span>';
     }, () => {}, () => UI.show('phones', { from: 'settings' }));
     setList.appendChild(phRow);
+    setList.appendChild(row('pad', 'Kol Testi', () => {
+      const n = I.pads().filter((c) => !c.phone).length;
+      return '<span class="tg' + (n ? ' on' : '') + '">' + (n ? n + ' kol bağlı' : 'Kol yok') + '</span><span class="go">' + ico('next') + '</span>';
+    }, () => {}, () => UI.show('padtest', { from: 'settings' })));
     const VOICE = [['off', 'Kapalı'], ['events', 'Olaylar'], ['full', 'Siparişlerle']];
     setList.appendChild(row('info', 'Anons İçeriği', () => '<span class="opt">' + VOICE.map(([k, n]) => '<span class="' + ((S.settings.voice || 'full') === k ? 'on' : '') + '">' + n + '</span>').join('') + '</span>', (d) => {
       const i = VOICE.findIndex(([k]) => k === (S.settings.voice || 'full'));
@@ -500,6 +504,7 @@
   const ctlBtns = ctl.el.querySelector('.ctl-btns');
   ctlBtns.appendChild(UI.btn('Tuşları Değiştir', () => UI.show('keys', { from: 'controls' }), { cls: 'btn small', icon: 'keyboard' }));
   ctlBtns.appendChild(UI.btn('Telefonu Kol Yap', () => UI.show('phones', { from: 'controls' }), { cls: 'btn small', icon: 'phone' }));
+  ctlBtns.appendChild(UI.btn('Kol Testi', () => UI.show('padtest', { from: 'controls' }), { cls: 'btn small', icon: 'pad' }));
   ctl.enter = () => {
     const gridEl = ctl.el.querySelector('.ctrl-grid');
     const pads = I.pads();
@@ -790,6 +795,90 @@
   ph.back = () => {
     const to = ph.from === 'lobby' ? 'lobby' : ph.from === 'controls' ? 'controls' : 'settings';
     ph.from = null;
+    UI.show(to);
+  };
+
+  // =========================================================
+  // KOL TESTİ: tarayıcının gördüğü kolları ve tuşlarını canlı gösterir
+  // =========================================================
+  const pt = UI.screen('padtest', 'settings');
+  pt.el.innerHTML = UI.head('Kontroller', 'Kol Testi', 'Tarayıcının gördüğü kollar burada. Koldaki tuşlara bas, karşılığı yanmalı.') +
+    '<div class="pt-grid"></div>' +
+    '<div class="pt-side panel"><h4>Kol Görünmüyorsa</h4><ol class="ph-steps">' +
+    '<li><b>1</b><span>Koldaki herhangi bir tuşa bas. Tarayıcı kolu ancak ilk tuşa basılınca tanır.</span></li>' +
+    '<li><b>2</b><span>Oyunu Chrome ya da Edge ile aç.</span></li>' +
+    '<li><b>3</b><span>Windows\'ta <b>Win + R</b>\'ye bas, <b>joy.cpl</b> yaz. Kol oradaki listede yoksa Windows onu görmüyor: kabloyu, pili ya da sürücüyü kontrol et.</span></li>' +
+    '<li><b>4</b><span>Tarayıcı aynı anda en çok 4 kol gösterir. Fazlası için telefonları kullan.</span></li></ol>' +
+    '<h4 style="margin-top:22px">PS3 Kolu ve SCP Toolkit</h4>' +
+    '<p class="ph-tip" style="margin-top:0">SCP Toolkit, PS3 kolunu Bluetooth ile bağlarken bilgisayarın Bluetooth\'unu kendine alır. Bu sırada Xbox kolu Bluetooth ile bağlanamaz. Xbox kolunu USB kablosuyla tak, ya da SCP yerine <b>DsHidMini</b> ve <b>BthPS3</b> kur: ikisi Bluetooth\'u diğer kollarla paylaşır.</p>' +
+    '<p class="ph-tip">PS3 kolu oyunda Xbox kolu olarak görünür, bu normal.</p><div class="pt-phones"></div><div class="ph-btns pt-btns"></div></div>' +
+    UI.hintsHTML([['b', 'Geri']]);
+  const ptGrid = pt.el.querySelector('.pt-grid');
+  const PT_BTN = [['a', 0], ['b', 1], ['x', 2], ['y', 3]];
+  const PT_PILL = [['LB', 4], ['RB', 5], ['LT', 6], ['RT', 7], ['Geri', 8], ['Menü', 9], ['L3', 10], ['R3', 11]];
+  const PT_DIR = [['u', 12], ['d', 13], ['l', 14], ['r', 15]];
+  const ptKeys = ['', '', '', ''];
+  const ptName = (id) => {
+    const t = String(id || '').replace(/\(.*?\)/g, ' ').replace(/\s+/g, ' ').trim();
+    if (/xinput|xbox|045e/i.test(id)) return /360/.test(id) ? 'Xbox 360 kolu (XInput)' : 'Xbox kolu (XInput)';
+    if (/054c|playstation|dualsense|dualshock|wireless controller/i.test(id)) return 'PlayStation kolu';
+    return t.slice(0, 34) || 'Oyun kolu';
+  };
+  function ptBuild(i, gp) {
+    const box = ptGrid.children[i];
+    if (!gp) {
+      box.className = 'pt-card empty';
+      box.innerHTML = '<div class="pt-slot">Yuva ' + (i + 1) + '</div><div class="pt-none">Boş<small>Kolu bağla ve bir tuşuna bas</small></div>';
+      return;
+    }
+    box.className = 'pt-card';
+    box.innerHTML = '<div class="pt-top"><span class="pt-slot">Yuva ' + (i + 1) + '</span><b>' + esc(ptName(gp.id)) + '</b></div>' +
+      '<div class="pt-id">' + esc(String(gp.id).slice(0, 70)) + '</div>' +
+      '<div class="pt-pad"><div class="pt-stick"><i></i></div><div class="pt-dpad">' + PT_DIR.map(([k]) => '<i class="' + k + '"></i>').join('') + '</div>' +
+      '<div class="pt-face">' + PT_BTN.map(([k]) => '<span class="btnglyph ' + k + '">' + k.toUpperCase() + '</span>').join('') + '</div><div class="pt-stick r"><i></i></div></div>' +
+      '<div class="pt-pills">' + PT_PILL.map(([n]) => '<span>' + n + '</span>').join('') + '</div>' +
+      '<div class="pt-foot"></div>';
+  }
+  function ptRender() {
+    let pads = [];
+    try { pads = navigator.getGamepads ? [...navigator.getGamepads()] : []; } catch (e) { pads = []; }
+    for (let i = 0; i < 4; i++) {
+      const gp = pads[i] && pads[i].connected ? pads[i] : null;
+      const key = gp ? gp.id + '|' + gp.mapping : '';
+      if (key !== ptKeys[i]) { ptKeys[i] = key; ptBuild(i, gp); }
+      if (!gp) continue;
+      const box = ptGrid.children[i];
+      const on = (n) => { const b = gp.buttons[n]; return !!b && (b.pressed || b.value > 0.5); };
+      box.querySelectorAll('.pt-face .btnglyph').forEach((el, k) => el.classList.toggle('dim', !on(PT_BTN[k][1])));
+      box.querySelectorAll('.pt-pills span').forEach((el, k) => el.classList.toggle('on', on(PT_PILL[k][1])));
+      box.querySelectorAll('.pt-dpad i').forEach((el, k) => el.classList.toggle('on', on(PT_DIR[k][1])));
+      const sticks = box.querySelectorAll('.pt-stick i');
+      const ax = (n) => U.clamp(gp.axes[n] || 0, -1, 1);
+      sticks[0].style.transform = 'translate(' + (ax(0) * 26).toFixed(1) + 'px,' + (ax(1) * 26).toFixed(1) + 'px)';
+      sticks[1].style.transform = 'translate(' + (ax(2) * 26).toFixed(1) + 'px,' + (ax(3) * 26).toFixed(1) + 'px)';
+      const dev = I.get('gp' + gp.index);
+      const p = dev && S.byDevice(dev.id);
+      box.querySelector('.pt-foot').innerHTML = (gp.mapping === 'standard' ? '<span class="ok">Standart eşleme</span>' : '<span class="bad">Standart dışı eşleme: tuşlar karışık olabilir</span>') +
+        '<span>' + (p ? 'Oyuncu: <b>' + esc(p.name) + '</b>' : 'Oyuncular ekranında A ile katılır') + '</span>';
+    }
+    const n = FG.Phone && FG.Phone.on ? FG.Phone.list().length : 0;
+    pt.el.querySelector('.pt-phones').innerHTML = '<span class="ph-tip">' + (n ? n + ' telefon bağlı. Telefonlar kollarla birlikte çalışır.' : 'Telefonlar kollarla birlikte de çalışır: Ayarlar › Telefonu Kol Yap.') + '</span>';
+  }
+  pt.enter = (prm) => {
+    pt.from = (prm && prm.from) || pt.from || 'settings';
+    if (ptGrid.children.length !== 4) ptGrid.innerHTML = '<div></div><div></div><div></div><div></div>';
+    ptKeys.fill('#');
+    const btns = pt.el.querySelector('.pt-btns');
+    btns.innerHTML = '';
+    pt.first = UI.btn('Geri', () => pt.back(), { cls: 'btn small', icon: 'back' });
+    btns.appendChild(pt.first);
+    ptRender();
+  };
+  pt.defaultFocus = () => pt.first;
+  pt.tick = () => ptRender();
+  pt.back = () => {
+    const to = pt.from === 'controls' ? 'controls' : pt.from === 'lobby' ? 'lobby' : 'settings';
+    pt.from = null;
     UI.show(to);
   };
 })();
