@@ -107,17 +107,17 @@
     }
   };
 
+  // Biri metin kutusuna yazarken klavye tuşları zaten oyuna gitmez (Input bunları keser).
+  // Ekranlar yine çalışır: kollar ve telefonlar o sırada katılabilir, gezinebilir.
   UI.update = (dt) => {
     if (UI.overlay) {
       if (UI.overlay._tick) UI.overlay._tick(dt);
-      if (I.typing()) return;
       if (UI.overlay._update && UI.overlay._update(dt) === true) return;
       UI.genericNav();
       return;
     }
     const scr = UI.cur;
     if (scr && scr.tick) scr.tick(dt);
-    if (I.typing()) return;
     if (scr && scr.update && scr.update(dt) === true) return;
     UI.genericNav();
   };
@@ -281,6 +281,8 @@
   lobby.el.querySelector('.lf-l').appendChild(backBtn);
   const phoneBtn = UI.btn('Telefonla Katıl', () => UI.show('phones', { from: 'lobby' }), { cls: 'btn small ghost', icon: 'phone' });
   lobby.el.querySelector('.lf-l').appendChild(phoneBtn);
+  const padBtn = UI.btn('Kol Testi', () => UI.show('padtest', { from: 'lobby' }), { cls: 'btn small ghost', icon: 'pad' });
+  lobby.el.querySelector('.lf-l').appendChild(padBtn);
   lobby.el.querySelector('.lf-r').appendChild(goBtn);
   const ROWS = ['sp', 'hat', 'color', 'name', 'gender', 'slot', 'ready'];
   const OSK = ['A', 'B', 'C', 'Ç', 'D', 'E', 'F', 'G', 'Ğ', 'H', 'I', 'İ', 'J', 'K', 'L', 'M', 'N', 'O', 'Ö', 'P', 'R', 'S', 'Ş', 'T', 'U', 'Ü', 'V', 'Y', 'Z', 'Q', 'W', 'X'];

@@ -811,6 +811,7 @@
     '<li><b>4</b><span>Tarayıcı aynı anda en çok 4 kol gösterir. Fazlası için telefonları kullan.</span></li></ol>' +
     '<h4 style="margin-top:22px">PS3 Kolu ve SCP Toolkit</h4>' +
     '<p class="ph-tip" style="margin-top:0">SCP Toolkit, PS3 kolunu Bluetooth ile bağlarken bilgisayarın Bluetooth\'unu kendine alır. Bu sırada Xbox kolu Bluetooth ile bağlanamaz. Xbox kolunu USB kablosuyla tak, ya da SCP yerine <b>DsHidMini</b> ve <b>BthPS3</b> kur: ikisi Bluetooth\'u diğer kollarla paylaşır.</p>' +
+    '<p class="ph-tip">Kablolu Xbox kolu da görünmüyorsa SCP\'nin sürücü kurulumunda Xbox kolu seçilmiş olabilir. Aygıt Yöneticisi\'nde kolu kaldır, "sürücüyü sil" kutusunu işaretle ve kolu yeniden tak.</p>' +
     '<p class="ph-tip">PS3 kolu oyunda Xbox kolu olarak görünür, bu normal.</p><div class="pt-phones"></div><div class="ph-btns pt-btns"></div></div>' +
     UI.hintsHTML([['b', 'Geri']]);
   const ptGrid = pt.el.querySelector('.pt-grid');

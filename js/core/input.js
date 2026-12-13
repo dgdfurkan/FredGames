@@ -360,7 +360,8 @@
     const seen = new Set();
     for (let i = 0; i < pads.length; i++) {
       const gp = pads[i];
-      if (!gp || !gp.connected) continue;
+      // eski tarayıcılarda connected alanı olmayabilir: yalnızca açıkça false ise atla
+      if (!gp || gp.connected === false) continue;
       const id = 'gp' + gp.index;
       seen.add(id);
       let c = I.devs.get(id);
@@ -390,7 +391,10 @@
       }
     }
   }
-  window.addEventListener('gamepadconnected', () => pollPads());
+  // Bağlanma olayında okuma yapılmaz: kolu uyandıran ilk basış bir sonraki karede
+  // "yeni basıldı" olarak görülsün diye kol yalnızca I.update içinde okunur.
+  // Olay yine dinlenir; bazı tarayıcılar kolu ancak bu olaydan sonra listeler.
+  window.addEventListener('gamepadconnected', () => { I.padEvent = performance.now(); });
   window.addEventListener('gamepaddisconnected', () => pollPads());
 
   function updateNav(c, dt) {
