@@ -78,17 +78,27 @@ Menüdeki **Rastgele** kartı oyunu sizin yerinize seçer.
 
 Oyun başlamadan önce **Oyun** satırından seçim yapılır:
 
-- **Hikaye:** dükkana bir isim verirsiniz, kırmızı kurdele kesilir, dükkan açılır. Oyun gün gün ilerler ve her gün sonunda kaydedilir. Sekiz bölüm var, 100. güne kadar yaklaşık 10-12 saat sürer, sonrasında da devam eder. **Devam Et** kaldığınız günden sürer, **Yeni Dükkan Aç** kaydı siler ve önce onay ister.
+- **Hikaye:** ilk açılışta 26 saniyelik bir fragman oynar (A ile geçilir). Sonra dükkana bir isim verirsiniz, kırmızı kurdele kesilir, dükkan açılır. Oyun gün gün ilerler ve her gün sonunda kaydedilir. Sekiz bölüm var, 100. güne kadar yaklaşık 10-12 saat sürer, sonrasında da devam eder. Başlık ekranında **Devam Et** kaldığınız günden sürer, **Yeni Dükkan Aç** kaydı siler ve önce onay ister, **Fragman** fragmanı yeniden oynatır.
 - **Kısa, Normal, Uzun:** 2, 4 ya da 7 günlük tek oturum. Kayıt tutmaz.
 
-Bir gün sabah 11'de açılır, gece 23'te kapanır. Akşama doğru salon kararır, lambalar yanar, gelen müşteri azalır. 22.15'ten sonra yeni müşteri alınmaz.
+Dükkan ilk gün 11.00'de açılır, 23.00'te kapanır. Açılış ve kapanış saati gün arasında telefondaki **Dükkan** uygulamasından değiştirilir: erken açmak ve geç kapamak daha çok müşteri getirir, fatura ve mesai de artar. Son müşteri kapanıştan 45 dakika önce alınır. Akşam olunca dışarısı kararır ama salon, mutfak ve bahçe lambalarıyla aydınlanır; kapının yanındaki tabela AÇIK ya da KAPALI yazar.
+
+**Mola ve Radyo**
+
+- Çalıştıkça enerji düşer, adının altında küçük bir çubuk görünür. Enerji azalınca yürüme ve iş yavaşlar.
+- Mutfaktaki arka kapıdan **Arka Avlu**'ya çıkılır. Kamera avluya yaklaşır. Bankta oturunca ya da kül tablasının yanında durunca mola başlar: karakter sigarasını yakar, enerji dolar, "Oh be, rahatladım" gibi bir şey söyler. Hareket edince mola biter.
+- İşe alınan aşçı ve garsonlar da sırayla molaya çıkar.
+- Salondaki radyoya **A** ile basınca istasyon değişir; Dükkan uygulamasından da seçilir. İstasyonlar: Fred FM (oyunun kendi müziği, internet gerekmez), Power Türk, Power Türk Taptaze, Power Türk Akustik, Power Türk Slow, Süper FM, Joy Türk, Metro FM ve Virgin Radio. Bunlar radyoların gerçek canlı yayınıdır; hangi şarkının çalacağını radyo belirler, belirli bir şarkı seçilemez.
+- İnternet yoksa ya da yayına ulaşılamazsa radyo kendiliğinden Fred FM'e geçer, oyun sessiz kalmaz.
 
 **Mutfakta**
 
 - İlk açılışta mutfak turu her istasyonu tek tek gösterir.
-- **Y** basılı tutulunca Tarif Defteri sol alt köşede açılır. Önce bekleyen siparişlerin tarifi gelir. Fişler üst barda kalır, defter onları kapatmaz.
+- **Y** basılı tutulunca sol alt köşede bir tablet açılır ve tarifleri gösterir. Önce bekleyen siparişlerin tarifi gelir. Fişler üst barda kalır, tablet onları kapatmaz, diğer oyuncuların görüşünü de kesmez.
+- Sipariş Bilgisayarı da aynı şekilde sol altta küçük bir ekran olarak açılır.
+- Üzerine gelinen istasyonun adı oyuncu adının üstünde görünür, adın altında kalmaz.
 - Menüde 18 yemek ve 9 içecek var: burgerler, çorbalar, salata, patates, dürümler, lahmacun, kaşarlı lahmacun, pideler, balık; ayran, çay, limonata, kola, gazoz, su, maden suyu, acılı ve acısız şalgam. Yeni yemekler günler ilerledikçe açılır.
-- Her malzemeyi kendi tedarikçisi getirir: sebze Bayrampaşa Hali'nden, et Namet'ten, tavuk Banvit'ten, ekmek ve lavaş Uno'dan, pide hamuru fırından, balık balıkçıdan, kaşar ve içecek Metro Toptan'dan. Sipariş, mutfaktaki Sipariş Bilgisayarından ya da gün arasında telefondaki Tedarik uygulamasından verilir.
+- Her malzemeyi kendi tedarikçisi getirir: sebze Bayrampaşa Hali'nden, et Namet'ten, tavuk Gedik Piliç'ten, ekmek ve lavaş Uno'dan, pide hamuru fırından, balık balıkçıdan, kaşar ve içecek Metro Toptan'dan. Sipariş, mutfaktaki Sipariş Bilgisayarından ya da gün arasında telefondaki Tedarik uygulamasından verilir.
 
 **Salonda**
 
@@ -100,14 +110,21 @@ Bir gün sabah 11'de açılır, gece 23'te kapanır. Akşama doğru salon karar�
 Gün bitince ekrana bir telefon gelir. Uygulamaları:
 
 - **Rapor:** günün cirosu, kira, fatura, maaş ve robot giderleriyle fiş, son günlerin grafiği.
-- **Geliştir:** 38 geliştirme, her biri 1 ile 20 kademe arası. Ocak, fritöz, taş fırın, bulaşık makinesi, tabak takımı, içecek dolabı, masalar, bahçe, 1. kat, teras ve robotlar burada.
+- **Geliştir:** her geliştirme 1 ile 20 kademe arası ve her kademe küçük bir adım ekler (örneğin pişirme hızı %2,5). Ocak, fritöz, taş fırın, bulaşık makinesi, tabak takımı, içecek dolabı, masalar, bahçe, 1. kat ve teras burada.
+- **Robotlar:** robot garson, temizlik, bulaşık ve doğrama robotu pahalıdır ve seviye atlar. **Filo** geliştirmeleriyle aynı robottan birkaç tane daha alınır.
+- **Kendi Kuryelerin:** telefon hattı açıldıktan sonra kendi motokuryeleriniz telefon siparişlerini eve götürür. Teslimat ücreti size kalır. Kurye sayısı ve Elektrikli Motor kademesi geliştirilir.
+- **Dükkan:** açılış ve kapanış saati, radyo istasyonu.
 - **Kariyer:** iş ilanı verilir, başvuranlarla görüşülür, maaş pazarlığı yapılır.
 - **Personel:** maaş artırılır ya da kısılır, çalışacağı alan seçilir. Disiplini ya da morali düşük çalışan arada telefonda oyalanır, yanına gidip **A** ile uyarılır.
 - **Paket Servis:** Yemeksepeti, Getir Yemek, Uber Eats ve Migros Yemek ile anlaşma, telefon hattı. Paketler numaralı fişle gelir, paket tezgahında hazırlanır, rafa konur, kuryeler raftan alır. Robotlar paketlere dokunmaz.
 - **Dekor ve Kıyafet:** zemin, duvar, masa ve pano; herkesin önlüğü, yeleği, şapkası ve deseni.
-- **Masa Yerleşimi:** masalar taşınır, iki ya da dört kişilik yapılır.
+- **Yerleşim:** salonda, bahçede ve katlarda masalar taşınır, iki ya da dört kişilik yapılır. **Mutfak** sekmesinde ocak, fritöz, tahta, evye ve kasaların yeri değiştirilir; parça yalnızca aynı türden bir yerle yer değiştirir, **X** mutfağı ilk hâline döndürür.
 
-Ses seviyeleri **Ayarlar** ekranında ayrı ayrı ayarlanır: müzik, efektler, ortam ve pişirme sesleri, anons sesi. **Anons İçeriği** satırı anonsları kapatır, yalnızca olaylara indirir ya da sipariş içeriğini de okutur.
+**Bahçe ve Katlar**
+
+Bahçe ve katlar açıldıkça ayrı birer alan olur. Hepsi aynı anda küçük küçük gösterilmez: her oyuncunun ekranı bulunduğu alanı gösterir, oyuncular farklı alanlardaysa ekran bölünür. Bahçeye salondaki cam kapıdan, üst katlara merdivenden, avluya mutfağın arka kapısından geçilir; kapıdan geçince kamera yumuşakça yeni alana kayar ve alanın adı belirir.
+
+Ses seviyeleri **Ayarlar** ekranında ve oyun sırasında duraklatma menüsünde ayrı ayrı ayarlanır: müzik ve radyo, efektler, ortam ve pişirme sesleri, anons sesi. **Anons İçeriği** satırı anonsları kapatır, yalnızca olaylara indirir ya da sipariş içeriğini de okutur.
 
 ### Hazine Adası
 

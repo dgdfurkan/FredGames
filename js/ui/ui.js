@@ -706,9 +706,11 @@
   // Kol bağlanınca: kopmuş bir oyuncuya otomatik ata
   I.on((type, c) => {
     if (type === 'connect' && c.type === 'pad') {
-      const lost = S.active().filter((p) => {
+      // Telefon her zaman aynı kimlikle döner, kendi oyuncusunu zaten bulur. Bu yüzden telefonlar
+      // başkasının yerine geçmez; yeniden takılan kol da yalnızca kopmuş bir kolun yerine geçer.
+      const lost = c.phone ? [] : S.active().filter((p) => {
         const d = I.get(p.device);
-        return d.type === 'pad' && !d.connected;
+        return d.type === 'pad' && !d.phone && !d.connected;
       });
       const mine = S.byDevice(c.id);
       if (!mine && lost.length) {

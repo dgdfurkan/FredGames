@@ -125,6 +125,8 @@
       this.staff = [];
       this.applicants = [];
       this.layout = {};
+      this.kit = [];
+      this.radio = 'fred';
       this.plat = {};
       this.reviews = [];
       this.history = [];
@@ -132,7 +134,7 @@
       this.stats = {};
       ctx.players.forEach((p, i) => { this.pts[p.slot] = 0; this.stats[p.slot] = { served: 0, cooked: 0, washed: 0 }; this.outfits[p.slot] = D.defaultOutfit(i); });
       this.fillStock(true);
-      this.players = ctx.players.map((p) => ({ p, x: 0, y: 0, vx: 0, vy: 0, fx: 0, fy: 1, role: 'chef', hold: null, anim: { dir: 'down' }, say: null, sayT: 0, sayCD: 0, work: 0, changeT: 0, lead: null, target: null, pushT: 0, portT: 0, tp: 0, working: false, pc: null, yT: 0 }));
+      this.players = ctx.players.map((p) => ({ p, x: 0, y: 0, vx: 0, vy: 0, fx: 0, fy: 1, role: 'chef', hold: null, anim: { dir: 'down' }, say: null, sayT: 0, sayCD: 0, work: 0, changeT: 0, lead: null, target: null, pushT: 0, portT: 0, tp: 0, working: false, pc: null, yT: 0, energy: 1, smoke: null }));
       const nW = Math.floor(this.players.length / 2);
       for (let i = 0; i < nW; i++) this.players[this.players.length - 1 - i].role = 'waiter';
       this.groups = [];
@@ -141,6 +143,7 @@
       this.workers = [];
       this.walkers = [];
       this.couriers = [];
+      this.trips = [];
       this.online = [];
       this.deliveries = {};
       this.custId = 0;
@@ -151,7 +154,10 @@
       this.flash = null;
       this.said = {};
       this.sel = 0;
-      this.clock = D.OPEN_H;
+      this.openH = D.OPEN_H;
+      this.closeH = D.CLOSE_H;
+      this.lastSeat = D.lastSeat(this.closeH);
+      this.clock = this.openH;
       this.save = this.story ? K.loadSave() : null;
       Voice.init();
       if (this.story) {
@@ -161,6 +167,8 @@
         this.initNaming();
         this.buildWorld();
         this.placePlayers();
+        // ilk kez hikaye modunu açanlar önce fragmanı izler
+        if (!this.save && !this.filmSeen()) this.startFilm('naming');
       } else {
         this.quickUnlocks(1);
         this.startDay();
@@ -266,7 +274,7 @@
     startDay() {
       this.day++;
       if (!this.story) this.quickUnlocks(this.day);
-      this.clock = D.OPEN_H;
+      this.clock = this.openH;
       this.spawnAcc = 0.6;
       this.dayStats = { served: 0, angry: 0, tips: 0, sales: 0, income: 0, spent: 0, stain: 0, online: 0, onlineGross: 0, onlineFee: 0, phone: 0, missed: 0, cancel: 0, wait: 0, smell: 0, slack: 0, critic: 0 };
       this.dayFailed = false;
@@ -280,11 +288,12 @@
       this.tickets = [];
       this.online = [];
       this.couriers = [];
+      this.trips = [];
       this.walkers = [];
       this.deliveries = {};
       this.newTicket = null;
       this.ring = null;
-      for (const o of this.players) { o.hold = null; o.lead = null; o.work = 0; o.pc = null; o.working = false; }
+      for (const o of this.players) { o.hold = null; o.lead = null; o.work = 0; o.pc = null; o.working = false; o.energy = 1; o.smoke = null; }
       this.placePlayers();
       this.makeBots();
       this.makeWorkers();
@@ -343,10 +352,12 @@
       const ds = this.dayStats;
       // giderler
       const rent = D.RENT[0] + [1, 2, 3].reduce((a, i) => a + (this.lv(D.AREA_UP[i]) ? D.RENT[i] : 0), 0);
-      const nSt = this.stations.filter((s) => ['stove', 'fryer', 'oven', 'pot', 'dishwasher', 'fridge', 'tea', 'ayran', 'lemon'].includes(s.type)).length;
-      const bills = D.BILLS + nSt * D.BILL_PER_STATION;
-      const wages = this.staff.reduce((a, s) => a + Math.round(s.wage / 30), 0);
-      const robots = ['waiterbot', 'cleanbot', 'dishbot', 'chopbot'].reduce((a, id) => a + (this.lv(id) ? 180 + this.lv(id) * 25 : 0), 0);
+      // uzun açık kalan dükkanın faturası ve mesaisi de uzun olur
+      const hrs = this.closeH - this.openH, over = Math.max(1, hrs / 12);
+      const bills = this.billsFor(hrs);
+      const wages = this.staff.reduce((a, s) => a + Math.round((s.wage / 30) * over), 0) + this.lv('courier') * D.COURIER_WAGE;
+      const nBot = (id) => (this.lv(id) ? (id === 'chopbot' ? 1 : D.botCount(id, this.lv(id), this.lv(id + '_n'))) : 0);
+      const robots = ['waiterbot', 'cleanbot', 'dishbot', 'chopbot'].reduce((a, id) => a + nBot(id) * (180 + this.lv(id) * 25), 0);
       ds.rent = rent; ds.bills = bills; ds.wages = wages; ds.robots = robots;
       this.money -= rent + bills + wages + robots;
       if (this.goal && !early && ds.served >= this.goal.n) {
@@ -430,6 +441,18 @@
       this.reviews = d.reviews || [];
       this.history = d.history || [];
       this.staffId = d.staffId || this.staff.length;
+      if (Array.isArray(d.hours)) this.setHours(d.hours[0], d.hours[1]);
+      this.kit = Array.isArray(d.kit) ? d.kit.filter((q) => Array.isArray(q) && q.length === 4) : [];
+      this.radio = D.RID_RADIO[d.radio] ? d.radio : 'fred';
+    }
+    billsFor(hrs) {
+      const nSt = this.stations.filter((s) => ['stove', 'fryer', 'oven', 'pot', 'dishwasher', 'fridge', 'tea', 'ayran', 'lemon'].includes(s.type)).length;
+      return Math.round(((D.BILLS + nSt * D.BILL_PER_STATION) * hrs) / 12);
+    }
+    setHours(open, close) {
+      this.openH = D.OPEN_OPTS.includes(+open) ? +open : D.OPEN_H;
+      this.closeH = D.CLOSE_OPTS.includes(+close) ? +close : D.CLOSE_H;
+      this.lastSeat = D.lastSeat(this.closeH);
     }
     writeStory() {
       if (!this.story) return;
@@ -437,6 +460,7 @@
         v: 2, name: this.name, day: this.day + 1, money: Math.round(this.money), earned: Math.round(this.earned), rep: Math.round(this.rep * 100) / 100,
         up: this.up, inv: this.inv, cos: this.cos, outfits: this.outfits, staff: this.staff, staffId: this.staffId | 0, layout: this.layout, plat: this.plat,
         reviews: this.reviews.slice(0, 24), history: this.history.slice(-30), served: this.totalServed, created: this.created, last: Date.now(),
+        hours: [this.openH, this.closeH], kit: this.kit || [], radio: this.radio || 'fred',
       });
     }
 
@@ -552,7 +576,7 @@
     }
     patMod() {
       const d = Math.min(this.menuDay, 60);
-      return (1 + this.lv('quality') * 0.03 + this.lv('decor') * 0.02 + this.lv('music') * 0.05) * (1.18 - d * 0.004) * (this.day === 1 ? 1.2 : 1);
+      return (1 + this.lv('quality') * D.EFF.qualityPat + this.lv('decor') * D.EFF.decorPat + this.lv('music') * D.EFF.music) * (1.18 - d * 0.004) * (this.day === 1 ? 1.2 : 1);
     }
     patRate(gr) {
       const k = this.patMod() * (gr.critic ? 0.8 : 1);
@@ -649,7 +673,7 @@
             if (this.moveCust(m, dt, 170)) { m.state = 'seated'; m.anim.dir = ch.face; m.anim.moving = 0; A.play('place', { p: 1.4 }); }
             else all = false;
           });
-          if (all) { gr.state = 'menu'; gr.menuT = U.rand(3, 5.5) * (1 - this.lv('menu') * 0.12); gr.pat = Math.min(1, gr.pat + 0.25); this.tableReaction(gr); }
+          if (all) { gr.state = 'menu'; gr.menuT = U.rand(3, 5.5) * (1 - this.lv('menu') * D.EFF.menu); gr.pat = Math.min(1, gr.pat + 0.25); this.tableReaction(gr); }
         } else if (gr.state === 'back') {
           gr.backT += dt;
           const qs = QUEUE[Math.min(this.queueIndex(gr), QUEUE.length - 1)];
@@ -716,6 +740,7 @@
       FX.float(gr.critic ? 'Eleştirmen kızgın gitti' : 'Kızgın müşteri', m.x, m.y - 110, { color: '#ff5b4a', size: 30 });
       A.play('grumble', { p: 0.9 });
       Voice.say(['kizgin'], { key: 'angry', cd: 15 });
+      this.buzzRole('waiter', 0.8, 260);
       this.checkRep();
     }
     checkRep() {
@@ -728,13 +753,13 @@
       let base = 0;
       gr.members.forEach((m) => { base += D.RID[m.food].price; if (m.drink && m.gotDrink) base += D.DRINKS[m.drink].price; });
       const guler = this.workers.some((w) => w.rec && w.rec.trait === 'guler' && w.area === tb.area) ? 1.15 : 1;
-      const tip = Math.round(base * (0.03 + 0.1 * U.clamp(gr.pat, 0, 1)) * (1 + this.lv('tips') * 0.09 + this.lv('quality') * 0.04) * guler / 5) * 5;
+      const tip = Math.round(base * (0.03 + 0.1 * U.clamp(gr.pat, 0, 1)) * (1 + this.lv('tips') * D.EFF.tips + this.lv('quality') * D.EFF.qualityTip) * guler / 5) * 5;
       tb.coins += base + tip;
       tb.dirty += gr.members.length;
       this.dayStats.served += gr.members.length;
       this.dayStats.tips += tip;
       this.dayStats.sales += base;
-      const rg = 0.1 * (1 + this.lv('decor') * 0.05);
+      const rg = 0.1 * (1 + this.lv('decor') * D.EFF.decorRep);
       if (gr.pat > 0.5) this.rep = Math.min(5, this.rep + rg * (gr.critic ? 6 : 1));
       if (gr.critic && gr.pat > 0.5) FX.float('Eleştirmen çok memnun', tb.cx, tb.cy - 110, { color: '#ffc83d', size: 30 });
       if (gr.pat > 0.6) this.custVoice(gr, 'lezzet', 0.45);
@@ -749,7 +774,7 @@
       const v = tb.coins;
       if (!v) return;
       this.money += v; this.earned += v; this.dayStats.income += v;
-      if (who && who.p) this.give(who.p.slot, Math.round(v / 60));
+      if (who && who.p) { this.give(who.p.slot, Math.round(v / 60)); this.buzz(who, 0.55, 160); }
       FX.float('+' + this.fmt(v), tb.cx, tb.cy - 60, { color: '#ffc83d', size: 32 });
       FX.burst(tb.cx, tb.cy - 20, { n: 12, color: ['#ffd04a', '#e6a414'], speed: [80, 240], size: 7, shape: 'star' });
       tb.coins = 0;
@@ -763,7 +788,7 @@
       m.gotFood = true; m.eatT = 0;
       tb.served.push({ seat: m.seat, food: r.id, member: m });
       this.giveSet(h.by, 8);
-      if (who && who.p) { this.give(who.p.slot, 6); this.stats[who.p.slot].served++; }
+      if (who && who.p) { this.give(who.p.slot, 6); this.stats[who.p.slot].served++; this.buzz(who, 0.4, 110); }
       gr.pat = Math.min(1, gr.pat + 0.15);
       A.play('yum', { p: 1.1 });
       FX.burst(tb.cx, tb.cy - 30, { n: 10, color: ['#ffffff', '#ffc83d'], speed: [50, 160], size: 6, shape: 'star' });
@@ -794,6 +819,7 @@
     }
     announceOrder(gr, tb) {
       A.play('orderbell');
+      this.buzzRole('chef', 0.3, 80);
       const seq = ['yeni_siparis'];
       if (tb.n <= 8) seq.push('masa_' + tb.n);
       if (Voice.level() === 'full') {
@@ -823,7 +849,8 @@
       const m = Math.hypot(ix, iy);
       if (m > 1) { ix /= m; iy /= m; }
       const run = c.down('x') && m > 0.3;
-      const spd = (run ? 470 : 320) * (1 + this.lv('shoes') * 0.05) * (o.changeT > 0 ? 0 : 1);
+      const spd = (run ? 470 : 320) * (1 + this.lv('shoes') * D.EFF.shoes) * (o.changeT > 0 ? 0 : 1) * this.tiredMul(o);
+      if (m > 0.3) this.drain(o, dt * (run ? 1.4 : 1));
       o.vx = U.damp(o.vx, ix * spd, 16, dt);
       o.vy = U.damp(o.vy, iy * spd, 16, dt);
       if (m > 0.3) { const k = Math.hypot(ix, iy); o.fx = ix / k; o.fy = iy / k; }
@@ -838,28 +865,39 @@
       if (run && Math.random() < dt * 14) FX.burst(o.x, o.y - 2, { n: 1, color: ['rgba(255,255,255,0.6)'], speed: [10, 40], size: 5, life: [0.25, 0.4], angle: Math.atan2(-o.vy, -o.vx), spread: 0.8 });
     }
     // merdivene ya da bahçe kapısına doğru itince öbür tarafa geçilir
+    // merdivene, bahçe kapısına ya da avlu kapısına doğru itince öbür tarafa geçilir
     tryPortal(o, ix, iy, dt) {
       const tx = tileOf(o.x), ty = tileOf(o.y);
-      const ch = G.CH(tx + Math.sign(Math.round(ix)), ty + Math.sign(Math.round(iy)));
-      const dirOk = (Math.abs(iy) > 0.5 && iy < 0 && G.CH(tx, ty - 1) === 'Y') || (Math.abs(ix) > 0.5 && (G.CH(tx + Math.sign(ix), ty) === 'B'));
-      if (!dirOk) { o.portT = 0; return; }
-      if (o.role === 'chef') { o.portT += dt; if (o.portT > 0.3) { o.portT = 0; this.sayTo(o, 'Önlükle salona çıkılmaz'); } return; }
+      let door = null;
+      if (Math.abs(iy) > 0.5) { const c2 = G.CH(tx, ty + Math.sign(iy)); if ((c2 === 'Y' && iy < 0) || c2 === '!') door = c2; }
+      if (!door && Math.abs(ix) > 0.5 && G.CH(tx + Math.sign(ix), ty) === 'B') door = 'B';
+      if (!door) { o.portT = 0; return; }
+      // avlu kapısı herkese açık; salona ve üst katlara önlükle çıkılmaz
+      if (door !== '!' && o.role === 'chef') { o.portT += dt; if (o.portT > 0.3) { o.portT = 0; this.sayTo(o, 'Önlükle salona çıkılmaz'); } return; }
+      if (door === '!' && o.lead) { o.portT += dt; if (o.portT > 0.3) { o.portT = 0; this.sayTo(o, 'Önce müşterileri oturt'); } return; }
       const dest = this.portalAt.get(ty * GW + tx);
       if (!dest) {
         o.portT += dt;
-        if (o.portT > 0.35) { o.portT = 0; this.sayTo(o, ch === 'B' || G.CH(tx + Math.sign(ix), ty) === 'B' ? 'Bahçe henüz açılmadı' : 'Bu kat henüz açılmadı'); }
+        if (o.portT > 0.35) { o.portT = 0; this.sayTo(o, door === 'B' ? 'Bahçe henüz açılmadı' : 'Bu kat henüz açılmadı'); }
         return;
       }
       o.portT += dt;
       if (o.portT < 0.12) return;
       o.portT = 0;
+      const to = areaAt(dest[0]);
       o.x = tc(dest[0]); o.y = tr(dest[1]);
       o.vx = 0; o.vy = 0;
       o.tp = 0.35;
       const dx = dest[0] - tx;
-      if (G.CH(dest[0], dest[1] - 1) === 'Y') { o.fx = 0; o.fy = 1; o.anim.dir = 'down'; }
+      if (G.DOOR_CH[G.CH(dest[0], dest[1] - 1)]) { o.fx = 0; o.fy = 1; o.anim.dir = 'down'; }
+      else if (G.DOOR_CH[G.CH(dest[0], dest[1] + 1)]) { o.fx = 0; o.fy = -1; o.anim.dir = 'up'; }
       else { o.fx = dx > 0 ? 1 : -1; o.fy = 0; o.anim.dir = dx > 0 ? 'right' : 'left'; }
-      A.play('door', { p: 1.2, v: 0.7 });
+      A.play('door', { p: door === '!' ? 0.9 : 1.2, v: 0.7 });
+      this.buzz(o, 0.2, 50);
+      // girilen alanın adı kısa bir an yazsın
+      this.areaBanner = this.areaBanner || {};
+      const ar = G.AREAS[to];
+      this.areaBanner[to] = { t: 1.9, n: ar.n, sub: ar.yard ? 'Mola yeri · A: Mola ver' : ar.outdoor ? 'Açık hava' : '' };
       if (o.lead) for (const m of o.lead.members) m.pathT = 0;
     }
     collideMove(o, dx, dy, dt) {
@@ -906,7 +944,7 @@
         const ob = this.obj[ty * GW + tx];
         if (ob) return { kind: 'table', t: ob.t, x: tx, y: ty };
         const s = this.st[ty * GW + tx];
-        if (s && s.type !== 'wall' && s.type !== 'stairs' && s.type !== 'gdoor') return { kind: 'st', s, x: tx, y: ty };
+        if (s && s.type !== 'wall' && s.type !== 'stairs' && s.type !== 'gdoor' && s.type !== 'ydoor') return { kind: 'st', s, x: tx, y: ty };
         return null;
       };
       const t = probe(0.62) || probe(0.95);
@@ -916,7 +954,7 @@
       for (let ty = oy - 1; ty <= oy + 1; ty++) for (let tx = ox - 1; tx <= ox + 1; tx++) {
         if (tx < 0 || ty < 0 || tx >= GW || ty >= G.GH) continue;
         const ob = this.obj[ty * GW + tx], s = this.st[ty * GW + tx];
-        if (!ob && (!s || s.type === 'wall' || s.type === 'stairs' || s.type === 'gdoor')) continue;
+        if (!ob && (!s || s.type === 'wall' || s.type === 'stairs' || s.type === 'gdoor' || s.type === 'ydoor')) continue;
         const dx = tc(tx) - o.x, dy = tr(ty) - o.y, d = Math.hypot(dx, dy);
         if (d > TS * 1.05) continue;
         const dot = (dx * o.fx + dy * o.fy) / Math.max(1, d);
@@ -947,8 +985,8 @@
       const h = o.hold;
       const menu = this.menu;
       const slot = o.p.slot;
-      const put = (it) => { s.item = it; o.hold = null; A.play('place', { pan: this.pan(o) }); };
-      const take = () => { o.hold = s.item; s.item = null; A.play('pickup', { pan: this.pan(o) }); };
+      const put = (it) => { s.item = it; o.hold = null; A.play('place', { pan: this.pan(o) }); this.buzz(o, 0.15, 35); };
+      const take = () => { o.hold = s.item; s.item = null; A.play('pickup', { pan: this.pan(o) }); this.buzz(o, 0.15, 35); };
       switch (s.type) {
         case 'crate': {
           if (s.closed) return this.sayTo(o, this.nameOf(s.kind) + ' menüde yok');
@@ -1070,6 +1108,9 @@
           return;
         }
         case 'phone': return this.answerPhone(o);
+        case 'ashtray':
+        case 'bench': return this.startBreak(o, s);
+        case 'radio': return this.nextStation(o);
         case 'shelf': {
           if (h && h.type === 'bag') {
             if (s.bags.length >= this.shelfCap()) return this.sayTo(o, 'Raf dolu');
@@ -1288,6 +1329,62 @@
       }
       return false;
     }
+    // ---------- titreşim: oyun kolu ve telefon kolu ----------
+    buzz(o, s, ms) { if (o && o.p) FG.Input.rumble(o.p.device, s, ms); }
+    buzzRole(role, s, ms) { for (const o of this.players) if (o.role === role) this.buzz(o, s, ms); }
+    // ---------- radyo ----------
+    nextStation(o) {
+      const L = D.RADIO, i = Math.max(0, L.findIndex((r) => r.id === this.radio));
+      this.setRadio(L[(i + 1) % L.length].id);
+      A.play('tick', { v: 0.6 });
+      if (o) this.sayTo(o, D.RID_RADIO[this.radio].n);
+    }
+    setRadio(id) {
+      this.radio = D.RID_RADIO[id] ? id : 'fred';
+      K.Radio.onFail = (st) => this.toast(st.n + ' yayınına ulaşılamadı, Fred FM çalıyor');
+      K.Radio.tune(this.radio);
+    }
+    // ---------- mola ----------
+    // enerji iş yaptıkça azalır; azalınca yürüme ve iş hızı düşer. Avluda mola verince dolar.
+    drain(o, dt) {
+      if (this.phase !== 'service' && this.phase !== 'closing') return;
+      const before = o.energy;
+      o.energy = Math.max(0, o.energy - dt / (this.dayLen * (this.story ? 0.7 : 1)));
+      if (before >= 0.3 && o.energy < 0.3) { this.sayTo(o, U.pick(D.TIRED_LINES)); Voice.say(['mola'], { key: 'mola', cd: 30 }); }
+    }
+    tiredMul(o) { return o.energy >= 0.3 ? 1 : 0.84 + o.energy * 0.53; }
+    startBreak(o, s) {
+      if (o.hold) return this.sayTo(o, 'Elindekini bırak, sonra mola');
+      if (o.energy > 0.92) return this.sayTo(o, 'Daha yorulmadım');
+      o.smoke = { t: 0, dur: D.BREAK_T, start: o.energy, puff: 0, cancel: 0 };
+      o.vx = 0; o.vy = 0;
+      // banka ya da kül tablasına sırtını verir, yüzü avluya döner
+      o.anim.dir = 'down'; o.fx = 0; o.fy = 1;
+      A.play('flick', { v: 0.6, pan: this.pan(o) });
+    }
+    // mola sürerken oyuncu yerinde durur; yön tuşuna basılı tutunca erken biter
+    smokeTick(o, dt) {
+      const sm = o.smoke;
+      sm.t += dt;
+      sm.puff -= dt;
+      o.energy = Math.min(1, sm.start + (1 - sm.start) * U.clamp(sm.t / sm.dur, 0, 1));
+      C.step(o.anim, 0, 0, dt, 320);
+      const c = o.p.in, m = Math.hypot(c.x, c.y);
+      sm.cancel = m > 0.6 ? sm.cancel + dt : 0;
+      if (sm.puff <= 0) {
+        sm.puff = U.rand(1.6, 2.4);
+        const sx = o.x + (o.anim.dir === 'left' ? -18 : 18), sy = o.y - 52;
+        FX.burst(sx, sy, { n: 5, color: ['rgba(235,235,240,0.55)', 'rgba(210,210,220,0.45)'], speed: [10, 28], size: 6, size2: 20, life: [1.3, 2.1], angle: -Math.PI / 2, spread: 0.7, g: -10, drag: 0.6 });
+        A.play('exhale', { v: 0.35, pan: this.pan(o) });
+      }
+      if (sm.t >= sm.dur || sm.cancel > 0.25 || c.pressed('b')) {
+        const full = sm.t >= sm.dur;
+        o.smoke = null;
+        if (full) { this.sayTo(o, U.pick(D.BREAK_LINES)); A.play('chime', { p: 1.4, v: 0.4 }); this.buzz(o, 0.3, 90); }
+        return false;
+      }
+      return true;
+    }
     work(o, dt) {
       const tg = this.findTarget(o);
       o.working = false;
@@ -1322,7 +1419,7 @@
         if (o.hold) return this.sayTo(o, 'Doğramak için ellerin boş olmalı');
         s.wf = this.frame;
         o.working = true;
-        s.item.prog += (dt * (1 + this.lv('knife') * 0.09)) / CHOP_T;
+        s.item.prog += (dt * (1 + this.lv('knife') * D.EFF.knife)) / CHOP_T;
         s.item.by.add(o.p.slot);
         o.work += dt;
         if (o.work > 0.16) {
@@ -1331,13 +1428,13 @@
           const k = s.item.kind;
           FX.burst(tc(s.x), tr(s.y) - 38, { n: 2, color: k === 'tomato' ? ['#e8443a', '#ff7a64'] : k === 'potato' ? ['#f6e3a6'] : k === 'onion' ? ['#f6eaf3', '#c99bc9'] : ['#62c35a', '#9bd86a'], speed: [40, 120], size: 4, life: [0.2, 0.4], g: 300 });
         }
-        if (s.item.prog >= 1) { s.item.state = 'chopped'; s.item.prog = 0; this.give(o.p.slot, 3); A.play('pop', { p: 1.3 }); }
+        if (s.item.prog >= 1) { s.item.state = 'chopped'; s.item.prog = 0; this.give(o.p.slot, 3); A.play('pop', { p: 1.3 }); this.buzz(o, 0.3, 70); }
       } else if (s.type === 'sink' && s.dirty > 0) {
         if (o.role !== 'chef') return this.sayTo(o, 'Bunun için önlük lazım');
         if (o.hold) return this.sayTo(o, 'Yıkamak için ellerin boş olmalı');
         s.wf = this.frame;
         o.working = true;
-        s.prog += (dt * (1 + this.lv('sink') * 0.12)) / WASH_T;
+        s.prog += (dt * (1 + this.lv('sink') * D.EFF.sink)) / WASH_T;
         o.work += dt;
         if (o.work > 0.3) { o.work = 0; A.play('wash'); FX.burst(tc(s.x) + 6, tr(s.y) - 22, { n: 3, color: ['#ffffff', '#cfefff'], speed: [20, 80], size: 6, life: [0.3, 0.6], g: -40 }); }
         if (s.prog >= 1) {
@@ -1368,11 +1465,11 @@
     updateStations(dt) {
       let fry = 0, boil = 0;
       const chopLv = this.lv('chopbot');
-      const cookM = 1 + this.lv('stove') * 0.06, fryM = 1 + this.lv('fryer') * 0.07, ovenM = 1 + Math.max(0, this.lv('oven') - 1) * 0.08;
+      const cookM = 1 + this.lv('stove') * D.EFF.stove, fryM = 1 + this.lv('fryer') * D.EFF.fryer, ovenM = 1 + Math.max(0, this.lv('oven') - 1) * D.EFF.oven;
       for (const s of this.stations) {
         const it = s.item;
         if (chopLv && s.type === 'board' && it && it.type === 'ing' && it.state === 'raw' && D.ING[it.kind].chop && s.wf !== this.frame) {
-          it.prog += (dt * (0.4 + chopLv * 0.08) * (1 + this.lv('knife') * 0.09)) / CHOP_T;
+          it.prog += (dt * (0.4 + chopLv * 0.04) * (1 + this.lv('knife') * D.EFF.knife)) / CHOP_T;
           s.bot = this.gt;
           if (Math.random() < dt * 5) A.play('chop', { p: 1.3, v: 0.5 });
           if (it.prog >= 1) { it.state = 'chopped'; it.prog = 0; A.play('pop', { p: 1.3 }); }
@@ -1382,14 +1479,14 @@
           it.cook += dt * cookM;
           if (it.state === 'raw' && it.cook >= COOK_T) { it.state = 'cooked'; A.play('ding', { p: 0.8 }); }
           if (it.state === 'cooked' && it.cook >= BURN_T * 0.8 && !it.warned) { it.warned = true; Voice.say(['yaniyor'], { key: 'burnw', cd: 10 }); }
-          if (it.state === 'cooked' && it.cook >= BURN_T) { it.state = 'burnt'; A.play('wrong'); Voice.say(['yandi'], { key: 'burn', cd: 8 }); }
+          if (it.state === 'cooked' && it.cook >= BURN_T) { it.state = 'burnt'; A.play('wrong'); Voice.say(['yandi'], { key: 'burn', cd: 8 }); this.buzzRole('chef', 0.9, 300); }
           if (it.cook > BURN_T * 0.8 && Math.random() < dt * 6) FX.burst(tc(s.x), tr(s.y) - 52, { n: 1, color: ['rgba(70,70,80,0.6)', 'rgba(120,120,130,0.5)'], speed: [10, 30], size: 14, size2: 26, life: [0.8, 1.4], g: -60 });
         } else if (s.type === 'fryer' && it && it.type === 'ing' && it.kind === 'potato' && it.state !== 'raw') {
           fry++;
           it.cook += dt * fryM;
           if (it.state === 'chopped' && it.cook >= FRY_T) { it.state = 'cooked'; A.play('ding', { p: 0.9 }); }
           if (it.state === 'cooked' && it.cook >= FRY_BURN * 0.82 && !it.warned) { it.warned = true; Voice.say(['yaniyor'], { key: 'burnw', cd: 10 }); }
-          if (it.state === 'cooked' && it.cook >= FRY_BURN) { it.state = 'burnt'; A.play('wrong'); Voice.say(['yandi'], { key: 'burn', cd: 8 }); }
+          if (it.state === 'cooked' && it.cook >= FRY_BURN) { it.state = 'burnt'; A.play('wrong'); Voice.say(['yandi'], { key: 'burn', cd: 8 }); this.buzzRole('chef', 0.9, 300); }
           if (Math.random() < dt * 5) FX.burst(tc(s.x) + U.rand(-18, 18), tr(s.y) - 46, { n: 1, color: ['rgba(255,240,200,0.7)'], speed: [5, 20], size: 3, life: [0.3, 0.6], g: -30 });
         } else if (s.type === 'oven' && it && it.type === 'ing' && D.ING[it.kind].base && it.state !== 'burnt') {
           fry += 0.5;
@@ -1400,7 +1497,7 @@
           if (Math.random() < dt * 3) FX.burst(tc(s.x) + U.rand(-10, 10), tr(s.y) - 70, { n: 1, color: ['rgba(255,170,80,0.7)', 'rgba(255,220,140,0.7)'], speed: [5, 25], size: 3, life: [0.3, 0.6], g: -40, add: true });
         } else if (s.type === 'pot' && s.n >= 2 && !s.ready) {
           boil++;
-          s.cook += dt * (1 + this.lv('pot') * 0.1);
+          s.cook += dt * (1 + this.lv('pot') * D.EFF.pot);
           if (s.cook >= SOUP_T) { s.ready = true; s.portions = D.potPortions(this.lv('pot')); A.play('ding', { p: 1.1 }); }
           if (Math.random() < dt * 3) A.play('bubble', { gap: 0.2, cat: 'amb' });
           if (Math.random() < dt * 4) FX.burst(tc(s.x) + U.rand(-14, 14), tr(s.y) - 62, { n: 1, color: ['rgba(255,255,255,0.7)'], speed: [10, 30], size: 6, life: [0.4, 0.8], g: -50 });
@@ -1408,7 +1505,7 @@
           it.fill = Math.min(1, it.fill + dt / POUR_T);
           if (it.fill >= 1) A.play('pop', { p: 1.4 });
         } else if (s.type === 'tea' && s.cup && s.cup.fill < 1) {
-          s.cup.fill = Math.min(1, s.cup.fill + dt / Math.max(0.9, 2.2 - this.lv('tea') * 0.3));
+          s.cup.fill = Math.min(1, s.cup.fill + dt / D.teaTime(this.lv('tea')));
           if (s.cup.fill >= 1) A.play('pop', { p: 1.5 });
         } else if (s.type === 'dishwasher') {
           if (s.run > 0) {

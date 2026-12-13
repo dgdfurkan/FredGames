@@ -833,6 +833,10 @@
     combo: (o) => { H(o, 'bell', { note: 84 + st(o), vol: 0.26, rev: 1 }); H(o, 'pop', { vol: 0.2, rate: 1 + (o.st || 0) * 0.05 }); },
     thump: (o) => { H(o, 'kick', { vol: 0.5 * (o.v || 1), rate: o.p }); H(o, 'thud', { vol: 0.35, rate: 1.3 * o.p }); },
     poof: (o) => { H(o, 'whoosh', { vol: 0.3, rate: 1.6 }); H(o, 'pop', { vol: 0.3, rate: 0.7 }); },
+    // çakmak: çark sürtünmesi ve kısa alev
+    flick: (o) => { H(o, 'click', { vol: 0.35, rate: 1.5 }); N(o, { ft: 'bandpass', f: 3000, dur: 0.07, vol: 0.09, q: 2, t: 0.02 }); N(o, { ft: 'lowpass', f: 900, dur: 0.35, vol: 0.05, a: 0.05, t: 0.08 }); },
+    // yavaş nefes verme
+    exhale: (o) => N(o, { ft: 'bandpass', f: 700, f2: 420, dur: 1.1, vol: 0.06, q: 0.8, a: 0.25 }),
   };
   A.sfx = S;
 

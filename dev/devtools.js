@@ -126,9 +126,9 @@
       // mutfak ekranları: ?shot=kit:<sahne>[:ek]
       // sahneler: scene, night, book, pc, split, tour, naming, title, open1|open2|open3, phone:<uygulama>, design, rich
       const K = FG.K;
-      try { localStorage.setItem(K.D.TOUR_KEY, '1'); } catch (e) { /* yok */ }
+      try { localStorage.setItem(K.D.TOUR_KEY, '1'); localStorage.setItem('fg_kitchen_trailer', '1'); } catch (e) { /* yok */ }
       const def = FG.Games.get('kitchen');
-      const story = ['naming', 'title', 'tour'].includes(arg) || arg.startsWith('open') || arg2 === 'story';
+      const story = ['naming', 'title', 'tour', 'film'].includes(arg) || arg.startsWith('open') || arg2 === 'story';
       try { localStorage.removeItem(K.D.SAVE_KEY); localStorage.removeItem(K.D.OLD_SAVE_KEY); } catch (e) { /* yok */ }
       if (arg === 'title') localStorage.setItem(K.D.SAVE_KEY, JSON.stringify({ v: 2, name: 'Köşe Lokantası', day: 23, money: 486500, earned: 2350000, rep: 4.2, up: { stove: 4, knife: 3, plates: 6, garden: 1, tables1: 3, waiterbot: 2 }, inv: {}, served: 1240, created: Date.now() - 864e5 * 9, last: Date.now() - 864e5 }));
       setupPlayers(n, mode);
@@ -148,6 +148,14 @@
         g.makeBots(); g.makeWorkers(); g.computeViews();
       };
       if (arg === 'naming' || arg === 'title') { FG.simulate(1.2); return; }
+      if (arg === 'film') {
+        // fragman: &ft= saniyesine kadar oynatır
+        g.startFilm('title');
+        const ft = +(new URLSearchParams(location.search).get('ft') || 8);
+        for (let tt = 0; tt < ft; tt += 0.5) FG.simulate(Math.min(0.5, ft - tt));
+        if (g.film) g.film.hold = true;
+        return;
+      }
       if (arg.startsWith('open')) {
         g.nameBuf = 'Köşe Lokantası';
         g.finishNaming();
@@ -177,14 +185,39 @@
         sim(3);
         return;
       }
+      if (arg === 'yard') {
+        // arka avlu: birinci oyuncu bankta sigara içiyor, diğerleri mutfakta
+        const G = K.G, TS = K.D.TS, Y = G.AREAS[K.D.YARD];
+        if (arg2 === 'night') { g.clock = 21.6; }
+        const o = g.players[0];
+        o.hold = null; o.x = (Y.gx + 5 + 0.5) * TS; o.y = 1.5 * TS; o.anim.dir = 'up'; o.energy = 0.25;
+        g.computeViews(1 / 60);
+        FG.simulate(0.6);
+        g.startBreak(o, g.st[Y.gx + 5]);
+        FG.simulate(+(new URLSearchParams(location.search).get('t') || 2.2));
+        return;
+      }
+      if (arg === 'night2') { g.clock = 22.1; FG.simulate(0.5); return; }
+      if (arg === 'pause') { FG.Runner.pause(); FG.simulate(0.3); return; }
+      if (arg === 'courier') {
+        // kendi kuryemiz: telefon siparişi rafta, kurye paketi almaya geldi
+        g.up.phone = 2; g.up.courier = 2;
+        const o1 = g.newOnline(null, true), o2 = g.newOnline(null, true);
+        for (const o of [o1, o2]) if (o) o.t = o.eta + 1;
+        FG.simulate(3.2);
+        g.computeViews();
+        return;
+      }
       if (arg === 'phone' || arg === 'design') {
         g.endDay(false);
         FG.simulate(1.3);
-        if (arg === 'design') g.startDesign();
+        if (arg === 'design') { g.startDesign(); if (arg2 === 'kit') { g.ui.area = 'kit'; g.designList(); g.app_kitDesign({ nav: 'down' }); g.app_kitDesign({ a: true }); g.app_kitDesign({ nav: 'right' }); g.app_kitDesign({ nav: 'right' }); } }
         else if (arg2 && arg2 !== 'report') { g.ui = { app: 'home', home: 0, t: 0 }; if (arg2 !== 'home') g.goApp(arg2); }
         if (arg2 === 'career' && g.ui.step === 'roles') { g.ui.sel = 0; g.app_career({ a: true }); }
         if (arg2 === 'interview') { g.ui = { app: 'home', home: 0, t: 0 }; g.goApp('career'); g.app_career({ a: true }); g.app_career({ a: true }); g.app_career({ a: true }); g.app_career({ a: true }); }
         if (arg2 === 'upgrade' || arg2 === 'shop' || arg2 === 'supply') { g.ui.focus = 'grid'; g.ui.sel = 1; }
+        const tab = new URLSearchParams(location.search).get('tab');
+        if (tab && arg2 === 'upgrade') g.ui.tab = +tab;
         if (arg2 === 'outfit') g.ui.sel = 1;
         FG.simulate(0.4);
         return;
@@ -200,7 +233,7 @@
     const log = [];
     const ok = (name, cond, extra) => log.push({ name, ok: !!cond, extra: extra == null ? undefined : extra });
     try {
-      try { localStorage.setItem(KD.TOUR_KEY, '1'); localStorage.removeItem(KD.SAVE_KEY); localStorage.removeItem(KD.OLD_SAVE_KEY); } catch (e) { /* yok */ }
+      try { localStorage.setItem(KD.TOUR_KEY, '1'); localStorage.setItem('fg_kitchen_trailer', '1'); localStorage.removeItem(KD.SAVE_KEY); localStorage.removeItem(KD.OLD_SAVE_KEY); } catch (e) { /* yok */ }
       setupPlayers(2, 'ffa');
       const def = FG.Games.get('kitchen');
       S.setLen(def, 'normal');
@@ -348,6 +381,7 @@
       ok('washed', g.racks.reduce((a, r) => a + r.clean, 0) > rack0);
 
       // ---- masa kontrolü: büyük grup sığmazsa garson almaz ----
+      g.groups = g.groups.filter((x) => !['queue', 'arrive', 'back'].includes(x.state));
       g.spawnGroup();
       const big = g.groups[g.groups.length - 1];
       while (big.members.length < 4) big.members.push(Object.assign({}, big.members[0], { anim: { dir: 'up' } }));
@@ -435,6 +469,70 @@
       FG.simulate(0.5);
       s = FG.Runner.game;
       ok('title with save', s.phase === 'title' && s.save && s.save.name === 'Test Lokantası', s.phase);
+      // fragman başlık ekranından açılır, bitince başlığa döner, oyun durumu bozulmaz
+      const pl0 = s.players[0].x, gr0 = s.groups;
+      s.sel = 2; s.startFilm('title');
+      FG.simulate(12);
+      ok('film plays', s.phase === 'film' && s.film && s.film.t > 11, s.phase);
+      ok('film keeps state', s.players[0].x === pl0 && s.groups === gr0 && s.players[0].p && s.players[0].p.in);
+      FG.simulate(16);
+      ok('film ends', s.phase === 'title' && !s.film, s.phase);
+      FG.Runner.quit();
+
+      // ---- yeni sistemler: avlu kapısı, mola, saatler, kendi kuryelerimiz, mutfak düzeni ----
+      try { localStorage.removeItem(KD.SAVE_KEY); } catch (e) { /* yok */ }
+      S.setLen(def, 'normal');
+      FG.Runner.start(def, true);
+      FG.simulate(3.6);
+      const q = FG.Runner.game;
+      q.spawnAcc = -1e9;
+      const ch2 = q.players[0], TS = KD.TS, Y = G.AREAS[KD.YARD];
+      const push = (o, x, y, t) => { const v = I.devs.get(o.p.device); Object.assign(v.vin, { x, y }); FG.simulate(t, () => { q.spawnAcc = -1e9; }); Object.assign(v.vin, { x: 0, y: 0 }); FG.simulate(0.1); };
+      ch2.hold = null; ch2.x = tc(9); ch2.y = tc(13);
+      push(ch2, 0, 1, 0.9);
+      ok('yard door', ch2.x >= Y.gx * TS && ch2.x < (Y.gx + Y.w) * TS, Math.round(ch2.x / TS) + ',' + Math.round(ch2.y / TS));
+      ch2.x = tc(Y.gx + 5); ch2.y = tc(1); ch2.fx = 0; ch2.fy = -1; ch2.anim.dir = 'up'; ch2.energy = 0.3;
+      const bt = q.findTarget(ch2);
+      ok('bench target', bt && bt.s && bt.s.type === 'bench', bt && bt.s && bt.s.type);
+      q.interact(ch2);
+      ok('break starts', !!ch2.smoke);
+      FG.simulate(10, () => { q.spawnAcc = -1e9; });
+      ok('break restores', !ch2.smoke && ch2.energy > 0.95, ch2.energy);
+      ch2.x = tc(Y.gx + 2); ch2.y = tc(1);
+      push(ch2, 0, -1, 0.9);
+      ok('back to kitchen', ch2.x < G.AREAS[0].div * TS, Math.round(ch2.x / TS) + ',' + Math.round(ch2.y / TS));
+      q.setHours(10, 24);
+      ok('hours', q.openH === 10 && q.closeH === 24 && Math.abs(q.lastSeat - 23.25) < 1e-6, q.openH + '-' + q.closeH);
+      q.setHours(11, 23);
+      ok('radio list', KD.RADIO.length >= 8 && KD.RADIO.every((r) => r.id && r.n), KD.RADIO.length);
+      // kendi kuryemiz: telefon siparişi eve gider, kurye yola çıkınca dönene kadar yeni paket almaz
+      q.up.phone = 1; q.up.courier = 1;
+      const hord = q.newOnline(null, true);
+      ok('home order', hord && hord.home && hord.price > 0, hord && hord.home);
+      if (hord) {
+        hord.t = hord.eta + 1;
+        FG.simulate(0.3, () => { q.spawnAcc = -1e9; });
+        const c = q.couriers.find((cc) => cc.ord === hord);
+        ok('own courier', c && c.own, c && c.own);
+        ok('courier limit', q.freeCouriers() === 0, q.freeCouriers());
+      }
+      // mutfak düzeni: bir ocak, aynı türden bir tezgahla yer değiştirir
+      const sv0 = q.stations.find((x) => x.type === 'stove' && x.x < G.AREAS[0].div);
+      let swap = null;
+      for (let y = 1; y < G.AREAS[0].h - 1 && !swap; y++) for (let x = 1; x < G.AREAS[0].div && !swap; x++) {
+        const t = q.st[y * GW + x];
+        if (t && t.type === 'counter' && G.kitMovable(x, y) && G.kitClass(x, y) === G.kitClass(sv0.x, sv0.y)) swap = [x, y];
+      }
+      ok('swap spot', !!swap);
+      if (swap) {
+        q.kit = [[sv0.x, sv0.y, swap[0], swap[1]]];
+        q.rebuild();
+        const moved = q.st[swap[1] * GW + swap[0]];
+        ok('kitchen swap', moved && moved.type === 'stove', moved && moved.type);
+        q.kit = []; q.rebuild();
+        const back = q.st[sv0.y * GW + sv0.x];
+        ok('kitchen reset', back && back.type === 'stove', back && back.type);
+      }
       FG.Runner.quit();
       try { localStorage.removeItem(KD.SAVE_KEY); } catch (e) { /* yok */ }
       S.setLen(def, 'story');

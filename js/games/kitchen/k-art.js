@@ -964,6 +964,16 @@
         g.restore();
         return;
       }
+      case 'r_courier': {
+        // motokurye: iki teker, gövde, arkada sıcak kutu
+        for (const wx of [-24, 22]) { E(g, wx, 20, 12, 12); fl(g, INK); E(g, wx, 20, 5, 5); fl(g, '#c9ced8'); }
+        g.beginPath(); g.moveTo(-30, 12); g.lineTo(-6, 12); g.lineTo(6, -4); g.lineTo(20, -4); g.lineTo(30, 14); g.lineTo(12, 16); g.lineTo(-20, 16); g.closePath(); fl(g, '#e0552f'); st(g, 3);
+        g.beginPath(); g.moveTo(16, -4); g.lineTo(20, -24); g.lineTo(30, -26); g.lineWidth = 4; g.strokeStyle = INK; g.stroke();
+        FX.rr(g, -36, -26, 28, 26, 4); fl(g, '#ffc83d'); st(g, 3);
+        g.beginPath(); g.moveTo(-36, -15); g.lineTo(-8, -15); st(g, 2);
+        g.restore();
+        return;
+      }
       default: {
         g.restore();
         if (!FG.Art.draw(g, icon, x, y, s)) FG.Art.draw(g, 'star', x, y, s * 0.8);
@@ -999,7 +1009,7 @@
     g.strokeRect(x, y - bh, w, h + bh);
     g.beginPath(); g.moveTo(x, y + h - bh); g.lineTo(x + w, y + h - bh); g.stroke();
   }
-  const BH = { counter: 20, bar: 20, crate: 20, board: 20, stove: 20, fryer: 20, pot: 20, sink: 20, rack: 20, trash: 18, pass: 20, return: 20, wardrobe: 56, glass: 20, ayran: 20, lemon: 20, pc: 20, cabinet: 20, backdoor: 56, wall: 40, table: 12, oven: 34, dishwasher: 20, pack: 20, shelf: 20, fridge: 48, tea: 20, phone: 20, stairs: 40, gdoor: 40 };
+  const BH = { counter: 20, bar: 20, crate: 20, board: 20, stove: 20, fryer: 20, pot: 20, sink: 20, rack: 20, trash: 18, pass: 20, return: 20, wardrobe: 56, glass: 20, ayran: 20, lemon: 20, pc: 20, cabinet: 20, backdoor: 56, wall: 40, table: 12, oven: 34, dishwasher: 20, pack: 20, shelf: 20, fridge: 48, tea: 20, phone: 20, stairs: 40, gdoor: 40, ydoor: 40, ashtray: 36, bench: 18, radio: 20 };
 
   function stationSprite(type, kind, on) {
     const bh = BH[type] || 20;
@@ -1029,6 +1039,37 @@
         FX.rr(g, cx - 19, cy + 3, 14, 5, 2); fl(g, '#ffffff'); st(g, 2);
         g.beginPath(); g.moveTo(cx + 12, cy); g.lineTo(cx + 5, cy - 5); g.lineTo(cx + 5, cy + 5); g.closePath(); fl(g, '#e0443a'); st(g, 2);
         g.beginPath(); g.moveTo(cx + 12, cy); g.lineTo(cx + 19, cy - 5); g.lineTo(cx + 19, cy + 5); g.closePath(); fl(g, '#e0443a'); st(g, 2);
+        return;
+      }
+      if (type === 'radio') {
+        // dolabın üstünde eski usul bir radyo
+        block(g, x, y, w, h, bh, '#b77b4b', '#8e5a33');
+        FX.rr(g, x + 8, y - bh + 10, w - 16, h - 26, 8); fl(g, '#d0703f'); st(g, 2.5);
+        FX.rr(g, x + 13, y - bh + 15, 24, h - 36, 5); fl(g, '#4b3a35'); st(g, 2);
+        g.fillStyle = 'rgba(255,255,255,0.25)';
+        for (let i = 0; i < 4; i++) g.fillRect(x + 16, y - bh + 19 + i * 6, 18, 2.5);
+        FX.rr(g, x + 40, y - bh + 16, 13, 8, 2); fl(g, '#ffe7a8'); st(g, 1.5);
+        E(g, x + 46.5, y - bh + 34, 5, 5); fl(g, '#f4ecdc'); st(g, 2);
+        g.beginPath(); g.moveTo(x + 14, y - bh + 10); g.lineTo(x + 6, y - bh - 6); st(g, 2.5);
+        return;
+      }
+      if (type === 'bench') {
+        // ahşap bank, duvara dayalı
+        FX.rr(g, x + 2, y - bh + 14, w - 4, h - 20, 6); fl(g, '#8a5a32'); st(g, 2.5);
+        for (let i = 0; i < 3; i++) { FX.rr(g, x + 4, y - bh + 18 + i * 11, w - 8, 8, 3); fl(g, i % 2 ? '#b77b4b' : '#c48a52'); st(g, 2); }
+        FX.rr(g, x + 6, y + h - bh + 4, 6, bh - 4, 2); fl(g, '#4b3a35'); st(g, 2);
+        FX.rr(g, x + w - 12, y + h - bh + 4, 6, bh - 4, 2); fl(g, '#4b3a35'); st(g, 2);
+        return;
+      }
+      if (type === 'ashtray') {
+        // ayaklı metal kül tablası
+        E(g, cx, y + h - 4, 18, 6); fl(g, 'rgba(20,15,10,0.25)');
+        FX.rr(g, cx - 5, y - bh + 30, 10, h + bh - 36, 3); fl(g, '#6e778c'); st(g, 2.5);
+        E(g, cx, y + h - 6, 15, 5); fl(g, '#4b5263'); st(g, 2.5);
+        E(g, cx, y - bh + 28, 20, 8); fl(g, '#959db0'); st(g, 2.5);
+        E(g, cx, y - bh + 27, 14, 4.5); fl(g, '#3a3f4d');
+        g.fillStyle = '#e9e2d0'; g.fillRect(cx - 8, y - bh + 25, 7, 2.5); g.fillRect(cx + 2, y - bh + 27, 6, 2.5);
+        g.fillStyle = '#ff8a3d'; g.fillRect(cx - 8, y - bh + 25, 2, 2.5);
         return;
       }
       if (type === 'backdoor') {
@@ -1266,6 +1307,19 @@
       E(g, x + w - 15, y + h / 2 - 6, 2.5, 2.5); fl(g, '#ffc83d');
     });
   }
+  // avlu kapısı: mutfaktan arka avluya çıkan yeşil metal kapı
+  function ydoorSprite() {
+    const bh = BH.ydoor;
+    return sprite('ydoor', TS + 4, TS + bh + 4, (g) => {
+      const x = 2, y = bh + 2, w = TS, h = TS;
+      g.fillStyle = '#3a3f4d'; g.fillRect(x, y - bh, w, h);
+      FX.rr(g, x + 6, y - bh + 4, w - 12, h + bh - 12, 4); fl(g, '#3f7a63'); st(g, 2.5);
+      FX.rr(g, x + 12, y - bh + 10, w - 24, 18, 3); fl(g, 'rgba(190,230,245,0.75)'); st(g, 2);
+      g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(x + 12, y - bh + 40); g.lineTo(x + w - 12, y - bh + 40); g.moveTo(x + 12, y - bh + 52); g.lineTo(x + w - 12, y - bh + 52); g.stroke();
+      FX.rr(g, x + w - 20, y + h / 2 - 12, 9, 4, 2); fl(g, '#cdd3dc'); st(g, 1.5);
+    });
+  }
   function plantSprite() {
     return sprite('plant', TS, TS + 56, (g) => {
       const cx = TS / 2, by = TS + 46;
@@ -1335,6 +1389,6 @@
     plateBase, friesCone, glass, teaGlass, bottle, drinkIcon, bagItem, dirtyStack, cleanSet, stinkLines, cardBox, drawRobot,
     drawIng, burgerStack, plateContents, drawPlate, drawItem, dishIcon, prepIt,
     wrapLines, fitText, rrPath, panel, button, badge, stars, cloud, scissors, ribbonBand, bow, shopIcon, platBadge,
-    sprite, block, BH, stationSprite, wallSprite, fenceSprite, stairsSprite, gdoorSprite, plantSprite, posterSprite, glowSprite,
+    sprite, block, BH, stationSprite, wallSprite, fenceSprite, stairsSprite, gdoorSprite, ydoorSprite, plantSprite, posterSprite, glowSprite,
   };
 })();

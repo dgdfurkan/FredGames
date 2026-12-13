@@ -300,18 +300,12 @@
     const bb = box.querySelector('.pz-btns');
     bb.appendChild(UI.btn('Devam Et', acts.resume, { cls: 'btn primary', icon: 'play' }));
     bb.appendChild(UI.btn('Baştan Başla', acts.restart, { icon: 'restart' }));
-    const fx = UI.btn('Ses ve Titreşim', () => {}, { icon: 'volume' });
-    fx._adj = (d) => {
-      S.settings.sfx = U.clamp(Math.round((S.settings.sfx + d * 0.1) * 10) / 10, 0, 1);
-      A.vol.sfx = S.settings.sfx;
-      A.applyVolumes();
-      S.save();
-      fx.querySelector('.bt').textContent = 'Efekt Sesi: %' + Math.round(S.settings.sfx * 100);
-    };
-    fx._act = () => fx._adj(S.settings.sfx >= 1 ? -1 : 1);
-    fx.querySelector('.bt').textContent = 'Efekt Sesi: %' + Math.round(S.settings.sfx * 100);
-    bb.appendChild(fx);
     bb.appendChild(UI.btn('Oyundan Çık', acts.quit, { cls: 'btn ghost', icon: 'exit' }));
+    // ses seviyeleri oyundan çıkmadan sağ ve sol yön tuşlarıyla değişir
+    const vol = h('div', 'pz-vol');
+    vol.innerHTML = '<div class="pz-vh">Ses Seviyeleri <small>Sol ve sağ ile değiştir</small></div>';
+    for (const r of volRows(true)) vol.appendChild(r);
+    bb.parentNode.appendChild(vol);
     const cols = box.querySelector('.pz-cols');
     cols.style.gridTemplateColumns = 'repeat(' + Math.min(2, R.ctx.players.length) + ',1fr)';
     R.ctx.players.forEach((p) => {
@@ -436,35 +430,24 @@
   }
   const bars = (v) => '<span class="bar">' + Array.from({ length: 10 }, (_, i) => '<i class="' + (i < Math.round(v * 10) ? 'on' : '') + '"></i>').join('') + '</span>';
   const tog = (v) => '<span class="tg' + (v ? ' on' : '') + '">' + (v ? 'Açık' : 'Kapalı') + '</span>';
+  // dört ses satırı: ayarlarda ve duraklatma menüsünde aynısı kullanılır
+  function volRows(short) {
+    const step = (k, bus, d) => {
+      S.settings[k] = U.clamp(Math.round((S.settings[k] + d * 0.1) * 10) / 10, 0, 1);
+      A.vol[bus] = S.settings[k];
+      A.applyVolumes();
+      S.save();
+    };
+    return [
+      row('music', short ? 'Müzik ve Radyo' : 'Müzik ve Radyo', () => bars(S.settings.music), (d) => step('music', 'music', d)),
+      row('volume', 'Efektler', () => bars(S.settings.sfx), (d) => { step('sfx', 'sfx', d); A.play('coin'); }),
+      row('amb', short ? 'Ortam ve Pişirme' : 'Ortam ve Pişirme Sesleri', () => bars(S.settings.amb), (d) => { step('amb', 'amb', d); A.play('sizzleIn', { cat: 'amb' }); }),
+      row('mic', 'Anons Sesi', () => bars(S.settings.voiceVol), (d) => { step('voiceVol', 'voice', d); if (FG.VoiceTest) FG.VoiceTest(); }),
+    ];
+  }
   set.enter = () => {
     setList.innerHTML = '';
-    setList.appendChild(row('music', 'Müzik', () => bars(S.settings.music), (d) => {
-      S.settings.music = U.clamp(Math.round((S.settings.music + d * 0.1) * 10) / 10, 0, 1);
-      A.vol.music = S.settings.music;
-      A.applyVolumes();
-      S.save();
-    }));
-    setList.appendChild(row('volume', 'Efektler', () => bars(S.settings.sfx), (d) => {
-      S.settings.sfx = U.clamp(Math.round((S.settings.sfx + d * 0.1) * 10) / 10, 0, 1);
-      A.vol.sfx = S.settings.sfx;
-      A.applyVolumes();
-      S.save();
-      A.play('coin');
-    }));
-    setList.appendChild(row('amb', 'Ortam ve Pişirme Sesleri', () => bars(S.settings.amb), (d) => {
-      S.settings.amb = U.clamp(Math.round((S.settings.amb + d * 0.1) * 10) / 10, 0, 1);
-      A.vol.amb = S.settings.amb;
-      A.applyVolumes();
-      S.save();
-      A.play('sizzleIn', { cat: 'amb' });
-    }));
-    setList.appendChild(row('mic', 'Anons Sesi', () => bars(S.settings.voiceVol), (d) => {
-      S.settings.voiceVol = U.clamp(Math.round((S.settings.voiceVol + d * 0.1) * 10) / 10, 0, 1);
-      A.vol.voice = S.settings.voiceVol;
-      A.applyVolumes();
-      S.save();
-      if (FG.VoiceTest) FG.VoiceTest();
-    }));
+    for (const r of volRows(false)) setList.appendChild(r);
     const keysRow = row('keyboard', 'Klavye Tuşları', () => '<span class="opt"><span class="on">' + esc(keysPresetName()) + '</span></span><span class="go">' + ico('next') + '</span>', () => {}, () => UI.show('keys', { from: 'settings' }));
     setList.appendChild(keysRow);
     const phRow = row('phone', 'Telefonu Kol Yap', () => {

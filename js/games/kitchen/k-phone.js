@@ -110,6 +110,17 @@
         g.restore(); return;
       }
       case 'reviews': { FG.Art.star(g, x, y, s * 0.72); return; }
+      case 'hours': {
+        // dükkan tabelası: açık yazan asılı levha
+        g.save(); g.translate(x, y);
+        g.beginPath(); g.moveTo(-18 * k, -26 * k); g.lineTo(0, -40 * k); g.lineTo(18 * k, -26 * k); st(g, 3);
+        E(g, 0, -40 * k, 4 * k, 4 * k); fl(g, '#ffc83d'); st(g, 2);
+        FX.rr(g, -38 * k, -26 * k, 76 * k, 46 * k, 8 * k); fl(g, '#fff1d6'); st(g, 3);
+        FX.text(g, 'AÇIK', 0, -3 * k, 24 * k, '#1d6b3f', { weight: 900, shadow: false });
+        E(g, 22 * k, 30 * k, 14 * k, 14 * k); fl(g, '#ffffff'); st(g, 3);
+        g.beginPath(); g.moveTo(22 * k, 30 * k); g.lineTo(22 * k, 21 * k); g.moveTo(22 * k, 30 * k); g.lineTo(29 * k, 33 * k); st(g, 2.5);
+        g.restore(); return;
+      }
     }
   }
 
@@ -205,7 +216,7 @@
       g.fillStyle = 'rgba(0,0,0,0.08)'; g.save(); g.translate(0, 8); g.fill(); g.restore();
       g.fillStyle = '#ffffff'; g.fill(); g.lineWidth = 2; g.strokeStyle = LINE; g.stroke();
       T(g, this.story ? fitText(g, this.name, rw - 60, 28, 800, true) : 'Mutfak Kaosu', rw / 2, 42, 28);
-      T(g, 'Gün Sonu Raporu · 23:40', rw / 2, 74, 17, MUTED, { weight: 700 });
+      T(g, 'Gün Sonu Raporu · ' + this.clockText(this.closeH + 0.67), rw / 2, 74, 17, MUTED, { weight: 700 });
       g.setLineDash([6, 6]); g.beginPath(); g.moveTo(24, 96); g.lineTo(rw - 24, 96); st(g, 2, LINE); g.setLineDash([]);
       rows.forEach(([n, v], i) => {
         const y = 126 + i * 44;
@@ -365,7 +376,14 @@
         const sel = focus && ui.sel === i;
         card(g, x, y, w, h, sel, app.col);
         FX.rr(g, x + 18, y + 18, 84, 84, 20); g.fillStyle = open ? '#f6ead3' : '#e7e3dc'; g.fill();
-        g.save(); if (!open) g.globalAlpha = 0.45; shopIcon(g, u.icon, x + 60, y + 60, 64, this.gt); g.restore();
+        g.save(); if (!open) g.globalAlpha = 0.45;
+        if (u.plat && D.PLAT[u.plat]) {
+          // platform kartı: markanın rengiyle kısa ad rozeti (logo çizilmez)
+          const pl = D.PLAT[u.plat];
+          FX.rr(g, x + 28, y + 28, 64, 64, 16); g.fillStyle = pl.col; g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke();
+          FX.text(g, pl.short, x + 60, y + 61, 26, pl.ink, { body: true, weight: 900, shadow: false });
+        } else shopIcon(g, u.icon, x + 60, y + 60, 64, this.gt);
+        g.restore();
         if (!open) FG.Icons.draw(g, 'lock', x + 92, y + 92, 24, INK, 2.6);
         TL(g, fitText(g, u.n, w - 140, 24, 800, true), x + 120, y + 40, 24);
         TL(g, max === 1 ? (lv ? 'Açık' : 'Kapalı') : 'Seviye ' + lv + ' / ' + max, x + 120, y + 72, 18, MUTED);
@@ -698,6 +716,58 @@
       this.phoneHint(g, (ui.sel === 0 ? 'Sol / Sağ: Oyuncu' : 'Sol / Sağ: Değiştir' + (anyPrice ? ' · A: Satın Al' : '')) + ' · Yukarı / Aşağı: Satır · B: Ana Ekran');
     },
 
+    // ---------- dükkan: saatler ve radyo ----------
+    ph_hours(g, ui, app) {
+      this.appHeader(g, app, 'Çalışma saatleri ve salonda çalan müzik');
+      const lx = SX + 60, lw = 760;
+      // sol: günün yoğunluk eğrisi ve açık kalınan saatler
+      card(g, lx, TOP - 10, lw, BOT - TOP - 10, false);
+      TL(g, 'Günün Yoğunluğu', lx + 30, TOP + 30, 24, INK, { body: false });
+      TL(g, 'Müşteri öğlen ve akşam yemeğinde yoğunlaşır, gece yarısına doğru azalır', lx + 30, TOP + 64, 17, MUTED);
+      const gx = lx + 40, gw = lw - 80, gy = TOP + 300, gh = 190, h0 = 7, h1 = 26;
+      const X = (h) => gx + ((h - h0) / (h1 - h0)) * gw;
+      g.fillStyle = 'rgba(47,111,168,0.12)'; g.fillRect(X(this.openH), gy - gh, X(this.closeH) - X(this.openH), gh);
+      g.beginPath();
+      for (let h = h0; h <= h1; h += 0.1) { const y = gy - Math.min(1.7, D.rush(h)) / 1.7 * gh; if (h === h0) g.moveTo(X(h), y); else g.lineTo(X(h), y); }
+      g.lineWidth = 4; g.strokeStyle = '#e07a2c'; g.stroke();
+      g.beginPath(); g.moveTo(gx, gy); g.lineTo(gx + gw, gy); st(g, 2, LINE);
+      for (let h = 8; h <= 26; h += 3) T(g, String(h % 24).padStart(2, '0') + ':00', X(h), gy + 24, 15, MUTED);
+      for (const h of [this.openH, this.closeH]) { g.beginPath(); g.moveTo(X(h), gy - gh - 6); g.lineTo(X(h), gy + 6); st(g, 3, '#2f6fa8'); }
+      T(g, 'Açık', (X(this.openH) + X(this.closeH)) / 2, gy - gh - 18, 17, '#2f6fa8');
+      const hrs = this.closeH - this.openH;
+      const bills = this.billsFor(hrs);
+      const facts = [
+        ['Açık kalma', hrs + ' saat'],
+        ['Günlük fatura', '≈ ' + this.fmt(bills)],
+        ['Personel mesaisi', hrs > 12 ? '%' + Math.round((hrs / 12 - 1) * 100) + ' fazla mesai' : 'Normal'],
+        ['Son müşteri', this.clockText(D.lastSeat(this.closeH))],
+      ];
+      facts.forEach(([n, v], i) => {
+        const y = gy + 76 + i * 46;
+        TL(g, n, lx + 40, y, 20, MUTED);
+        TR(g, v, lx + lw - 40, y, 21, INK);
+      });
+      // sağ: ayarlar
+      const rx = lx + lw + 40, rw = SX + SW - 60 - rx, rh = 150;
+      const rows = [
+        ['Açılış', this.clockText(this.openH), 'Erken açınca kahvaltıcılar da gelir'],
+        ['Kapanış', this.clockText(this.closeH), 'Geç kapanınca gece müşterisi gelir, fatura artar'],
+        ['Salon Radyosu', D.RID_RADIO[this.radio].n, K.Radio.label() === D.RID_RADIO[this.radio].n ? D.RID_RADIO[this.radio].d : K.Radio.label()],
+      ];
+      rows.forEach(([n, v, sub], i) => {
+        const y = TOP - 10 + i * (rh + 14), sel = ui.sel === i;
+        card(g, rx, y, rw, rh, sel, app.col, 18);
+        TL(g, n, rx + 28, y + 34, 19, MUTED);
+        T(g, v, rx + rw / 2, y + 80, 34, INK, { body: false });
+        T(g, sub, rx + rw / 2, y + 122, 16, MUTED);
+        if (sel) arrows(g, rx + rw / 2, y + 80, rw - 80, true);
+      });
+      const ny = TOP - 10 + 3 * (rh + 14) + 6;
+      TL(g, 'Canlı radyolar internetten çalar. Bağlantı yoksa Fred FM çalar.', rx + 6, ny + 14, 16, MUTED);
+      TL(g, 'Salondaki radyoya A ile basarak da istasyon değişir.', rx + 6, ny + 40, 16, MUTED);
+      this.phoneHint(g, 'Yukarı / Aşağı: Satır · Sol / Sağ: Değiştir · B: Ana Ekran');
+    },
+
     // ---------- yorumlar ----------
     ph_reviews(g, ui, app) {
       const R = this.reviews;
@@ -728,6 +798,7 @@
 
     // ---------- masa yerleşimi: tam ekran plan ----------
     drawDesign(g) {
+      if (this.ui.area === 'kit') return this.drawKitDesign(g);
       const ui = this.ui, aid = ui.area, ar = G.AREAS[aid];
       const v = this.fullView(aid);
       v.y = 120; v.h = H - 120 - 90;
@@ -766,22 +837,81 @@
       g.fillStyle = 'rgba(16,18,30,0.96)'; g.fillRect(0, 0, W, 112);
       TL(g, 'Masa Yerleşimi · ' + ar.n, 40, 44, 34, CREAM, { body: false });
       TL(g, ui.cnt + ' masa · Masaları taşı, iki ya da dört kişilik yap', 42, 84, 20, 'rgba(244,236,220,0.6)');
-      if (ui.areas.length > 1) {
-        let x = W - 40;
-        for (let i = ui.areas.length - 1; i >= 0; i--) {
-          const a2 = G.AREAS[ui.areas[i]], on = a2.id === aid;
-          g.font = FX.font(20, 800, true);
-          const w = g.measureText(a2.short).width + 36;
-          x -= w;
-          FX.rr(g, x, 36, w, 44, 22); g.fillStyle = on ? '#ffc83d' : 'rgba(244,236,220,0.1)'; g.fill();
-          T(g, a2.short, x + w / 2, 59, 20, on ? INK : CREAM);
-          x -= 12;
-        }
-      }
+      this.designTabs(g);
       g.fillStyle = 'rgba(16,18,30,0.96)'; g.fillRect(0, H - 90, W, 90);
       const hint = ui.moving ? 'Yön tuşları: Taşı · X: 2 / 4 Kişilik · A: Yerleştir · B: Vazgeç' : 'Yön tuşları: Masa Seç · A: Taşı' + (ui.areas.length > 1 ? ' · Y: Sonraki Alan' : '') + ' · X: Varsayılana Dön · B: Telefona Dön';
       T(g, hint, W / 2, H - 45, 24, CREAM);
       if (ui.moving && ui.bad) T(g, ui.bad, W / 2, 150, 26, '#ffffff', { stroke: '#b3261e', sw: 8 });
+      if (this.toastMsg) {
+        const t = this.toastMsg;
+        g.save(); g.globalAlpha = Math.min(1, t.t * 4);
+        T(g, t.text, W / 2, H - 140, 28, '#ffffff', { stroke: t.ok ? '#1d6b3f' : '#b3261e', sw: 8 });
+        g.restore();
+      }
+    },
+    designTabs(g) {
+      const ui = this.ui;
+      let x = W - 40;
+      for (let i = ui.areas.length - 1; i >= 0; i--) {
+        const id = ui.areas[i], on = id === ui.area;
+        const n = id === 'kit' ? 'Mutfak' : G.AREAS[id].short;
+        g.font = FX.font(20, 800, true);
+        const w = g.measureText(n).width + 36;
+        x -= w;
+        FX.rr(g, x, 36, w, 44, 22); g.fillStyle = on ? '#ffc83d' : 'rgba(244,236,220,0.1)'; g.fill();
+        T(g, n, x + w / 2, 59, 20, on ? INK : CREAM);
+        x -= 12;
+      }
+    },
+    // mutfak düzeni: imleç bir istasyonda durur, A ile alınır, aynı türden bir yere A ile bırakılınca yer değiştirir
+    drawKitDesign(g) {
+      const ui = this.ui, A0 = G.AREAS[0];
+      const kw = A0.div * TS, kh = A0.h * TS;
+      const v = this.fullView(0);
+      v.y = 120; v.h = H - 120 - 90;
+      v.w = Math.round(W * 0.64);
+      v.z = Math.min(v.w / (kw + 80), v.h / (kh + 80));
+      v.cx = kw / 2; v.cy = kh / 2 - 20;
+      g.fillStyle = '#12141d'; g.fillRect(0, 0, W, H);
+      this.drawView(g, v, false);
+      g.save();
+      g.beginPath(); g.rect(v.x, v.y, v.w, v.h); g.clip();
+      this.viewTransform(g, v);
+      // salon tarafını karart: düzenlenen yalnızca mutfak
+      g.fillStyle = 'rgba(18,20,29,0.82)'; g.fillRect(kw + 4, -200, A0.w * TS, kh + 400);
+      const gc = ui.grab && G.kitClass(ui.grab[0], ui.grab[1]);
+      for (let y = 0; y < A0.h; y++) for (let x = 0; x < A0.div; x++) {
+        if (!G.kitMovable(x, y)) continue;
+        const ok = ui.grab && G.kitClass(x, y) === gc;
+        g.lineWidth = 2; g.strokeStyle = ok ? 'rgba(47,191,113,0.7)' : 'rgba(255,255,255,0.22)';
+        FX.rr(g, x * TS + 5, y * TS - 15, TS - 10, TS - 10, 8); g.stroke();
+      }
+      const box = (x, y, col, w) => { g.save(); g.lineWidth = w; g.strokeStyle = col; g.globalAlpha = 0.75 + 0.25 * Math.sin(this.gt * 6); FX.rr(g, x * TS + 3, y * TS - 17, TS - 6, TS - 6, 10); g.stroke(); g.restore(); };
+      if (ui.grab) box(ui.grab[0], ui.grab[1], '#2fbf71', 6);
+      box(ui.cur[0], ui.cur[1], '#ffc83d', 6);
+      g.restore();
+      // seçilen parçanın adı
+      const nm = (x, y) => { const s = this.st[y * G.GW + x]; if (!s) return ''; return s.type === 'crate' ? this.nameOf(s.kind) + ' Kasası' : (K.ST_NAME[s.type] || 'Tezgah'); };
+      const px = W * 0.66, pw = W - px - 50;
+      card(g, px, 150, pw, 360, false);
+      TL(g, 'Seçili', px + 28, 194, 18, MUTED);
+      TL(g, fitText(g, nm(ui.cur[0], ui.cur[1]), pw - 56, 34, 900, false), px + 28, 240, 34, INK, { body: false });
+      TL(g, G.kitClass(ui.cur[0], ui.cur[1]) === 'wall' ? 'Duvar dibinde' : 'Ortadaki tezgahlarda', px + 28, 280, 18, MUTED);
+      if (ui.grab) {
+        TL(g, 'Taşınan', px + 28, 340, 18, '#1d6b3f');
+        TL(g, fitText(g, nm(ui.grab[0], ui.grab[1]), pw - 56, 28, 900, false), px + 28, 380, 28, INK, { body: false });
+        TL(g, 'Yeşil çerçeveli bir yere bırak', px + 28, 418, 18, MUTED);
+      } else {
+        const lines = wrapLines(g, 'Ocakları, fritözü ve kasaları en çok kullandığın yere taşı. Duvar dibindekiler duvar dibinde, adalardakiler adalarda kalır.', pw - 56, 18, 800);
+        lines.slice(0, 4).forEach((l, i) => TL(g, l, px + 28, 340 + i * 26, 18, MUTED));
+      }
+      g.fillStyle = 'rgba(16,18,30,0.96)'; g.fillRect(0, 0, W, 112);
+      TL(g, 'Mutfak Düzeni', 40, 44, 34, CREAM, { body: false });
+      TL(g, (this.kit.length ? this.kit.length + ' değişiklik' : 'İlk hâli') + ' · İstasyonların yerini değiştir', 42, 84, 20, 'rgba(244,236,220,0.6)');
+      this.designTabs(g);
+      g.fillStyle = 'rgba(16,18,30,0.96)'; g.fillRect(0, H - 90, W, 90);
+      const hint = ui.grab ? 'Yön tuşları: Yer seç · A: Buraya koy · B: Vazgeç' : 'Yön tuşları: Parça seç · A: Al · Y: Sonraki Alan · X: İlk Hâline Döndür · B: Telefona Dön';
+      T(g, hint, W / 2, H - 45, 24, CREAM);
       if (this.toastMsg) {
         const t = this.toastMsg;
         g.save(); g.globalAlpha = Math.min(1, t.t * 4);

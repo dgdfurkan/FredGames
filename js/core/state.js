@@ -18,6 +18,8 @@
     DEFAULT_NAMES: ['Oyuncu 1', 'Oyuncu 2', 'Oyuncu 3', 'Oyuncu 4'],
     players: [null, null, null, null],
     profiles: [null, null, null, null],
+    // cihaza bağlı profil: telefon, kol ya da klavye yarısı kime aitse onun adı ve karakteri gelir
+    devProfiles: {},
     mode: 'ffa', // ffa | couples | gender
     pairing: 0,
     standings: [0, 0, 0, 0],
@@ -30,6 +32,7 @@
     try {
       const d = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
       if (Array.isArray(d.profiles)) S.profiles = d.profiles.slice(0, 4).concat([null, null, null, null]).slice(0, 4);
+      if (d.devProfiles && typeof d.devProfiles === 'object' && !Array.isArray(d.devProfiles)) S.devProfiles = d.devProfiles;
       if (d.settings) Object.assign(S.settings, d.settings);
       if (!S.settings.len || typeof S.settings.len !== 'object') S.settings.len = {};
       if (!S.settings.opt || typeof S.settings.opt !== 'object') S.settings.opt = {};
@@ -54,7 +57,7 @@
   S.save = function () {
     try {
       localStorage.setItem(LS_KEY, JSON.stringify({
-        profiles: S.profiles, settings: S.settings, standings: S.standings, teamWins: S.teamWins, history: S.history.slice(-30),
+        profiles: S.profiles, devProfiles: S.devProfiles, settings: S.settings, standings: S.standings, teamWins: S.teamWins, history: S.history.slice(-30),
       }));
     } catch (e) { /* depolama kapalı olabilir */ }
   };
@@ -74,10 +77,23 @@
     };
   }
 
+  // Cihazın kalıcı anahtarı: telefonun kendi kimliği, kolun modeli ve sırası, klavyenin yarısı
+  S.devKey = function (id) {
+    const I = FG.Input;
+    const c = I && I.devs ? I.devs.get(id) : null;
+    if (!c) return String(id);
+    if (c.phone) return c.id;
+    if (c.type === 'pad') return 'gp:' + String(c.gpId || '').slice(0, 60) + '#' + (c.index | 0);
+    return c.id;
+  };
   S.join = function (deviceId, wantSlot) {
     let slot = wantSlot != null && !S.players[wantSlot] ? wantSlot : S.players.findIndex((p) => !p);
     if (slot < 0) return null;
-    const prof = S.profiles[slot] || {};
+    // önce bu cihazı en son kullanan kişinin profili; yoksa sıranın profili, ama başka bir
+    // cihaza aitse değil: yeni bağlanan telefon başkasının adıyla başlamasın
+    const key = S.devKey(deviceId);
+    const sp = S.profiles[slot];
+    const prof = S.devProfiles[key] || (sp && (!sp.dev || sp.dev === key) ? sp : null) || {};
     const p = {
       slot,
       device: deviceId,
@@ -102,7 +118,14 @@
     S.players[slot] = null;
   };
   S.remember = function (p) {
-    S.profiles[p.slot] = { name: p.name, look: { sp: p.look.sp, hat: p.look.hat }, color: p.color, gender: p.gender };
+    const key = S.devKey(p.device);
+    const prof = { name: p.name, look: { sp: p.look.sp, hat: p.look.hat }, color: p.color, gender: p.gender };
+    S.profiles[p.slot] = Object.assign({ dev: key }, prof);
+    // en çok 16 cihaz hatırlanır, en eskisi düşer
+    delete S.devProfiles[key];
+    S.devProfiles[key] = prof;
+    const keys = Object.keys(S.devProfiles);
+    for (let i = 0; i < keys.length - 16; i++) delete S.devProfiles[keys[i]];
     S.save();
   };
   // Oyuncuyu bir sonraki/önceki sıraya taşır; doluysa yer değiştirir

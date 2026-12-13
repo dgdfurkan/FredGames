@@ -374,6 +374,13 @@ canvas#gl { display: none; }
 .pause .kicker { color: var(--tomato); }
 .pause h2 { font-size: 66px; line-height: 1; margin: 8px 0 10px; }
 .pause .pz-btns { display: flex; flex-direction: column; gap: 4px; }
+.pause .pz-vol { display: flex; flex-direction: column; gap: 6px; margin-top: 18px; }
+.pause .pz-vh { font-family: var(--display); font-weight: 700; font-size: 22px; color: var(--ink); margin-bottom: 2px; }
+.pause .pz-vh small { font-family: var(--body); font-weight: 700; font-size: 16px; opacity: 0.55; margin-left: 8px; }
+.pause .pz-vol .set-row { height: 48px; font-size: 21px; gap: 12px; padding: 0 14px 0 8px; box-shadow: 0 3px 0 var(--ink); border-width: 3px; }
+.pause .pz-vol .set-row .bi { width: 32px; height: 32px; font-size: 20px; }
+.pause .pz-vol .set-row .bar { gap: 4px; }
+.pause .pz-vol .set-row .bar i { width: 15px; height: 22px; }
 .pause .pz-r { flex: 1; min-width: 0; }
 .pause .pz-cols { display: grid; gap: 16px; }
 .hcol.mini .hh img { width: 52px; height: 52px; }

@@ -255,7 +255,15 @@
     else if (ctx.s === 'game') hint = ctx.g || 'Oyunda';
     else if (ctx.s === 'pause') hint = 'Oyun duraklatıldı';
     else hint = 'Oyuncu ' + (you.slot + 1);
+    if (now() < noteUntil) return;
     $('phint').textContent = hint;
+  }
+  // üst çubukta kısa bir not: birkaç saniye sonra olağan yazıya döner
+  let noteUntil = 0;
+  function toast(msg) {
+    noteUntil = now() + 4500;
+    $('phint').textContent = msg;
+    setTimeout(() => { noteUntil = 0; header(); }, 4600);
   }
 
   // =========================================================
@@ -417,8 +425,8 @@
     // gerçek koldaki gibi: kenara dayanınca ve yön değişince hafif tık
     const edge = mag > 0.92;
     const sec = mag > 0.6 ? Math.round(Math.atan2(ky, kx) / (Math.PI / 4)) & 7 : -1;
-    if (edge && !p.edge) vibe(9);
-    else if (sec >= 0 && p.sec >= 0 && sec !== p.sec && edge) vibe(5);
+    if (edge && !p.edge) vibe(24);
+    else if (sec >= 0 && p.sec >= 0 && sec !== p.sec && edge) vibe(VMIN);
     p.edge = edge;
     p.sec = sec;
     dirty = true;
@@ -430,7 +438,7 @@
     if (ui) {
       pointers.set(e.pointerId, { kind: 'ui', el: ui });
       ui.classList.add('on');
-      vibe(6);
+      vibe(VMIN);
       e.preventDefault();
       return;
     }
@@ -446,7 +454,7 @@
       pointers.set(e.pointerId, p);
       p.edge = false;
       p.sec = -1;
-      vibe(6);
+      vibe(VMIN);
       moveStick(p, lx, ly);
       push(true);
       e.preventDefault();
@@ -603,28 +611,37 @@
       lab.remove();
     } catch (e) { /* desteklenmiyor */ }
   }
+  // Telefon motorları 20 ms'den kısa titreşimde dönmeye fırsat bulmaz, hiç hissedilmez.
+  // Bu yüzden her titreşim en az VMIN sürer; desende titreşen adımlar da öyle.
+  const VMIN = 22;
+  let vibeWarned = false;
   function vibe(pattern) {
     if (!hapticsOn) return;
     if (canVibe) {
       // tarayıcı, ilk dokunuştan önceki titreşimi engeller ve uyarı basar
       if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
-      try { navigator.vibrate(pattern); } catch (e) { /* desteklenmiyor */ }
+      const pat = Array.isArray(pattern) ? pattern.map((v, i) => (i % 2 ? Math.max(0, v | 0) : Math.max(VMIN, v | 0))) : Math.max(VMIN, pattern | 0);
+      let ok = true;
+      try { ok = navigator.vibrate(pat); } catch (e) { ok = false; }
+      // tarayıcı izin vermediyse bir kez söyle: çoğunlukla telefonun dokunma titreşimi kapalıdır
+      if (ok === false && !vibeWarned && navigator.userActivation && navigator.userActivation.hasBeenActive) {
+        vibeWarned = true;
+        toast('Titreşim çalışmadı: telefonun ayarlarında dokunma titreşimini aç');
+      }
     } else if (iosTap && pointers.size) iosTick();
   }
-  // oyundan gelen sarsıntı: telefon motorunun gücü ayarlanamaz, güç aç-kapa sıklığıyla verilir
+  // oyundan gelen sarsıntı: telefon motorunun gücü ayarlanamaz, güç süreyle verilir
   let rumbleUntil = 0;
   function rumble(ms, s) {
     if (!canVibe || !hapticsOn) return;
     const t = now();
     if (t < rumbleUntil - 40 && s < 0.7) return; // güçlü sarsıntı zayıfı ezer, tersi değil
-    rumbleUntil = t + ms;
-    if (s >= 0.7) return vibe(ms);
-    const on = Math.round(5 + 12 * s), off = Math.round(16 - 12 * s);
-    const pat = [];
-    for (let left = ms; left > 0 && pat.length < 40; left -= on + off) pat.push(Math.min(on, left), off);
-    vibe(pat);
+    const d = s >= 0.7 ? Math.max(45, ms) : Math.max(28, Math.round(ms * (0.35 + s * 0.5)));
+    rumbleUntil = t + d;
+    // güçlü sarsıntı iki vuruşla daha belirgin hissedilir
+    vibe(s >= 0.85 && d > 160 ? [Math.round(d * 0.55), 40, Math.round(d * 0.4)] : d);
   }
-  const FB_VIBE = [16, 11, 11, 11];
+  const FB_VIBE = [34, 28, 26, 26];
   function pressFx(added) {
     let face = -1;
     for (const b of L.btn) {
@@ -637,13 +654,13 @@
         );
       }
     }
-    vibe(face >= 0 ? FB_VIBE[face] : 8);
+    vibe(face >= 0 ? FB_VIBE[face] : 24);
   }
   function setHaptics(on) {
     hapticsOn = on;
     store.set('fgpad.vib', on ? '1' : '0');
     $('vibb').classList.toggle('off', !on);
-    if (on) vibe(18);
+    if (on) vibe([40, 60, 40]);
   }
 
   // ---------- Tam ekran ve yatay kilit ----------
@@ -686,7 +703,7 @@
   function uiAct(which) {
     if (which === 'orient') {
       setOrient(orient === 'h' ? 'v' : 'h');
-      vibe(12);
+      vibe(26);
     } else if (which === 'vib') setHaptics(!hapticsOn);
     else if (which === 'fs') {
       if (isFull()) exitFull();

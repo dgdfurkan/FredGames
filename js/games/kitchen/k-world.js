@@ -17,10 +17,42 @@
     for (const a of AREAS) r += (y < a.h ? a.map[y] : ' '.repeat(a.w)) + ' '.repeat(GAP);
     ROWS.push(r.slice(0, GW));
   }
+  const BASE_ROWS = ROWS.slice();
+  // her istasyonun ilk haritadaki sırası: hangi ocağın açık olduğu bu sıraya göre belirlenir.
+  // yer değiştirince sıra da parçayla birlikte taşınır, böylece açık ocak taşındığı yerde açık kalır.
+  const RANK = [];
   const CH = (x, y) => (x < 0 || y < 0 || x >= GW || y >= GH ? ' ' : ROWS[y][x]);
-  const HALL = { ',': 1, ';': 1, ':': 1, '_': 1 };
-  const ST = { W: 'pc', O: 'stove', R: 'fryer', I: 'oven', U: 'pot', K: 'board', S: 'sink', M: 'dishwasher', D: 'rack', Q: 'trash', P: 'pack', C: 'counter', X: 'pass', V: 'return', H: 'shelf', Z: 'wardrobe', k: 'backdoor', G: 'glass', A: 'ayran', N: 'lemon', T: 'tea', f: 'fridge', J: 'cabinet', L: 'phone' };
+  const HALL = { ',': 1, ';': 1, ':': 1, '_': 1, '~': 1 };
+  // mutfak düzeni: oyuncunun yer değiştirdiği istasyonlar haritaya işlenir (mutfak 0. sütundan başlar)
+  const applyKitchen = (swaps) => {
+    for (let y = 0; y < GH; y++) ROWS[y] = BASE_ROWS[y];
+    if (!RANK.length) {
+      const seen = {};
+      for (let y = 0; y < GH; y++) { RANK.push([]); for (let x = 0; x < GW; x++) { const c = BASE_ROWS[y][x]; seen[c] = (seen[c] || 0) + 1; RANK[y].push(seen[c]); } }
+    }
+    const rank = RANK.map((r) => r.slice());
+    for (const [x1, y1, x2, y2] of swaps || []) {
+      if (!kitMovable(x1, y1) || !kitMovable(x2, y2) || kitClass(x1, y1) !== kitClass(x2, y2)) continue;
+      const a = ROWS[y1][x1], b = ROWS[y2][x2];
+      const put = (x, y, c) => { ROWS[y] = ROWS[y].slice(0, x) + c + ROWS[y].slice(x + 1); };
+      put(x1, y1, b); put(x2, y2, a);
+      const r = rank[y1][x1]; rank[y1][x1] = rank[y2][x2]; rank[y2][x2] = r;
+    }
+    return rank;
+  };
+  // taşınabilir mutfak parçası: duvar, kapı, servis penceresi ve raf hariç her istasyon ve kasa
+  const KIT_FIXED = { '#': 1, '+': 1, X: 1, V: 1, H: 1, '!': 1, '.': 1, ' ': 1 };
+  const kitMovable = (x, y) => {
+    const a = AREAS[0];
+    if (x < 0 || y < 0 || x >= a.div || y >= a.h) return false;
+    const c = CH(x, y);
+    return !KIT_FIXED[c] && !(c === 'k' && y === a.h - 1);
+  };
+  // duvara dayalı parçalar kendi aralarında, ortadaki adalar kendi aralarında yer değiştirir
+  const kitClass = (x, y) => (x === 0 || y === 0 || y === AREAS[0].h - 1 ? 'wall' : 'island');
+  const ST = { '@': 'radio', '*': 'ashtray', '=': 'bench', W: 'pc', O: 'stove', R: 'fryer', I: 'oven', U: 'pot', K: 'board', S: 'sink', M: 'dishwasher', D: 'rack', Q: 'trash', P: 'pack', C: 'counter', X: 'pass', V: 'return', H: 'shelf', Z: 'wardrobe', k: 'backdoor', G: 'glass', A: 'ayran', N: 'lemon', T: 'tea', f: 'fridge', J: 'cabinet', L: 'phone' };
   const WALLS = { '#': 1, h: 1, w: 1, g: 1, r: 1 };
+  const DOOR_CH = { Y: 1, B: 1, '!': 1 };
   const CRATE_CH = 'abcdefghijklmnopq';
   const tc = (t) => (t + 0.5) * TS;
   const tileOf = (v) => Math.floor(v / TS);
@@ -40,26 +72,27 @@
   };
   const PORTALS = D.PORTALS.map((p) => ({ a: p.a[0], b: p.b[0], ta: [AREAS[p.a[0]].gx + p.a[1], p.a[2]], tb: [AREAS[p.b[0]].gx + p.b[1], p.b[2]], fa: front(...p.a), fb: front(...p.b) }));
   // süs bitkileri ve ağaçlar (alan koordinatı)
-  const DECO = { 0: [[28, 13, 'plant'], [15, 12, 'plant']], 1: [[22, 1, 'tree'], [22, 13, 'tree'], [12, 13, 'flowers'], [17, 13, 'flowers']], 2: [[1, 13, 'plant'], [22, 13, 'plant']], 3: [[22, 1, 'planter'], [22, 13, 'planter'], [1, 13, 'planter']] };
+  const DECO = { 0: [[28, 13, 'plant'], [15, 12, 'plant']], 1: [[22, 1, 'tree'], [22, 13, 'tree'], [12, 13, 'flowers'], [17, 13, 'flowers']], 2: [[1, 13, 'plant'], [22, 13, 'plant']], 3: [[22, 1, 'planter'], [22, 13, 'planter'], [1, 13, 'planter']], 4: [[1, 6, 'plant'], [9, 5, 'tree'], [4, 6, 'flowers'], [6, 6, 'flowers'], [9, 2, 'planter']] };
   const KLAMPS = [[6, 2], [6, 6], [6, 10], [2, 12], [10, 12]];
 
-  K.G = { AREAS, GW, GH, ROWS, CH, tc, tileOf, areaAt, PORTALS, ENTRY, QUEUE, BACKDOOR, HUD };
+  K.G = { AREAS, GW, GH, ROWS, CH, tc, tileOf, areaAt, PORTALS, ENTRY, QUEUE, BACKDOOR, HUD, DOOR_CH, applyKitchen, kitMovable, kitClass, YARD: D.YARD };
 
   const World = {
     lv(id) { return (this.up && this.up[id]) | 0; },
     // yağmurlu günde bahçe kapalı
-    areaOpen(a) { return a === 0 || (D.AREA_UP[a] && this.lv(D.AREA_UP[a]) >= 1 && !(a === 1 && this.event && this.event.id === 'rain')); },
-    tableCount(a) { return a === 0 ? 4 + this.lv('tables0') : this.areaOpen(a) ? 4 + this.lv('tables' + a) : 0; },
+    areaOpen(a) { return a === 0 || a === D.YARD || (D.AREA_UP[a] && this.lv(D.AREA_UP[a]) >= 1 && !(a === 1 && this.event && this.event.id === 'rain')); },
+    tableCount(a) { return a === 0 ? 4 + this.lv('tables0') : a === D.YARD ? 0 : this.areaOpen(a) ? 4 + this.lv('tables' + a) : 0; },
     defaultLayout(a) { return AREAS[a].tables.map((t) => t.slice()); },
 
     // ---------- kurulum ----------
     buildWorld() {
+      const rank = applyKitchen(this.kit);
+      this._rows = null;
       const N = GW * GH;
       this.st = new Array(N).fill(null);
       this.obj = new Array(N).fill(null);
       this.deco = new Map();
       this.stations = [];
-      const slot = {};
       const count = {
         stove: D.stoveCount(this.lv('stove')), fryer: D.fryerCount(this.lv('fryer')), oven: D.ovenCount(this.lv('oven')),
         board: D.boardCount(this.lv('knife')), pot: D.potCount(this.lv('pot')), sink: D.sinkCount(this.lv('sink')),
@@ -77,13 +110,15 @@
         else if (ST[ch]) {
           let type = ST[ch];
           if (count[type] != null) {
-            slot[type] = (slot[type] || 0) + 1;
-            if (slot[type] > count[type]) type = ch === 'f' || ch === 'T' ? 'bar' : 'counter';
+            // aynı harfli istasyonların ilk haritadaki sırası (taşınsa da değişmez)
+            const n = rank[y][x];
+            if (n > count[type]) type = ch === 'f' || ch === 'T' ? 'bar' : 'counter';
           }
           s = { type };
         } else if (WALLS[ch]) s = { type: 'wall', kind: ch };
         else if (ch === 'Y') s = { type: 'stairs' };
         else if (ch === 'B') s = { type: 'gdoor' };
+        else if (ch === '!') s = { type: 'ydoor' };
         else if (ch === 'E' || ch === '+') s = null;
         if (!s) continue;
         s.x = x; s.y = y; s.area = aid; s.item = null;
@@ -95,13 +130,13 @@
         }
         this.initStation(s);
         this.st[y * GW + x] = s;
-        if (s.type !== 'wall' && s.type !== 'stairs' && s.type !== 'gdoor') this.stations.push(s);
+        if (s.type !== 'wall' && s.type !== 'stairs' && s.type !== 'gdoor' && s.type !== 'ydoor') this.stations.push(s);
       }
       // duvar komşulukları
       for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
         const s = this.st[y * GW + x];
         if (!s || s.type !== 'wall') continue;
-        const same = (xx, yy) => { const q = xx >= 0 && yy >= 0 && xx < GW && yy < GH && this.st[yy * GW + xx]; return !!q && (q.type === 'wall' || q.type === 'stairs' || q.type === 'gdoor') && (q.type !== 'wall' || (q.kind === '#') === (s.kind === '#')); };
+        const same = (xx, yy) => { const q = xx >= 0 && yy >= 0 && xx < GW && yy < GH && this.st[yy * GW + xx]; return !!q && (q.type === 'wall' || q.type === 'stairs' || q.type === 'gdoor' || q.type === 'ydoor') && (q.type !== 'wall' || (q.kind === '#') === (s.kind === '#')); };
         s.mask = (same(x - 1, y) ? 1 : 0) | (same(x + 1, y) ? 2 : 0) | (same(x, y - 1) ? 4 : 0) | (same(x, y + 1) ? 8 : 0);
       }
       const of = (t) => this.stations.filter((s) => s.type === t);
@@ -117,6 +152,7 @@
       this.phoneSt = of('phone')[0] || null;
       this.cabinets = of('cabinet');
       this.pcSt = of('pc')[0];
+      this.ashtrays = of('ashtray').concat(of('bench'));
       this.crateOf = {};
       for (const c of this.crates) this.crateOf[c.kind] = c;
       // masalar
@@ -183,6 +219,12 @@
       for (const tb of this.tables) out.push({ x: tb.cx, y: tb.cy - 30, r: tb.seats > 2 ? 190 : 150, a: tb.area, warm: true });
       for (const [x, y] of KLAMPS) out.push({ x: tc(x), y: tc(y), r: 230, a: 0, white: true });
       for (const a of AREAS) if (a.id === 0) for (const q of [[17, 0], [20, 0], [25, 0]]) out.push({ x: tc(a.gx + q[0]), y: tc(1), r: 170, a: 0, warm: true });
+      // salonun ortasında tavan lambaları: gece salon aydınlık kalır
+      for (const q of [[17, 4], [22, 4], [27, 4], [17, 9], [22, 9], [27, 9]]) out.push({ x: tc(G0.gx + q[0]), y: tc(q[1]), r: 260, a: 0, warm: true, ceil: true });
+      // dükkanın önündeki sokak lambaları
+      for (const q of [18.5, 28.5]) out.push({ x: tc(G0.gx + q), y: 15.3 * TS, r: 230, a: 0, warm: true });
+      const Y = AREAS[D.YARD];
+      out.push({ x: tc(Y.gx + 3), y: tc(1), r: 240, a: Y.id, warm: true }, { x: tc(Y.gx + 8), y: tc(4), r: 260, a: Y.id, warm: true });
       return out;
     },
     // menüdeki tariflerin kullandığı malzemeler; kullanılmayan kasalar kapalı durur
@@ -330,12 +372,25 @@
       else if (occ.length === 3) rects = [[0, top, W / 2 - 3, hh], [W / 2 + 3, top, W / 2 - 3, hh / 2 - 3], [W / 2 + 3, top + hh / 2 + 3, W / 2 - 3, hh / 2 - 3]];
       else rects = [[0, top, W / 2 - 3, hh / 2 - 3], [W / 2 + 3, top, W / 2 - 3, hh / 2 - 3], [0, top + hh / 2 + 3, W / 2 - 3, hh / 2 - 3], [W / 2 + 3, top + hh / 2 + 3, W / 2 - 3, hh / 2 - 3]];
       this.cams = this.cams || {};
+      this.vrect = this.vrect || {};
+      const prev = this.views || [];
+      const ease = dt == null ? 1 : 1 - Math.exp(-11 * dt);
       this.views = occ.map((aid, i) => {
-        const [x, y, w, h] = rects[i];
+        const [tx, ty, tw, th] = rects[i];
+        // yeni açılan görünüm kendi yerinde hafifçe büyüyerek belirir; düzen değişince görünümler kayarak yerleşir
+        let r = this.vrect[aid];
+        if (!r) {
+          r = this.vrect[aid] = dt != null && prev.length
+            ? { x: tx + tw * 0.04, y: ty + th * 0.04, w: tw * 0.92, h: th * 0.92, born: this.gt }
+            : { x: tx, y: ty, w: tw, h: th, born: -9 };
+        }
+        r.x += (tx - r.x) * ease; r.y += (ty - r.y) * ease; r.w += (tw - r.w) * ease; r.h += (th - r.h) * ease;
+        if (Math.abs(r.x - tx) + Math.abs(r.y - ty) + Math.abs(r.w - tw) + Math.abs(r.h - th) < 1) { r.x = tx; r.y = ty; r.w = tw; r.h = th; }
+        const x = r.x, y = r.y, w = r.w, h = r.h;
         const a = AREAS[aid];
         const aw = a.w * TS, ah = a.h * TS + 44;
         const fit = Math.min(w / aw, h / ah);
-        let z = occ.length === 1 ? Math.min(1.05, fit) : Math.max(fit, w * h > 800000 ? 0.66 : 0.56);
+        let z = occ.length === 1 ? Math.min(a.zmax || 1.05, fit) : Math.min(a.zmax || 9, Math.max(fit, w * h > 800000 ? 0.66 : 0.56));
         // dikey boşluk kalıyorsa biraz yaklaş: alan ekranı daha iyi doldurur
         if (occ.length > 1) z = Math.max(z, Math.min(h / ah, 0.8));
         // takip: bu alandaki oyuncuların ortası
@@ -347,10 +402,11 @@
         const cx = vw >= aw ? x0 + aw / 2 : U.clamp(mx, x0 + vw / 2, x0 + aw - vw / 2);
         const cy = vh >= ah ? y0 + ah / 2 : U.clamp(my - 30, y0 + vh / 2, y0 + ah - vh / 2);
         let cam = this.cams[aid];
-        if (!cam || dt == null || cam.n !== occ.length) cam = this.cams[aid] = { x: cx, y: cy, z, n: occ.length };
-        else { cam.x = U.damp(cam.x, cx, 6, dt); cam.y = U.damp(cam.y, cy, 6, dt); cam.z = U.damp(cam.z, z, 6, dt); }
-        return { x, y, w, h, area: aid, cx: cam.x, cy: cam.y, z: cam.z, uiS: U.clamp(0.95 / cam.z, 1, 1.7) };
+        if (!cam || dt == null || cam.gone) cam = this.cams[aid] = { x: cx, y: cy, z: r.born === this.gt ? z * 0.9 : z };
+        else { cam.x = U.damp(cam.x, cx, 7, dt); cam.y = U.damp(cam.y, cy, 7, dt); cam.z = U.damp(cam.z, z, 7, dt); }
+        return { x, y, w, h, area: aid, cx: cam.x, cy: cam.y, z: cam.z, uiS: U.clamp(0.95 / cam.z, 1, 1.7), born: r.born };
       });
+      for (const key in this.vrect) if (!occ.includes(+key)) { delete this.vrect[key]; if (this.cams[key]) this.cams[key].gone = true; }
       return this.views;
     },
     viewTransform(g, v) {
@@ -374,7 +430,19 @@
       for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) {
         const ch = a.map[y][x];
         const px = x * TS, py = y * TS;
-        if (ch === '.' || (aid === 0 && (ch === '+' || x <= a.div))) {
+        if (aid === D.YARD) {
+          // avlu: eski arnavut kaldırımı, aralarda yosun
+          const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453, r = n - Math.floor(n);
+          g.fillStyle = '#7d7a72'; g.fillRect(px, py, TS, TS);
+          for (let j = 0; j < 4; j++) {
+            const sx = px + (j % 2) * 32 + ((y % 2) * 16), sy = py + Math.floor(j / 2) * 32;
+            const k = (r * 7 + j * 0.37) % 1;
+            g.fillStyle = k < 0.33 ? '#a9a398' : k < 0.66 ? '#b6b0a4' : '#9d978c';
+            g.beginPath(); g.ellipse(sx + 16, sy + 16, 13.5, 12.5, k, 0, 6.283); g.fill();
+            g.strokeStyle = 'rgba(40,36,30,0.35)'; g.lineWidth = 1.5; g.stroke();
+          }
+          if (r < 0.22) { g.fillStyle = 'rgba(70,120,50,0.55)'; g.fillRect(px + 30, py + 4, 4, 9); g.fillRect(px + 8, py + 34, 3, 7); }
+        } else if (ch === '.' || (aid === 0 && (ch === '+' || x <= a.div))) {
           g.fillStyle = (x + y) % 2 ? '#e9e4da' : '#dcd6ca';
           g.fillRect(px, py, TS, TS);
           g.strokeStyle = 'rgba(120,110,95,0.18)'; g.lineWidth = 1.5;
@@ -435,11 +503,12 @@
     },
 
     // ---------- ışık ----------
-    hourNow() { return this.clock == null ? D.OPEN_H : this.clock; },
+    hourNow() { return this.clock == null ? this.openH || D.OPEN_H : this.clock; },
     // akşam ve gece: çarpma katmanı ve lamba parıltıları
     lightOf(h, outdoor) {
       const k = (a, b, t) => Math.round(a + (b - a) * U.clamp(t, 0, 1));
-      const day = [255, 255, 255], warm = [255, 228, 190], dusk = outdoor ? [170, 150, 200] : [205, 190, 210], night = outdoor ? [78, 88, 150] : [140, 140, 185];
+      // içerisi gece de aydınlık kalır, lambalar sıcak ışık havuzları yapar; dışarısı daha koyu
+      const day = [255, 255, 255], warm = [255, 234, 204], dusk = outdoor ? [190, 168, 204] : [238, 226, 228], night = outdoor ? [124, 130, 186] : [212, 204, 232];
       let c, glow;
       if (h < 16.5) { c = day; glow = 0; }
       else if (h < 18.5) { const t = (h - 16.5) / 2; c = [k(255, warm[0], t), k(255, warm[1], t), k(255, warm[2], t)]; glow = 0; }
@@ -464,14 +533,21 @@
       g.fillRect(x0, y0, w, h);
       g.globalCompositeOperation = 'lighter';
       if (L.glow > 0) {
-        g.globalAlpha = L.glow;
         for (const l of this.lamps) {
           if (l.a !== v.area) continue;
+          g.globalAlpha = L.glow * (l.ceil ? 0.5 : a.outdoor ? 0.95 : 0.75);
           const spr = Art.glowSprite(l.r, l.white ? 'rgba(255,245,220,0.5)' : 'rgba(255,190,110,0.55)');
           g.drawImage(spr, l.x - l.r, l.y - l.r);
         }
-        // bahçe ve terasta ışık zinciri
-        if (a.outdoor) {
+        if (a.yard) {
+          // avluda tek sıra ampul
+          const t = this.gt;
+          for (let i = 0; i < 8; i++) {
+            const xx = (a.gx + 0.9 + i * 1.32) * TS, yy = 0.62 * TS + Math.sin(((i % 4) / 4) * Math.PI) * 14;
+            g.globalAlpha = L.glow * (0.85 + 0.15 * Math.sin(t * 2 + i));
+            g.drawImage(Art.glowSprite(34, 'rgba(255,214,120,0.9)'), xx - 34, yy - 34);
+          }
+        } else if (a.outdoor) {
           const t = this.gt;
           for (let row = 0; row < 3; row++) {
             const yy = (2 + row * 4.5) * TS;

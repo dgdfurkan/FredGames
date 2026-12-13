@@ -43,6 +43,7 @@
     { id: 'shop', n: 'Dekor', col: '#d9758a', story: true },
     { id: 'outfit', n: 'Kıyafet', col: '#3b4256' },
     { id: 'reviews', n: 'Yorumlar', col: '#e0a314' },
+    { id: 'hours', n: 'Dükkan', col: '#1f7a8c' },
   ];
   const HAT_PRICE = { chef: 0, chefShort: 0, bandana: 0, none: 0, cap: 1500, beanie: 1500, kasket: 2500, beret: 3000 };
   const PAT_PRICE = { plain: 0, stripe: 2000, check: 2000, dots: 2500 };
@@ -71,6 +72,9 @@
       Voice.pump();
       if (this.flash) { this.flash.t -= dt; if (this.flash.t <= 0) this.flash = null; }
       if (this.toastMsg) { this.toastMsg.t -= dt; if (this.toastMsg.t <= 0) this.toastMsg = null; }
+      if (this.areaBanner) for (const k in this.areaBanner) this.areaBanner[k].t -= dt;
+      if (!this.radioOn) { this.radioOn = true; this.setRadio(this.radio); }
+      K.Radio.tick(dt);
       if (this.over) {
         this.endT -= dt;
         this.updateGroups(dt);
@@ -80,6 +84,7 @@
       }
       this.phaseT += dt;
       const P = this.phase;
+      if (P === 'film') return this.updFilm(dt);
       if (P === 'title') return this.updTitle();
       if (P === 'naming') return this.updNaming();
       if (P === 'opening') {
@@ -106,13 +111,13 @@
         this.clock += (dt * 12) / this.dayLen;
         if (P === 'service') {
           this.spawnTick(dt);
-          const left = ((D.CLOSE_H - this.clock) * this.dayLen) / 12;
+          const left = ((this.closeH - this.clock) * this.dayLen) / 12;
           if (left < 30 && !this.said.s30) { this.said.s30 = true; Voice.say(['son_30'], { prio: true }); }
-          if (this.clock >= D.LAST_SEAT_H && !this.said.last) { this.said.last = true; this.flash = { text: 'Son siparişler', sub: 'Yeni müşteri alınmıyor', t: 2.4 }; A.play('chime'); }
-          if (this.clock >= D.CLOSE_H) this.startClosing();
+          if (this.clock >= this.lastSeat && !this.said.last) { this.said.last = true; this.flash = { text: 'Son siparişler', sub: 'Yeni müşteri alınmıyor', t: 2.4 }; A.play('chime'); }
+          if (this.clock >= this.closeH) this.startClosing();
         } else {
           const busy = this.groups.some((g) => g.state !== 'leave' && g.state !== 'angry') || this.couriers.some((c) => c.state !== 'out');
-          if (!busy || this.clock >= D.CLOSE_H + 0.75) { this.endDay(false); return; }
+          if (!busy || this.clock >= this.closeH + 0.75) { this.endDay(false); return; }
         }
       }
       for (const o of this.players) {
@@ -122,11 +127,12 @@
           if (o.role !== 'chef') o.pc = null;
           else { this.updPC(o, dt); o.vx = 0; o.vy = 0; C.step(o.anim, 0, 0, dt, 320); o.target = this.findTarget(o); o.book = Math.max(0, (o.book || 0) - dt * 7); continue; }
         }
+        if (o.smoke && this.smokeTick(o, dt)) { o.target = this.findTarget(o); o.book = Math.max(0, (o.book || 0) - dt * 7); continue; }
         this.move(o, dt);
         const c = o.p.in;
         if (o.lead && c.pressed('y')) this.sendBack(o);
         else if (c.pressed('a') && o.changeT <= 0 && !this.tryLead(o)) this.interact(o);
-        if (c.down('b')) this.work(o, dt);
+        if (c.down('b')) { this.work(o, dt * this.tiredMul(o)); if (o.working) this.drain(o, dt); }
         else { o.work = 0; o.working = false; }
         // tarif paneli: kısa basış yanlışlıkla açmasın
         if (!o.lead && c.down('y')) o.yT += dt; else o.yT = 0;
@@ -145,7 +151,7 @@
     },
     // müşteri akışı: saate göre yoğunluk, oyuncu ve çalışan sayısı, masa sayısı, reklam ve itibar
     spawnRate() {
-      if (this.clock >= D.LAST_SEAT_H - 0.25) return 0;
+      if (this.clock >= this.lastSeat - 0.25) return 0;
       const np = this.players.length;
       const help = this.workers.filter((w) => w.job !== 'bulasikci').length + this.bots.filter((b) => b.job === 'waiter').length * 0.7;
       const cap = 0.035 + 0.028 * np + 0.02 * help;
@@ -153,7 +159,7 @@
       const md = this.story ? this.day : this.menuDay;
       const ramp = this.day === 1 ? 0.72 : 0.86 + Math.min(md, 80) * 0.008;
       let r = Math.min(cap, tcap) * D.rush(this.clock) * ramp;
-      r *= 1 + this.lv('ads') * 0.06;
+      r *= 1 + this.lv('ads') * D.EFF.ads;
       r *= 0.7 + U.clamp(this.rep, 0, 5) * 0.08;
       r *= this.buzz || 1;
       const ev = this.event && this.event.id;
@@ -192,7 +198,9 @@
       if (this.phaseT < 0.5) return;
       for (const o of this.players) {
         const c = o.p.in;
-        if (c.nav === 'left' || c.nav === 'right' || c.nav === 'up' || c.nav === 'down') { this.sel = 1 - this.sel; A.play('nav'); }
+        const n = this.confirmNew ? 2 : 3;
+        if (c.nav === 'left' || c.nav === 'up') { this.sel = (this.sel + n - 1) % n; A.play('nav'); }
+        if (c.nav === 'right' || c.nav === 'down') { this.sel = (this.sel + 1) % n; A.play('nav'); }
         if (c.pressed('b') && this.confirmNew) { this.confirmNew = false; this.sel = 1; A.play('back'); return; }
         if (!c.pressed('a')) continue;
         if (this.confirmNew) {
@@ -201,6 +209,7 @@
           return;
         }
         if (this.sel === 0) { this.loadStory(this.save); this.startDay(); A.play('go'); }
+        else if (this.sel === 2) { this.startFilm('title'); A.play('select'); }
         else { this.confirmNew = true; this.sel = 1; A.play('select'); }
         return;
       }
@@ -250,10 +259,7 @@
       this.phase = 'opening';
       this.phaseT = 0;
       this.opening = { cut: false, roll: -1, said: false };
-      const S = K.CONST;
-      this.crowd = [[150, 992], [320, 950], [470, 1000], [1450, 1000], [1600, 950], [1770, 992]].map(([x, y]) => ({
-        x, y, look: { sp: U.pick(S.SPS), hat: U.pick(['none', 'none', 'cap', 'beanie', 'flower', 'bow', 'glasses', 'kasket']), color: U.pick(S.COLS) }, anim: { dir: 'down' }, seed: Math.random() * 9,
-      }));
+      this.makeCrowd();
       A.play('confirm');
     },
     updOpening() {
@@ -519,7 +525,7 @@
     staffAreas(rec) {
       if (rec.role === 'bulasikci') return [0];
       const out = [-1];
-      for (const ar of G.AREAS) if (this.areaOpen(ar.id)) out.push(ar.id);
+      for (const ar of G.AREAS) if (this.areaOpen(ar.id) && !ar.yard) out.push(ar.id);
       return out;
     },
     app_staff(a) {
@@ -573,13 +579,15 @@
 
     // --- Yerleşim (masa düzeni) ---
     startDesign() {
-      const areas = G.AREAS.filter((ar) => this.areaOpen(ar.id)).map((ar) => ar.id);
-      this.ui = { app: 'design', home: this.ui.home, t: 0, areas, area: areas[0], sel: 0, moving: false, msg: null };
+      // ilk sekme mutfak düzeni, sonra açık olan salonlar
+      const areas = ['kit'].concat(G.AREAS.filter((ar) => this.areaOpen(ar.id) && !ar.yard).map((ar) => ar.id));
+      this.ui = { app: 'design', home: this.ui.home, t: 0, areas, area: areas[1], sel: 0, moving: false, msg: null };
       this.designList();
       A.play('select');
     },
     designList() {
       const ui = this.ui, aid = ui.area;
+      if (aid === 'kit') { ui.cur = ui.cur || [6, 4]; ui.grab = null; return; }
       const def = this.defaultLayout(aid);
       const cur = this.layout[aid] ? this.layout[aid].map((t) => t.slice()) : def;
       while (cur.length < def.length) cur.push(def[cur.length].slice());
@@ -589,6 +597,7 @@
       ui.bad = null;
     },
     app_design(a) {
+      if (this.ui.area === 'kit') return this.app_kitDesign(a);
       const ui = this.ui, ar = G.AREAS[ui.area];
       const t = ui.list[ui.sel];
       if (ui.moving) {
@@ -639,6 +648,54 @@
         if (best >= 0) { ui.sel = best; A.play('nav'); }
       }
       if (a.a && ui.cnt > 0) { ui.moving = true; ui.orig = t.slice(); ui.bad = null; A.play('pickup'); }
+    },
+
+    // --- Mutfak düzeni: istasyonlar aynı türden bir yerle yer değiştirir ---
+    // duvar dibindekiler duvar dibinde, adalardakiler adalarda kalır; servis penceresi, raf ve kapılar sabittir
+    app_kitDesign(a) {
+      const ui = this.ui;
+      if (a.y && ui.areas.length > 1) { ui.area = ui.areas[(ui.areas.indexOf(ui.area) + 1) % ui.areas.length]; ui.sel = 0; this.designList(); A.play('card'); return; }
+      if (a.b) {
+        if (ui.grab) { ui.grab = null; A.play('back'); return; }
+        this.ui = { app: 'home', home: ui.home, t: 0 }; A.play('back'); return;
+      }
+      if (a.x && !ui.grab) {
+        if (!this.kit.length) return this.toast('Mutfak zaten ilk hâlinde');
+        this.kit = [];
+        this.rebuild();
+        this.writeStory();
+        this.toast('Mutfak ilk hâline döndü', true);
+        return;
+      }
+      if (a.nav) {
+        const dx = a.nav === 'left' ? -1 : a.nav === 'right' ? 1 : 0, dy = a.nav === 'up' ? -1 : a.nav === 'down' ? 1 : 0;
+        const [cx, cy] = ui.cur;
+        let best = null, bd = 1e9;
+        const A0 = G.AREAS[0];
+        for (let y = 0; y < A0.h; y++) for (let x = 0; x < A0.div; x++) {
+          if (!G.kitMovable(x, y)) continue;
+          const ex = x - cx, ey = y - cy, along = ex * dx + ey * dy;
+          if (along <= 0) continue;
+          const d = along + Math.abs(ex * dy + ey * dx) * 2.5;
+          if (d < bd) { bd = d; best = [x, y]; }
+        }
+        if (best) { ui.cur = best; A.play('nav'); }
+        return;
+      }
+      if (!a.a) return;
+      const [x, y] = ui.cur;
+      if (!G.kitMovable(x, y)) return;
+      if (!ui.grab) { ui.grab = [x, y]; A.play('pickup'); return; }
+      const [gx, gy] = ui.grab;
+      if (gx === x && gy === y) { ui.grab = null; A.play('back'); return; }
+      if (G.kitClass(gx, gy) !== G.kitClass(x, y)) return this.toast(G.kitClass(gx, gy) === 'wall' ? 'Bu parça duvar dibinde durur' : 'Bu parça ortadaki tezgahlarda durur');
+      this.kit.push([gx, gy, x, y]);
+      if (this.kit.length > 80) this.kit = this.kit.slice(-80);
+      ui.grab = null;
+      this.rebuild();
+      this.writeStory();
+      A.play('place');
+      this.toast('Yer değiştirdi', true);
     },
 
     // --- Dekor ---
@@ -738,6 +795,31 @@
 
     // --- Yorumlar ---
     app_reviews(a) { if (a.b || a.a) this.goHome(); },
+
+    // --- Dükkan: çalışma saatleri ve salon müziği ---
+    app_hours(a) {
+      const ui = this.ui;
+      if (a.b) return this.goHome();
+      if (a.nav === 'up') { ui.sel = (ui.sel + 2) % 3; A.play('nav'); }
+      if (a.nav === 'down') { ui.sel = (ui.sel + 1) % 3; A.play('nav'); }
+      if (a.nav !== 'left' && a.nav !== 'right' && !a.a) return;
+      const d = a.nav === 'left' ? -1 : 1;
+      if (ui.sel === 0 || ui.sel === 1) {
+        if (a.a) return;
+        const opts = ui.sel === 0 ? D.OPEN_OPTS : D.CLOSE_OPTS;
+        const cur = ui.sel === 0 ? this.openH : this.closeH;
+        const i = Math.max(0, opts.indexOf(cur)), j = U.clamp(i + d, 0, opts.length - 1);
+        if (j === i) return A.play('error');
+        if (ui.sel === 0) this.setHours(opts[j], this.closeH); else this.setHours(this.openH, opts[j]);
+        A.play('tap');
+        if (this.story) this.writeStory();
+        return;
+      }
+      const L = D.RADIO, i = Math.max(0, L.findIndex((r) => r.id === this.radio));
+      this.setRadio(L[(i + (a.a ? 1 : d) + L.length) % L.length].id);
+      A.play('tick');
+      if (this.story) this.writeStory();
+    },
   };
   Object.assign(K.Kitchen.prototype, Flow);
 

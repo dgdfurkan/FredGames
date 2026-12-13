@@ -19,10 +19,10 @@
     makeBots() {
       this.bots = [];
       const lw = this.lv('waiterbot'), lc = this.lv('cleanbot');
-      const homes = [[15, 2], [15, 4], [15, 11], [18, 11]];
-      for (let i = 0; i < D.botCount('waiter', lw); i++) { const h = homes[i % homes.length]; this.bots.push(this.newAgent('bot', 'waiter', G0.gx + h[0], h[1], { lv: lw })); }
-      const ch = [[14, 8], [14, 11], [19, 11]];
-      for (let i = 0; i < D.botCount('clean', lc); i++) { const h = ch[i % ch.length]; this.bots.push(this.newAgent('bot', 'clean', G0.gx + h[0], h[1], { lv: lc })); }
+      const homes = [[15, 2], [15, 4], [15, 11], [18, 11], [21, 2], [26, 11]];
+      for (let i = 0; i < D.botCount('waiter', lw, this.lv('waiterbot_n')); i++) { const h = homes[i % homes.length]; this.bots.push(this.newAgent('bot', 'waiter', G0.gx + h[0], h[1], { lv: lw })); }
+      const ch = [[14, 8], [14, 11], [19, 11], [22, 11]];
+      for (let i = 0; i < D.botCount('clean', lc, this.lv('cleanbot_n')); i++) { const h = ch[i % ch.length]; this.bots.push(this.newAgent('bot', 'clean', G0.gx + h[0], h[1], { lv: lc })); }
       this.dishLv = this.lv('dishbot');
     },
     makeWorkers() {
@@ -54,7 +54,7 @@
     inZone(b, area) { const z = this.agentZone(b); return z == null || z === area; },
     agentSpeed(b) {
       if (b.kind === 'bot') return (b.job === 'waiter' ? 210 : 175) * D.botSpeed(b.lv);
-      return 235 * b.rec.speed * (0.85 + b.rec.morale * 0.25) * (1 + this.lv('shoes') * 0.03);
+      return 235 * b.rec.speed * (0.85 + b.rec.morale * 0.25) * (1 + this.lv('shoes') * D.EFF.staffShoes);
     },
     agentGo(b, tx, ty, task, kitchen) {
       const [sx, sy] = this.custTile(b);
@@ -95,6 +95,14 @@
         // telefonla oyalanma: disiplin düşükse ve moral bozuksa daha sık
         if (b.kind === 'staff') {
           const r = b.rec;
+          if (b.brk) { this.breakAgent(b, dt); continue; }
+          // personelin de mola hakkı var: günde bir iki kez arka avluya çıkar
+          if (b.brkT == null) b.brkT = U.rand(0.25, 0.5) * this.dayLen;
+          if (this.phase === 'service') b.brkT -= dt;
+          if (b.brkT <= 0 && !b.slack && !b.lead && !b.hold && !b.task && !b.wiping && !(b.path && b.path.length) && this.phase === 'service') {
+            this.startAgentBreak(b);
+            continue;
+          }
           if (b.slack > 0) {
             b.slack -= dt;
             C.step(b.anim, 0, 0, dt, 150);
@@ -125,6 +133,45 @@
       }
       this.dishRobot(dt);
     },
+    // mola: yerinde solar, avluda belirir, sigarasını içip işine döner
+    startAgentBreak(b) {
+      const Y = G.AREAS[D.YARD];
+      const used = new Set(this.workers.filter((w) => w.brk && w.brk.spot).map((w) => w.brk.spot.join(',')));
+      const sp = (Y.spots || [[5, 1]]).find((q) => !used.has(q.join(','))) || Y.spots[0];
+      b.brk = { stage: 'out', t: 0, home: [b.x, b.y], spot: sp, puff: 1, dur: U.rand(7, 10), smoking: false };
+      b.path = null;
+      this.agentSay(b, U.pick(['Beş dakikaya dönerim', 'Bir nefes alıp geliyorum', 'Kısa bir mola']), 1.6);
+    },
+    breakAgent(b, dt) {
+      const k = b.brk;
+      k.t += dt;
+      C.step(b.anim, 0, 0, dt, 150);
+      if (b.tp > 0) b.tp -= dt;
+      if (k.stage === 'out' || k.stage === 'back') {
+        b.fade = Math.min(1, k.t / 0.35);
+        if (k.t < 0.35) return;
+        b.fade = 0; b.tp = 0.35; k.t = 0;
+        if (k.stage === 'out') {
+          const Y = G.AREAS[D.YARD];
+          b.x = tc(Y.gx + k.spot[0]); b.y = tc(k.spot[1]) + 6;
+          b.anim.dir = 'down';
+          k.stage = 'smoke'; k.smoking = true;
+        } else {
+          b.x = k.home[0]; b.y = k.home[1];
+          b.brk = null;
+          b.brkT = U.rand(0.35, 0.6) * this.dayLen;
+          this.agentSay(b, U.pick(D.BREAK_LINES), 2.2);
+        }
+        return;
+      }
+      // sigara
+      k.puff -= dt;
+      if (k.puff <= 0) {
+        k.puff = U.rand(1.8, 2.6);
+        FX.burst(b.x + 14, b.y - 56, { n: 4, color: ['rgba(235,235,240,0.5)', 'rgba(210,210,220,0.4)'], speed: [10, 26], size: 6, size2: 18, life: [1.3, 2], angle: -Math.PI / 2, spread: 0.7, g: -10, drag: 0.6 });
+      }
+      if (k.t >= k.dur || this.phase !== 'service') { k.stage = 'back'; k.t = 0; k.smoking = false; }
+    },
     scold(o, w) {
       if (!w.slack) return;
       w.slack = 0;
@@ -136,6 +183,7 @@
       FX.float('Telefonu bırak!', o.x, o.y - 130, { color: '#ffc83d', size: 26 });
       A.play('slap', { v: 0.4, p: 1.3 });
       A.play('whistle', { v: 0.5 });
+      this.buzz(o, 0.45, 120);
       this.give(o.p.slot, 2);
     },
 
@@ -426,7 +474,7 @@
         if (sx === f[0] && sy === f[1]) {
           this.faceTo(b, tc(sink.x), tr(sink.y));
           b.washing = sink;
-          sink.prog += (0.3 * b.rec.speed * (1 + this.lv('sink') * 0.12)) / (D.TS ? 1.6 : 1.6);
+          sink.prog += (0.3 * b.rec.speed * (1 + this.lv('sink') * D.EFF.sink)) / 1.6;
           if (Math.random() < 0.5) A.play('wash', { v: 0.45 });
           if (sink.prog >= 1) { sink.prog = 0; sink.dirty--; this.toRack(1); A.play('clink', { p: 1.2, v: 0.6 }); }
           b.think = 0.3;
@@ -457,7 +505,7 @@
       for (const sk of this.sinks) {
         if (sk.dirty <= 0 || sk.wf === this.frame || this.workers.some((w) => w.washing === sk)) continue;
         this.botWash = sk;
-        sk.prog += (dt * (0.4 + lv * 0.04) * (1 + this.lv('sink') * 0.12)) / 1.25;
+        sk.prog += (dt * (0.4 + lv * 0.04) * (1 + this.lv('sink') * D.EFF.sink)) / 1.25;
         if (Math.random() < dt * 3) A.play('wash', { v: 0.45 });
         if (sk.prog >= 1) { sk.prog = 0; sk.dirty--; this.toRack(1); A.play('clink', { p: 1.2 }); }
         break;
@@ -517,9 +565,9 @@
       const on = this.platformsOn();
       const svc = this.phase === 'service';
       // yeni sipariş
-      if (svc && h < 22.4) {
+      if (svc && h < this.lastSeat + 0.15) {
         const hps = 12 / this.dayLen;
-        const ads = 1 + this.lv('online_ads') * 0.1;
+        const ads = 1 + this.lv('online_ads') * D.EFF.onlineAds;
         const rain = this.event && this.event.id === 'rain' ? 1.6 : 1;
         for (const p of on) {
           const rating = this.plat[p.id] == null ? 4 : this.plat[p.id];
@@ -528,7 +576,7 @@
         }
         // telefon
         const pl = this.lv('phone');
-        if (pl && !this.ring && Math.random() < (2 + pl * 1.2) * D.rush(h) * 0.5 * hps * dt) {
+        if (pl && !this.ring && Math.random() < D.phoneRate(pl) * (1 + this.lv('courier') * 0.12) * D.rush(h) * 0.5 * hps * dt) {
           this.ring = { t: 12, by: null, rt: 0 };
         }
       }
@@ -543,9 +591,13 @@
           if (this.phoneSt) FX.float('Telefon cevapsız kaldı', tc(this.phoneSt.x), tr(this.phoneSt.y) - 70, { color: '#ff5b4a', size: 22 });
         }
       }
+      // kendi kuryelerimiz: yoldaki kurye dönene kadar başka paket alamaz
+      if (this.trips && this.trips.length) { for (let i = 0; i < this.trips.length; i++) this.trips[i] -= dt; this.trips = this.trips.filter((t) => t > 0); }
       for (const ord of this.online) {
         ord.t += dt;
-        if (ord.state !== 'done' && ord.state !== 'cancel' && !ord.courier && ord.t >= ord.eta) this.spawnCourier(ord);
+        if (ord.state === 'done' || ord.state === 'cancel' || ord.courier) continue;
+        if (ord.home) { if ((ord.state === 'packed' || ord.t >= ord.eta) && this.freeCouriers() > 0) this.spawnCourier(ord); }
+        else if (ord.t >= ord.eta) this.spawnCourier(ord);
       }
       this.updateCouriers(dt);
       if (this.online.length > 30) this.online = this.online.filter((o) => o.state !== 'done' && o.state !== 'cancel');
@@ -560,13 +612,16 @@
       const drinks = [];
       if (bottles.length && Math.random() < 0.6) { drinks.push(U.pick(bottles)); if (Math.random() < 0.3) drinks.push(U.pick(bottles)); }
       const price = foods.reduce((a, id) => a + D.RID[id].price, 0) + drinks.reduce((a, id) => a + D.DRINKS[id].price, 0);
-      const ord = { no: ++this.orderNo, plat: phone ? null : p.id, phone: !!phone, col: phone ? '#2b2f3f' : p.col, ink: phone ? '#ffffff' : p.ink, foods, drinks, packed: [], state: 'cook', t: 0, eta: U.rand(32, 50), price, courier: null };
+      // kendi kuryemiz varsa telefon siparişi eve gider: getirme ücreti bizde kalır, komisyon yok
+      const home = !!phone && this.lv('courier') > 0;
+      const ord = { no: ++this.orderNo, plat: phone ? null : p.id, phone: !!phone, home, col: home ? D.COURIER_LOOK.col : phone ? '#2b2f3f' : p.col, ink: phone ? '#ffffff' : p.ink, foods, drinks, packed: [], state: 'cook', t: 0, eta: home ? U.rand(40, 60) : U.rand(32, 50), price: price + (home ? D.DELIVERY_FEE : 0), courier: null };
       this.online.push(ord);
       const tk = { id: ++this.ticketId, kind: 'online', ord, t: 0 };
       this.tickets.push(tk);
       this.newTicket = { tk, t: 0 };
       A.play('orderbell', { p: 1.15 });
-      FX.float((phone ? 'Telefon siparişi #' : p.n + ' #') + ord.no, 640, tr(12) - 40, { color: phone ? '#f4ecdc' : p.col, size: 26 });
+      this.buzzRole('chef', 0.3, 80);
+      FX.float((home ? 'Eve teslim #' : phone ? 'Telefon siparişi #' : p.n + ' #') + ord.no, 640, tr(12) - 40, { color: home ? '#ffc83d' : phone ? '#f4ecdc' : p.col, size: 26 });
       Voice.say(['yeni_siparis'], { key: 'online', cd: 4 });
       return ord;
     },
@@ -577,7 +632,7 @@
       const ord = this.newOnline(null, true);
       if (o) this.give(o.p.slot, 4);
       A.play('confirm');
-      if (this.phoneSt) FX.float(ord ? 'Gel-al siparişi #' + ord.no : 'Menüde hazırlanacak yemek yok', tc(this.phoneSt.x), tr(this.phoneSt.y) - 80, { color: '#f4ecdc', size: 22 });
+      if (this.phoneSt) FX.float(ord ? (ord.home ? 'Eve teslim siparişi #' : 'Gel-al siparişi #') + ord.no : 'Menüde hazırlanacak yemek yok', tc(this.phoneSt.x), tr(this.phoneSt.y) - 80, { color: '#f4ecdc', size: 22 });
       this.dayStats.phone++;
     },
     // paket tezgahı: tabağı paketle, paket tamamlanınca kapanır ve rafa götürülür
@@ -622,14 +677,26 @@
       if (s.bag && !s.bag.sealed) return this.sayTo(o, 'Paket #' + s.bag.ord.no + ' tamamlanmadı');
       return this.sayTo(o, 'Hazır tabağı paketlemek için buraya getir');
     },
+    freeCouriers() {
+      const n = this.lv('courier');
+      if (!n) return 0;
+      const inShop = this.couriers.filter((c) => c.own && c.state !== 'out').length;
+      return n - inShop - (this.trips ? this.trips.length : 0);
+    },
     spawnCourier(ord) {
       const ex = ENTRY[0];
       const shelfF = this.shelves.length ? [this.shelves[0].x + 1, this.shelves[0].y] : [G0.gx + 14, 12];
       const c = {
         ord, x: tc(ex[0]), y: tr(ex[1]) + 20, anim: { dir: 'up' }, path: this.path(ex[0], ex[1], shelfF[0], shelfF[1]) || [], state: 'in', t: 0,
-        pat: 60 * (1 + this.lv('packer') * 0.1), look: ord.phone ? { sp: U.pick(['cat', 'bear', 'dog', 'fox', 'panda']), color: U.pick(['#c47f5a', '#8f9bb3', '#a3b86c']), hat: 'none' } : { sp: U.pick(['dog', 'fox', 'bear', 'cat', 'bunny', 'mouse']), color: U.pick(['#c47f5a', '#8f9bb3', '#d9a441', '#6aa6a0']), hat: 'helmet' },
+        pat: 60 * (1 + this.lv('packer') * D.EFF.packer), look: ord.phone ? { sp: U.pick(['cat', 'bear', 'dog', 'fox', 'panda']), color: U.pick(['#c47f5a', '#8f9bb3', '#a3b86c']), hat: 'none' } : { sp: U.pick(['dog', 'fox', 'bear', 'cat', 'bunny', 'mouse']), color: U.pick(['#c47f5a', '#8f9bb3', '#d9a441', '#6aa6a0']), hat: 'helmet' },
         seed: Math.random() * 9,
       };
+      if (ord.home) {
+        // bizim kurye: dükkanın renginde mont ve kask, sabırla bekler
+        c.own = true;
+        c.pat = 150;
+        c.look = { sp: U.pick(['dog', 'fox', 'bear', 'cat', 'bunny']), color: U.pick(['#c47f5a', '#8f9bb3', '#d9a441']), hat: 'helmet' };
+      }
       ord.courier = c;
       this.couriers.push(c);
       A.play('doorbell', { p: 1.15, v: 0.7 });
@@ -648,6 +715,7 @@
             sh.bags = sh.bags.filter((b) => b.ord !== ord);
             ord.state = 'done';
             this.payOnline(ord, c);
+            if (c.own) { (this.trips || (this.trips = [])).push(D.tripTime(this.lv('scooter'))); this.dayStats.home = (this.dayStats.home || 0) + 1; }
             c.state = 'out';
             const ex = U.pick(ENTRY);
             const [sx, sy] = this.custTile(c);
@@ -685,7 +753,7 @@
       this.dayStats.onlineGross += ord.price;
       this.dayStats.onlineFee += fee;
       this.dayStats.sales += ord.price;
-      if (p) this.plat[p.id] = U.clamp((this.plat[p.id] == null ? 4 : this.plat[p.id]) + (ord.missing ? -0.1 : 0.04 + this.lv('packer') * 0.01), 1, 5);
+      if (p) this.plat[p.id] = U.clamp((this.plat[p.id] == null ? 4 : this.plat[p.id]) + (ord.missing ? -0.1 : 0.04 + this.lv('packer') * D.EFF.packerRep), 1, 5);
       FX.float('+' + this.fmt(net), c.x, c.y - 120, { color: '#ffc83d', size: 28 });
       A.play('register');
     },

@@ -14,8 +14,9 @@
   const ST_NAME = {
     counter: 'Tezgah', board: 'Kesme Tahtası', stove: 'Ocak', fryer: 'Fritöz', oven: 'Taş Fırın', pot: 'Çorba Kazanı', sink: 'Lavabo', dishwasher: 'Bulaşık Makinesi',
     rack: 'Tabaklık', trash: 'Çöp', pass: 'Servis Tezgahı', return: 'Bulaşık Penceresi', glass: 'Bardaklar', ayran: 'Ayran Makinesi', lemon: 'Limonata Makinesi', tea: 'Çay Ocağı',
-    fridge: 'İçecek Dolabı', pack: 'Paket Tezgahı', shelf: 'Paket Rafı', phone: 'Telefon', bar: 'Bar', backdoor: 'Teslimat Kapısı',
+    fridge: 'İçecek Dolabı', pack: 'Paket Tezgahı', shelf: 'Paket Rafı', phone: 'Telefon', bar: 'Bar', backdoor: 'Teslimat Kapısı', bench: 'Bank', ashtray: 'Kül Tablası', radio: 'Radyo',
   };
+  K.ST_NAME = ST_NAME;
   const CHEF_HATS = { chef: 1, chefShort: 1, bandana: 1 };
 
   // süs ağaçları ve saksılar
@@ -93,7 +94,7 @@
     },
     clockText(h) {
       const hh = Math.floor(h), mm = Math.floor((h - hh) * 60 / 5) * 5;
-      return String(Math.min(23, hh)).padStart(2, '0') + ':' + String(hh >= 24 ? 59 : mm).padStart(2, '0');
+      return String(hh % 24).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
     },
     shortName(id) { return D.RID[id] ? D.RID[id].s : D.DRINKS[id] ? D.DRINKS[id].n : ''; },
     areaRows(aid) {
@@ -139,6 +140,15 @@
       if (s.type === 'stairs') {
         g.drawImage(Art.stairsSprite('up'), x0 - 2, y0 - BH.stairs - 2);
         if (!this.portalAt.has((s.y + 1) * GW + s.x) && !this.portalAt.has(s.y * GW + s.x + 1)) this.lockMark(g, x0 + TS / 2, y0 - 10);
+        return;
+      }
+      if (s.type === 'ydoor') {
+        // kapı alt duvardaysa yalnızca üst kenarı görünür, avludaysa tam kapı
+        if (s.area === 0) {
+          g.drawImage(Art.wallSprite('#', s.mask, null), x0 - 2, y0 - BH.wall - 2);
+          FX.rr(g, x0 + 10, y0 - BH.wall + 6, TS - 20, 12, 4); g.fillStyle = '#3f7a63'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke();
+          g.beginPath(); g.moveTo(x0 + TS / 2 - 6, y0 - BH.wall + 9); g.lineTo(x0 + TS / 2, y0 - BH.wall + 15); g.lineTo(x0 + TS / 2 + 6, y0 - BH.wall + 9); g.lineWidth = 2.5; g.strokeStyle = '#ffffff'; g.stroke();
+        } else g.drawImage(Art.ydoorSprite(), x0 - 2, y0 - BH.ydoor - 2);
         return;
       }
       if (s.type === 'gdoor') {
@@ -366,10 +376,11 @@
         outfit: o.role === 'chef' ? 'chef' : 'waiter',
         hat: of.hat, hatCol: of.hatCol, fitCol: of.fitCol,
         carry: !!it,
-        expr: o.working ? 'focus' : o.changeT > 0 ? 'happy' : undefined,
+        expr: o.working ? 'focus' : o.changeT > 0 || o.smoke ? 'happy' : o.energy < 0.3 ? 'idle' : undefined,
         hold: it ? (gg, u) => drawItem(gg, it, 0, 8 * u, 46 * u, menu) : null,
         seed: o.p.slot * 1.7,
       });
+      if (o.smoke) opts.cig = this.cigLift(o.smoke.t);
       if (o.working) opts.squash = 1 + Math.sin(this.gt * 26) * 0.03;
       if (o.changeT > 0) opts.turn = 1 - o.changeT / 0.5;
       if (o.tp > 0) opts.alpha = 1 - o.tp / 0.35;
@@ -383,10 +394,12 @@
         outfit: chef ? 'chef' : 'waiter', hat: chef ? 'bandana' : 'none', hatCol: '#3d7bff',
         fitCol: { apron: chef ? '#dfe7ef' : '#fbf8f1', vest: w.job === 'komi' ? '#5b6274' : '#2b2f3f', tie: '#c8312b' },
         carry: !!h, hold: h ? (gg, u) => drawItem(gg, h, 0, 8 * u, 44 * u, menu) : null,
-        phone: w.slack > 0, seed: w.rec.id * 1.3, expr: w.slack > 0 ? 'happy' : moving ? undefined : 'idle',
+        phone: w.slack > 0, seed: w.rec.id * 1.3, expr: w.slack > 0 || w.brk ? 'happy' : moving ? undefined : 'idle',
       });
+      if (w.brk && w.brk.smoking) o.cig = this.cigLift(w.brk.t);
       if (w.wiping) o.squash = 1 + Math.sin(this.gt * 22) * 0.03;
       if (w.tp > 0) o.alpha = 1 - w.tp / 0.35;
+      if (w.fade) o.alpha = 1 - w.fade;
       C.draw(g, w.x, w.y, 70, w.rec.look, o);
       if (w.wiping) cleanSet(g, w.x + 22, w.y - 30, 30, (w.cloth || 0) / 4);
     },
@@ -396,7 +409,7 @@
       drawRobot(g, b.job === 'waiter' ? 'waiter' : 'clean', b.x, b.y + 8, 70, this.gt + b.t, { moving, work: !!b.wiping, happy: !moving, hold: h ? (gg) => drawItem(gg, h, 0, -96, 42, menu) : null });
     },
     drawCourier(g, c) {
-      const p = c.ord.plat ? D.PLAT[c.ord.plat] : null;
+      const p = c.ord.plat ? D.PLAT[c.ord.plat] : c.own ? D.COURIER_LOOK : null;
       const carry = c.state === 'out';
       const o = C.opts(c.anim, {
         outfit: p ? 'courier' : undefined, hat: p ? 'helmet' : undefined, hatCol: p ? p.col : undefined,
@@ -412,6 +425,23 @@
       C.draw(g, w.x, w.y, 74, Object.assign({ hat: 'none' }, w.sup.look), o);
     },
 
+    // girişin yanındaki levha: açık, son sipariş ya da kapalı
+    drawOpenSign(g, a, h) {
+      const svc = this.phase === 'service' || this.phase === 'intro' || this.phase === 'film';
+      const txt = svc && h < this.lastSeat ? 'AÇIK' : svc ? 'SON SİPARİŞ' : 'KAPALI';
+      const col = txt === 'AÇIK' ? '#2fbf71' : txt === 'KAPALI' ? '#ff5b4a' : '#ffc83d';
+      const x = (a.gx + 22.5) * TS, y = (a.h - 1) * TS - 30;
+      g.save();
+      FX.rr(g, x - 58, y, 116, 46, 10); g.fillStyle = '#1b1e2e'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#3a3f4d'; g.stroke();
+      FX.text(g, txt, x, y + 17, txt.length > 6 ? 15 : 20, col, { weight: 900, shadow: false });
+      FX.text(g, this.clockText(this.openH) + ' – ' + this.clockText(this.closeH), x, y + 36, 12, '#c9ced8', { body: true, weight: 800, shadow: false });
+      g.restore();
+    },
+    // sigara eli: dört saniyede bir ağza gider, bir saniye kalır
+    cigLift(t) {
+      const c = (t + 0.6) % 2.4;
+      return c < 0.4 ? c / 0.4 : c < 1.2 ? 1 : c < 1.6 ? 1 - (c - 1.2) / 0.4 : 0;
+    },
     // ---------- bir alanı çiz ----------
     drawView(g, v, live) {
       const a = G.AREAS[v.area];
@@ -428,11 +458,31 @@
         g.strokeStyle = 'rgba(27,30,46,0.18)'; g.lineWidth = 2;
         for (let x = X0 - 400; x < X1 + 400; x += 64) { g.beginPath(); g.moveTo(x, a.h * TS); g.lineTo(x, a.h * TS + 70); g.stroke(); }
         g.fillStyle = '#4a4f5c'; g.fillRect(X0 - 400, a.h * TS + 70, a.w * TS + 800, 400);
+      } else if (a.yard) {
+        // avlunun çevresi: arkada binanın tuğla duvarı, yanlarda çim
+        g.fillStyle = '#577f45'; g.fillRect(X0 - 800, -500, a.w * TS + 1600, a.h * TS + 1000);
+        g.fillStyle = '#6a4a3e'; g.fillRect(X0 - 800, -500, a.w * TS + 1600, 500 + TS * 0.5);
+        g.strokeStyle = 'rgba(30,20,15,0.22)'; g.lineWidth = 2;
+        for (let yy = -500, r = 0; yy < 0; yy += 22, r++) {
+          g.beginPath(); g.moveTo(X0 - 800, yy); g.lineTo(X1 + 800, yy); g.stroke();
+          for (let xx = X0 - 800 + (r % 2) * 24; xx < X1 + 800; xx += 48) { g.beginPath(); g.moveTo(xx, yy); g.lineTo(xx, yy + 22); g.stroke(); }
+        }
       } else if (a.terrace) {
         // terastan şehir
         g.fillStyle = U.mix(this.skyColor(h), '#1b1e2e', 0.2); g.fillRect(X0 - 400, -400, a.w * TS + 800, 400);
       }
       g.drawImage(this.floorCanvas(a.id), X0, 0);
+      if (a.yard) {
+        // duvara asılı ampul zinciri
+        g.strokeStyle = INK; g.lineWidth = 2;
+        g.beginPath();
+        for (let i = 0; i < 8; i++) { const xx = (a.gx + 0.9 + i * 1.32) * TS, yy = 0.62 * TS + Math.sin(((i % 4) / 4) * Math.PI) * 14; if (i) g.lineTo(xx, yy - 6); else g.moveTo(xx, yy - 6); }
+        g.stroke();
+        for (let i = 0; i < 8; i++) {
+          const xx = (a.gx + 0.9 + i * 1.32) * TS, yy = 0.62 * TS + Math.sin(((i % 4) / 4) * Math.PI) * 14;
+          g.beginPath(); g.ellipse(xx, yy, 5, 6.5, 0, 0, 6.283); g.fillStyle = '#ffe7a8'; g.fill(); g.lineWidth = 1.5; g.stroke();
+        }
+      }
       const L = this._L || (this._L = []);
       L.length = 0;
       for (let y = 0; y < a.h; y++) L.push({ y: (y + 1) * TS - 1, k: 0, row: y });
@@ -479,6 +529,7 @@
         else if (e.k === 8) this.drawCourier(g, e.c);
         else this.drawWalker(g, e.w);
       }
+      if (a.id === 0) this.drawOpenSign(g, a, h);
       this.drawLight(g, v);
       if (live) {
         FX.draw(g);
@@ -492,9 +543,31 @@
         g.restore();
         this.pill(g, v.x + 20 + FX.textWidth(g, a.n, 20, 800, true) / 2 + 10, v.y + 28, a.n, '#ffc83d', INK, 20);
       }
+      // kapıdan yeni geçilen alan kısa bir karartmadan açılır ve adı ortada yazar
+      if (live && v.born != null) {
+        const age = this.gt - v.born;
+        if (age >= 0 && age < 0.45) {
+          g.save(); g.globalAlpha = 1 - age / 0.45; g.fillStyle = '#0d0f17'; g.fillRect(v.x, v.y, v.w, v.h); g.restore();
+        }
+      }
+      const bn = this.areaBanner && this.areaBanner[a.id];
+      if (live && bn && bn.t > 0) {
+        const al = Math.min(1, bn.t / 0.4, (1.9 - bn.t) / 0.25);
+        const s = Math.min(1, v.w / 900);
+        g.save();
+        g.globalAlpha = U.clamp(al, 0, 1);
+        g.translate(v.x + v.w / 2, v.y + v.h * 0.2);
+        g.scale(s, s);
+        const tw = Math.max(FX.textWidth(g, bn.n, 44, 900, false), bn.sub ? FX.textWidth(g, bn.sub, 20, 800, true) : 0) + 80;
+        FX.rr(g, -tw / 2, -46, tw, bn.sub ? 100 : 76, 18); g.fillStyle = 'rgba(27,30,46,0.82)'; g.fill();
+        FX.text(g, bn.n, 0, -8, 44, '#fbf8f1', { weight: 900, shadow: false });
+        if (bn.sub) FX.text(g, bn.sub, 0, 34, 20, '#ffc83d', { body: true, weight: 800, shadow: false });
+        g.restore();
+      }
     },
     // dünya üstü arayüz: masa balonları, isimler, hedef çerçeveleri
     worldUI(g, v) {
+      if (this.phase === 'film') return;
       const a = G.AREAS[v.area], X0 = a.gx * TS, X1 = (a.gx + a.w) * TS;
       const inA = (x) => x >= X0 - TS && x < X1 + TS;
       this.drawTargets(g, v);
@@ -528,7 +601,7 @@
         if (!inA(c.x)) continue;
         const p = c.ord.plat ? D.PLAT[c.ord.plat] : null;
         this.wui(g, v, c.x, c.y - 100, (g2) => {
-          this.pill(g2, 0, 0, (p ? p.n : 'Gel-Al') + ' #' + c.ord.no, p ? p.col : CREAM, p ? p.ink : INK, 15);
+          this.pill(g2, 0, 0, (p ? p.n : c.own ? 'Kuryemiz' : 'Gel-Al') + ' #' + c.ord.no, p ? p.col : c.own ? D.COURIER_LOOK.col : CREAM, p ? p.ink : c.own ? '#ffffff' : INK, 15);
           if (c.state === 'wait') {
             const f = 1 - c.t / c.pat;
             FX.rr(g2, -34, 16, 68, 9, 4.5); g2.fillStyle = INK; g2.fill();
@@ -544,11 +617,23 @@
       for (const o of this.players) {
         if (!inA(o.x)) continue;
         const top = Math.max(vTop + (o.sayT > 0 && o.say ? 62 * v.uiS : 0), o.y - (o.hold ? 120 : 98));
+        const showE = o.smoke || o.energy < 0.6;
+        const bub = (o.sayT > 0 && o.say) || (o.role === 'chef' && o.hold && (o.hold.type === 'plate' || (o.hold.type === 'ing' && D.ING[o.hold.kind].base)));
+        o._uiV = v; o._uiTop = top - (bub ? 66 : 14) * v.uiS; o._uiBot = top + (showE ? 24 : 14) * v.uiS;
         this.wui(g, v, o.x, top, (g2) => {
           g2.font = FX.font(17, 800, true);
           const nw = g2.measureText(o.p.name).width + 18;
-          FX.rr(g2, -nw / 2, -12, nw, 24, 12); g2.fillStyle = o.p.color; g2.fill(); g2.lineWidth = 2.5; g2.strokeStyle = INK; g2.stroke();
-          FX.text(g2, o.p.name, 0, 0, 17, '#ffffff', { body: true, weight: 800, stroke: INK, sw: 3, shadow: false });
+          o._uiW = Math.max(nw, showE ? 64 : 0);
+          // görünümün kenarındaki oyuncunun adı kesilmesin: etiket içeri kayar
+          const nx = this.edgeShift(v, o.x, o._uiW);
+          FX.rr(g2, nx - nw / 2, -12, nw, 24, 12); g2.fillStyle = o.p.color; g2.fill(); g2.lineWidth = 2.5; g2.strokeStyle = INK; g2.stroke();
+          FX.text(g2, o.p.name, nx, 0, 17, '#ffffff', { body: true, weight: 800, stroke: INK, sw: 3, shadow: false });
+          if (showE) {
+            // enerji: azalınca yavaşlarsın, avluda mola verince dolar
+            const e = U.clamp(o.energy, 0, 1), low = e < 0.3;
+            FX.rr(g2, nx - 30, 14, 60, 9, 4.5); g2.fillStyle = INK; g2.fill();
+            FX.rr(g2, nx - 28, 16, Math.max(0.5, 56 * e), 5, 2.5); g2.fillStyle = low ? (Math.sin(this.gt * 8) > 0 ? '#ff5b4a' : '#ff8a3d') : e < 0.6 ? '#ffc83d' : '#2fbf71'; g2.fill();
+          }
           if (o.sayT > 0 && o.say) {
             g2.font = FX.font(20, 800, true);
             const bw = g2.measureText(o.say).width + 30;
@@ -573,6 +658,8 @@
           FX.text(g2, t, sx, 0, 18, '#ffc83d', { body: true, weight: 800, stroke: INK, sw: 4, shadow: false });
         });
       }
+      this.drawTargetLabels(g, v);
+      for (const o of this.players) o._uiTop = null;
     },
     // tabakta ya da hamurda eksik olan malzemeler
     plateMissing(pl) {
@@ -631,16 +718,38 @@
         if (o.pc) continue;
         const label = this.targetLabel(o, tg);
         if (!label) continue;
+        // yazı isimlerin üstüne binmesin diye isimler çizildikten sonra çizilir
         const ly = tg.kind === 'st' && tg.y === 0 ? y0 + TS + 16 : y0 - bh - 18;
-        this.wui(g, v, x0 + w / 2, ly, (g2) => {
-          g2.font = FX.font(17, 800, true);
-          const lw = g2.measureText(label).width + 24;
-          const sx = this.edgeShift(v, x0 + w / 2, lw);
+        (this._lbl || (this._lbl = [])).push({ o, x: x0 + w / 2, y: ly, label });
+      }
+    },
+    drawTargetLabels(g, v) {
+      const L = this._lbl;
+      if (!L || !L.length) return;
+      const s = v.uiS;
+      for (const it of L) {
+        const { o, label } = it;
+        g.font = FX.font(17, 800, true);
+        const lw = g.measureText(label).width + 24;
+        let ly = it.y;
+        // bir oyuncunun isim ya da konuşma balonuyla çakışıyorsa onun üstüne çıkar
+        for (let pass = 0; pass < 2; pass++) {
+          for (const p of this.players) {
+            if (p._uiTop == null || p._uiV !== v) continue;
+            const nw = (p._uiW || 80) * s;
+            if (Math.abs(it.x - p.x) > (lw * s + nw) / 2 + 4) continue;
+            if (ly + 14 * s > p._uiTop && ly - 14 * s < p._uiBot) ly = p._uiTop - 18 * s;
+          }
+        }
+        const x0 = it.x;
+        this.wui(g, v, x0, ly, (g2) => {
+          const sx = this.edgeShift(v, x0, lw);
           FX.rr(g2, sx - lw / 2, -14, lw, 28, 14); g2.fillStyle = 'rgba(27,30,46,0.92)'; g2.fill();
           g2.lineWidth = 2.5; g2.strokeStyle = o.p.color; g2.stroke();
           FX.text(g2, label, sx, 1, 17, CREAM, { body: true, weight: 800, shadow: false });
         });
       }
+      L.length = 0;
     },
     targetLabel(o, tg) {
       const h = o.hold;
@@ -657,6 +766,8 @@
       const s = tg.s;
       if (s.type === 'crate') return s.closed ? this.nameOf(s.kind) + ' · Menüde yok' : this.nameOf(s.kind) + ' · ' + (this.inv[s.kind] | 0) + ' kaldı';
       if (s.type === 'pc') return 'Sipariş Bilgisayarı · A: Aç';
+      if (s.type === 'radio') return K.Radio.label() + ' · A: İstasyon değiştir';
+      if (s.type === 'bench' || s.type === 'ashtray') return o.smoke ? 'Mola · Yön tuşu: Kalk' : h ? ST_NAME[s.type] + ' · Önce elini boşalt' : o.energy > 0.92 ? ST_NAME[s.type] + ' · Daha yorgun değilsin' : ST_NAME[s.type] + ' · A: Mola ver';
       if (s.type === 'cabinet') return h && h.type === 'clean' ? (h.dirt > 0 ? 'B basılı: Bezi durula · A: Bırak' : 'A: Seti bırak') : 'Temizlik Dolabı · A: Set al';
       if (s.type === 'sink' && s.dirty > 0) return 'Lavabo · B basılı: Yıka';
       if (s.type === 'dishwasher') return 'Bulaşık Makinesi · ' + (s.run > 0 ? 'Çalışıyor' : s.load ? s.load + ' tabak, A: Çalıştır' : 'Kirli tabak yükle');
@@ -726,6 +837,7 @@
 
     // ---------- ana çizim ----------
     draw(g) {
+      if (this.phase === 'film' && this.film) { this.drawFilm(g); return; }
       if (this.phase === 'opening' && !this.over) { this.drawOpening(g); return; }
       const pre = this.phase === 'title' || this.phase === 'naming';
       if (this.phase === 'summary' && this.ui && this.ui.app === 'design' && !this.over) { this.drawDesign(g); return; }
@@ -745,8 +857,9 @@
       for (const v of this.views) this.drawView(g, v, true);
       this.drawHUD(g);
       if (this.newTicket && (this.phase === 'service' || this.phase === 'closing')) this.drawNewOrder(g);
-      for (const o of this.players) if (o.book > 0.01) this.drawBook(g, o);
+      this._panX = {};
       for (const o of this.players) if (o.pc) this.drawPC(g, o);
+      for (const o of this.players) if (o.book > 0.01 && !o.pc) this.drawBook(g, o);
       if (this.flash) this.drawFlash(g);
       if (this.phase === 'tour') this.drawTour(g);
       if (this.phase === 'intro' && !this.over) this.drawIntro(g);
@@ -849,14 +962,14 @@
       const h = this.hourNow();
       const night = h >= 19.5;
       if (night) FG.Art.moon(g, rx + 22, 86, 30); else FG.Art.sun(g, rx + 22, 86, 30);
-      const late = this.phase === 'closing' || h >= D.LAST_SEAT_H;
+      const late = this.phase === 'closing' || h >= this.lastSeat;
       FX.text(g, this.clockText(h), rx + 48, 87, 36, late && Math.sin(this.gt * 6) > 0 ? '#ff8a3d' : CREAM, { align: 'left', shadow: false });
       // gün çizelgesi
-      const bx = rx + 170, bw = 150, f = U.clamp((h - D.OPEN_H) / (D.CLOSE_H - D.OPEN_H), 0, 1);
+      const bx = rx + 170, bw = 150, f = U.clamp((h - this.openH) / (this.closeH - this.openH), 0, 1);
       FX.rr(g, bx, 80, bw, 12, 6); g.fillStyle = 'rgba(244,236,220,0.15)'; g.fill();
       FX.rr(g, bx, 80, Math.max(6, bw * f), 12, 6); g.fillStyle = night ? '#7d8fd8' : '#ffc83d'; g.fill();
-      for (const pk of [13.1, 19.6]) { const px = bx + bw * ((pk - D.OPEN_H) / (D.CLOSE_H - D.OPEN_H)); g.fillStyle = 'rgba(255,138,61,0.9)'; g.fillRect(px - 1, 76, 2, 20); }
-      FX.text(g, this.phase === 'closing' ? 'Kapanış' : h >= D.LAST_SEAT_H ? 'Son siparişler' : 'Yoğunluk', bx, 62, 15, 'rgba(244,236,220,0.5)', { align: 'left', body: true, weight: 700, shadow: false });
+      for (const pk of [13.1, 19.6]) { const px = bx + bw * ((pk - this.openH) / (this.closeH - this.openH)); g.fillStyle = 'rgba(255,138,61,0.9)'; g.fillRect(px - 1, 76, 2, 20); }
+      FX.text(g, this.phase === 'closing' ? 'Kapanış' : h >= this.lastSeat ? 'Son siparişler' : this.clockText(this.openH) + ' – ' + this.clockText(this.closeH), bx, 62, 15, 'rgba(244,236,220,0.5)', { align: 'left', body: true, weight: 700, shadow: false });
       // kasa ve yıldız
       FG.Art.coin(g, rx + 352, 30, 30);
       FX.text(g, this.fmt(this.money), rx + 374, 31, 28, '#ffc83d', { align: 'left', shadow: false });
@@ -887,11 +1000,14 @@
       g.restore();
       g.beginPath(); g.moveTo(0, 28); g.lineTo(w, 28); st(g, 2.5);
       FX.rr(g, 0, 0, w, h, 10); g.lineWidth = 3; g.strokeStyle = INK; g.stroke();
-      let head = online ? (ord.plat ? D.PLAT[ord.plat].n : 'Gel-Al') + ' #' + ord.no : 'Masa ' + t.table.n;
+      let head = online ? (ord.plat ? D.PLAT[ord.plat].n : ord.home ? 'Eve Teslim' : 'Gel-Al') + ' #' + ord.no : 'Masa ' + t.table.n;
       const ink = online ? ord.ink : INK;
-      const right = online ? (ord.state === 'packed' ? 'Paketli' : ord.state === 'shelf' ? 'Rafta' : ord.courier ? 'Kurye' : '') : gr.members.length + ' kişi';
-      const rw = right ? FX.textWidth(g, right, 15, 800, true) + 16 : 0;
-      if (online && ord.plat && FX.textWidth(g, head, 18, 800, true) > w - 20 - rw) head = D.PLAT[ord.plat].short + ' #' + ord.no;
+      let right = online ? (ord.state === 'packed' ? 'Paketli' : ord.state === 'shelf' ? 'Rafta' : ord.courier ? 'Kurye' : '') : gr.members.length + ' kişi';
+      let rw = right ? FX.textWidth(g, right, 15, 800, true) + 16 : 0;
+      const fits = () => FX.textWidth(g, head, 18, 800, true) <= w - 20 - rw;
+      if (online && !fits()) head = (ord.plat ? D.PLAT[ord.plat].short : ord.home ? 'Eve' : 'Gel-Al') + ' #' + ord.no;
+      // dar fişte numara görünsün diye sağdaki durum yazısı düşer (renk ve kurye zaten durumu gösterir)
+      if (online && !fits()) { right = ''; rw = 0; }
       FX.text(g, fitText(g, head, w - 20 - rw, 18, 800, true), 10, 15, 18, ink, { align: 'left', body: true, weight: 800, shadow: false });
       if (right) FX.text(g, right, w - 10, 15, 15, online ? ink : 'rgba(27,30,46,0.75)', { align: 'right', body: true, weight: 800, shadow: false });
       L.forEach((e, i) => {
@@ -925,7 +1041,7 @@
       g.save(); FX.rr(g, x, y, w, h, 20); g.clip(); g.fillStyle = col; g.fillRect(x, y, w, 50); g.restore();
       g.beginPath(); g.moveTo(x, y + 50); g.lineTo(x + w, y + 50); st(g, 3);
       FX.rr(g, x, y, w, h, 20); g.lineWidth = 4; g.strokeStyle = INK; g.stroke();
-      const head = online ? (tk.ord.plat ? D.PLAT[tk.ord.plat].n + ' Siparişi #' + tk.ord.no : 'Telefon Siparişi #' + tk.ord.no) : 'Yeni Sipariş · Masa ' + tk.table.n;
+      const head = online ? (tk.ord.plat ? D.PLAT[tk.ord.plat].n + ' Siparişi #' + tk.ord.no : (tk.ord.home ? 'Eve Teslim #' : 'Telefon Siparişi #') + tk.ord.no) : 'Yeni Sipariş · Masa ' + tk.table.n;
       FX.text(g, head, W / 2, y + 26, 28, ink, { body: true, weight: 800, shadow: false });
       L.forEach((e, i) => {
         const ix = W / 2 - ((L.length - 1) * 124) / 2 + i * 124;
@@ -948,47 +1064,77 @@
       for (const r of menu) if (!seen.has(r.id)) out.push(r);
       return { list: out, active: n };
     },
+    // sol altta açılan panellerin yeri: aynı görünümde birden fazla açıksa yan yana dizilir
+    panelLeft(v, w) {
+      const k = v.area;
+      const x = (this._panX[k] || 0);
+      this._panX[k] = x + w + 14;
+      return v.x + 16 + x;
+    },
+    // tarif tableti: sol altta küçük bir cihaz, her seferinde tek tarif. Y basılı kaldıkça tarifler sırayla döner
     drawBook(g, o) {
       const v = this.viewOf(o);
       const a = o.book;
       const { list, active } = this.bookRecipes();
-      const rowH = 96, perPage = 4;
-      const pages = Math.max(1, Math.ceil(list.length / perPage));
-      const page = Math.floor((o.yT || 0) / 3.2) % pages;
-      const rows = list.slice(page * perPage, page * perPage + perPage);
-      const pw = 760, ph = 56 + rows.length * rowH + 40;
-      const sc = Math.min(1, (v.w - 40) / pw, (v.h - 40) / ph);
+      const n = list.length;
+      const page = n ? Math.floor((o.yT || 0) / 2.4) % n : 0;
+      const r = list[page];
+      if (!r) return;
+      const pw = 500, ph = 372;
+      const sc = Math.min(1.15, (v.w * 0.42) / pw, (v.h * 0.64) / ph);
+      const left = this.panelLeft(v, pw * sc);
       g.save();
       g.globalAlpha = a;
-      g.translate(v.x + 20, v.y + v.h - 20 - ph * sc + (1 - a) * 30);
+      g.translate(left, v.y + v.h - 16 - ph * sc + (1 - a) * 40);
       g.scale(sc, sc);
-      FX.rr(g, 0, 8, pw, ph, 22); g.fillStyle = 'rgba(0,0,0,0.45)'; g.fill();
-      FX.rr(g, 0, 0, pw, ph, 22); g.fillStyle = '#f7f1e4'; g.fill(); g.lineWidth = 4; g.strokeStyle = o.p.color; g.stroke();
-      FX.text(g, 'Tarifler', 24, 30, 28, INK, { align: 'left', shadow: false });
-      FX.text(g, page === 0 && active ? 'Bekleyen siparişler önce' : 'Menü', 150, 31, 17, MUTED, { align: 'left', body: true, weight: 800, shadow: false });
-      FX.text(g, (page + 1) + ' / ' + pages, pw - 24, 31, 17, MUTED, { align: 'right', body: true, weight: 800, shadow: false });
-      rows.forEach((r, i) => {
-        const y = 56 + i * rowH;
-        const hot = page * perPage + i < active;
-        FX.rr(g, 12, y, pw - 24, rowH - 8, 14); g.fillStyle = hot ? '#fff3cf' : '#fffaf0'; g.fill(); g.lineWidth = 2; g.strokeStyle = hot ? '#e0a314' : 'rgba(27,30,46,0.2)'; g.stroke();
-        dishIcon(g, r.id, 56, y + 44, 62);
-        const nl = wrapLines(g, r.n, 190, 20, 800);
-        if (nl.length > 1) nl.slice(0, 2).forEach((l, j) => FX.text(g, l, 98, y + 22 + j * 22, 20, INK, { align: 'left', body: true, weight: 800, shadow: false }));
-        else FX.text(g, r.n, 98, y + 30, 21, INK, { align: 'left', body: true, weight: 800, shadow: false });
-        FX.text(g, this.fmt(r.price), 98, y + 70, 17, '#9a6a12', { align: 'left', body: true, weight: 800, shadow: false });
-        let steps = D.steps(r);
-        if (steps.length > 4) steps = steps.slice(0, 3).concat(steps[steps.length - 1]);
-        steps.forEach((s2, j) => {
-          const cx = 300 + j * 112;
-          FX.rr(g, cx, y + 6, 104, 76, 10); g.fillStyle = '#efe5d1'; g.fill();
-          if (j) { g.fillStyle = 'rgba(27,30,46,0.3)'; g.beginPath(); g.moveTo(cx - 6, y + 38); g.lineTo(cx - 1, y + 44); g.lineTo(cx - 6, y + 50); g.fill(); }
-          if (s2.k === 'oven') FG.Art.flame(g, cx + 52, y + 26, 26);
-          else drawIng(g, prepIt(s2.k), cx + 52, y + 26, 30);
-          const sl = wrapLines(g, s2.t, 98, 13, 800);
-          sl.slice(0, 2).forEach((l, q) => FX.text(g, fitText(g, l, 98, 13, 800, true), cx + 52, y + 54 + q * 15 - (sl.length > 1 ? 0 : -6), 13, INK, { body: true, weight: 800, shadow: false }));
-        });
+      // cihaz gövdesi
+      FX.rr(g, 0, 10, pw, ph, 30); g.fillStyle = 'rgba(0,0,0,0.4)'; g.fill();
+      FX.rr(g, 0, 0, pw, ph, 30); g.fillStyle = '#20242f'; g.fill(); g.lineWidth = 4; g.strokeStyle = o.p.color; g.stroke();
+      E(g, pw - 9, ph / 2, 3, 18); g.fillStyle = '#3a3f4d'; g.fill();
+      const sx = 16, sy = 16, sw = pw - 40, sh = ph - 32;
+      g.save();
+      FX.rr(g, sx, sy, sw, sh, 18); g.clip();
+      g.fillStyle = '#f7f1e4'; g.fillRect(sx, sy, sw, sh);
+      // başlık
+      const hot = page < active;
+      g.fillStyle = hot ? '#ffc83d' : '#e9dfcb'; g.fillRect(sx, sy, sw, 40);
+      FX.text(g, hot ? 'Bekleyen sipariş' : 'Tarif Defteri', sx + 16, sy + 21, 17, INK, { align: 'left', body: true, weight: 900, shadow: false });
+      FX.text(g, (page + 1) + ' / ' + n, sx + sw - 16, sy + 21, 16, 'rgba(27,30,46,0.6)', { align: 'right', body: true, weight: 800, shadow: false });
+      // tüm menü: küçük ikon şeridi
+      const per = Math.min(n, 10), first = Math.max(0, Math.min(page - 4, n - per));
+      const iw = (sw - 20) / per;
+      for (let i = 0; i < per; i++) {
+        const q = list[first + i], on = first + i === page, x = sx + 10 + i * iw + iw / 2;
+        if (on) { FX.rr(g, x - iw / 2 + 2, sy + 46, iw - 4, 44, 10); g.fillStyle = '#ffffff'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = o.p.color; g.stroke(); }
+        dishIcon(g, q.id, x, sy + 68, Math.min(iw - 8, on ? 62 : 54));
+        if (first + i < active) { E(g, x + iw / 2 - 9, sy + 52, 5, 5); g.fillStyle = '#e0443a'; g.fill(); }
+      }
+      // tarifin kendisi
+      const by = sy + 100;
+      FX.rr(g, sx + 10, by, 150, sh - 110, 14); g.fillStyle = hot ? '#fff3cf' : '#fffaf0'; g.fill();
+      dishIcon(g, r.id, sx + 85, by + 66, 92);
+      const nl = wrapLines(g, r.n, 136, 19, 900).slice(0, 2);
+      nl.forEach((l, j) => FX.text(g, l, sx + 85, by + 136 + j * 22, 19, INK, { body: true, weight: 900, shadow: false }));
+      FX.text(g, this.fmt(r.price), sx + 85, by + 140 + nl.length * 22, 17, '#9a6a12', { body: true, weight: 800, shadow: false });
+      const steps = D.steps(r).concat([{ k: 'plate', t: 'Tabağa diz, servise bırak' }]);
+      const rh = Math.min(46, (sh - 112) / steps.length);
+      steps.forEach((s2, j) => {
+        const y = by + 4 + j * rh, x = sx + 176;
+        E(g, x + 12, y + rh / 2, 12, 12); g.fillStyle = INK; g.fill();
+        FX.text(g, String(j + 1), x + 12, y + rh / 2 + 1, 14, '#ffffff', { weight: 900, shadow: false });
+        if (s2.k === 'oven') FG.Art.flame(g, x + 46, y + rh / 2, 24);
+        else if (s2.k === 'plate') { E(g, x + 46, y + rh / 2, 15, 9); g.fillStyle = '#ffffff'; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke(); }
+        else drawIng(g, prepIt(s2.k), x + 46, y + rh / 2, 30);
+        const nm = s2.k === 'oven' || s2.k === 'plate' ? null : (D.ING[s2.k] || D.STOCK[s2.k] || {}).n;
+        if (nm && rh >= 38) {
+          FX.text(g, fitText(g, nm, sw - 250, 16, 900, true), x + 70, y + rh / 2 - 8, 16, INK, { align: 'left', body: true, weight: 900, shadow: false });
+          FX.text(g, fitText(g, s2.t, sw - 250, 14, 800, true), x + 70, y + rh / 2 + 10, 14, '#6b5a45', { align: 'left', body: true, weight: 800, shadow: false });
+        } else FX.text(g, fitText(g, nm ? nm + ' · ' + s2.t : s2.t, sw - 250, 16, 800, true), x + 70, y + rh / 2 + 1, 16, INK, { align: 'left', body: true, weight: 800, shadow: false });
       });
-      FX.text(g, 'Y basılı kaldıkça sayfalar değişir', pw / 2, ph - 20, 15, MUTED, { body: true, weight: 700, shadow: false });
+      g.restore();
+      // ilerleme: tarif değişmeden önce dolan ince çizgi
+      const f = ((o.yT || 0) % 2.4) / 2.4;
+      FX.rr(g, sx + 20, ph - 11, (sw - 40) * f, 4, 2); g.fillStyle = o.p.color; g.fill();
       g.restore();
     },
 
@@ -996,12 +1142,13 @@
     drawPC(g, o) {
       const v = this.viewOf(o);
       const pc = o.pc, pw = 640, ph = 660;
-      const sc = Math.min(1, (v.w - 30) / pw, (v.h - 30) / ph);
+      const sc = Math.min(1, (v.w * 0.5) / pw, (v.h - 32) / ph);
+      const left = this.panelLeft(v, pw * sc);
       const tabs = this.pcTabs();
       const sup = D.SUPPLIERS[pc.tab] || D.SUPPLIERS[0];
       const items = this.pcItems(pc.tab);
       g.save();
-      g.translate(v.x + v.w / 2 - (pw * sc) / 2, v.y + v.h / 2 - (ph * sc) / 2);
+      g.translate(left, v.y + v.h - 16 - ph * sc);
       g.scale(sc, sc);
       FX.rr(g, 0, 10, pw, ph, 22); g.fillStyle = 'rgba(0,0,0,0.5)'; g.fill();
       FX.rr(g, 0, 0, pw, ph, 22); g.fillStyle = '#1f2436'; g.fill(); g.lineWidth = 4; g.strokeStyle = o.p.color; g.stroke();
@@ -1116,8 +1263,9 @@
         if (when) FX.text(g, 'Son açılış: ' + when, 0, -ph / 2 + 366, 18, MUTED, { body: true, weight: 700, shadow: false });
       }
       if (this.confirmNew) FX.text(g, 'Yeni dükkan açarsan bu kayıt silinir.', 0, 60, 26, '#b3261e', { body: true, weight: 800, shadow: false });
-      const bl = this.confirmNew ? ['Evet, Yeni Dükkan', 'Vazgeç'] : ['Devam Et', 'Yeni Dükkan Aç'];
-      bl.forEach((t2, i) => button(g, -400 + i * 420, ph / 2 - 190, 380, 84, t2, this.sel === i));
+      const bl = this.confirmNew ? ['Evet, Yeni Dükkan', 'Vazgeç'] : ['Devam Et', 'Yeni Dükkan Aç', 'Fragman'];
+      if (bl.length === 2) bl.forEach((t2, i) => button(g, -400 + i * 420, ph / 2 - 190, 380, 84, t2, this.sel === i));
+      else bl.forEach((t2, i) => button(g, -490 + i * 335, ph / 2 - 190, 310, 84, t2, this.sel === i));
       FX.text(g, 'Sol / Sağ: Seç · A: Onayla', 0, ph / 2 - 48, 20, MUTED, { body: true, weight: 700, shadow: false });
       g.restore();
     },
@@ -1279,15 +1427,16 @@
         FX.text(g, 'Hayırlı Olsun!', 0, 0, 104, '#ffc83d', { stroke: INK, sw: 12, shadow: false });
         g.restore();
       }
-      if (lb > 20) {
+      const film = this.phase === 'film';
+      if (lb > 20 && !film) {
         const bt = !cut ? 'Açılış Töreni' : ct > 2 ? this.name + ' kapılarını açtı' : '';
         if (bt) FX.text(g, bt, 60, H - lb / 2, 24, CREAM, { align: 'left', body: true, weight: 800, shadow: false });
         if (t > 1) FX.text(g, 'A: Geç', W - 60, H - lb / 2, 22, 'rgba(244,236,220,0.6)', { align: 'right', body: true, weight: 800, shadow: false });
       }
-      if (t < 0.9) { g.fillStyle = 'rgba(0,0,0,' + (1 - t / 0.9) + ')'; g.fillRect(0, 0, W, H); }
-      if (t > 7.8) { g.fillStyle = 'rgba(0,0,0,' + Math.min(1, (t - 7.8) / 0.6) + ')'; g.fillRect(0, 0, W, H); }
+      if (t < 0.9 && !film) { g.fillStyle = 'rgba(0,0,0,' + (1 - t / 0.9) + ')'; g.fillRect(0, 0, W, H); }
+      if (t > 7.8 && !film) { g.fillStyle = 'rgba(0,0,0,' + Math.min(1, (t - 7.8) / 0.6) + ')'; g.fillRect(0, 0, W, H); }
     },
-    destroy() { FG.Audio.stopAmbient(); },
+    destroy() { FG.Audio.stopAmbient(); K.Radio.stop(); },
   };
   const NUMF = (v) => K.CONST.NUM.format(Math.round(v));
   Object.assign(K.Kitchen.prototype, UI);

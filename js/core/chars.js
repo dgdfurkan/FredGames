@@ -1078,6 +1078,23 @@
         fs(g, P.limb, lw);
       }
     }
+    // molada sigara: el ağza gidip gelir, ucu kor gibi yanar (o.cig: 0 aşağıda, 1 dudakta)
+    if (o.cig != null && view !== 'b') {
+      const k = Math.max(0, Math.min(1, o.cig));
+      const mx = (view === 's' ? 22 : 13 + yaw * 6) * u, my = hy + R * 0.42;
+      const lx = (view === 's' ? 18 : 22) * u, ly = -34 * u + by;
+      const px = lx + (mx - lx) * k, py = ly + (my - ly) * k;
+      g.save();
+      g.translate(px, py);
+      g.rotate(-0.5 + k * 0.35);
+      g.fillStyle = '#f4f1ea'; g.fillRect(0, -1.6 * u, 10 * u, 3.2 * u);
+      g.fillStyle = '#d99a4e'; g.fillRect(-1 * u, -1.6 * u, 3.5 * u, 3.2 * u);
+      const glow = 0.55 + 0.45 * k + Math.sin(t * 9) * 0.1;
+      g.fillStyle = 'rgba(255,' + Math.round(110 + 60 * glow) + ',60,1)'; g.fillRect(9.5 * u, -1.6 * u, 2.2 * u, 3.2 * u);
+      g.restore();
+      circ(g, px - 2 * u, py + 3 * u, 5.5 * u);
+      fs(g, P.limb, lw);
+    }
     if (o.carry) {
       for (const d of view === 's' ? [1] : [-1, 1]) {
         ell(g, (view === 's' ? 16 : d * 27 + yaw * 3) * u, -70 * u + by, 6 * u, 11 * u, view === 's' ? 0.5 : d * 0.32);
