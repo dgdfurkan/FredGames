@@ -309,9 +309,10 @@
           g.fill();
         }
       }
-      if (expr === 'sad' || expr === 'focus' || expr === 'angry') {
-        const dir = view === 's' ? 1 : Math.sign(d);
-        const tilt = expr === 'sad' ? -1 : 1;
+      if (expr === 'sad' || expr === 'worry' || expr === 'focus' || expr === 'angry') {
+        // dir kaşın buruna bakan ucunu gösterir: kızgında o uç aşağıda, üzgün ve endişelide yukarıda
+        const dir = view === 's' ? 1 : -Math.sign(d);
+        const tilt = expr === 'sad' || expr === 'worry' ? -1 : 1;
         g.beginPath();
         g.moveTo(ex - dir * er * 1.1, eyy - er * 1.6 - tilt * er * 0.35);
         g.lineTo(ex + dir * er * 1.0, eyy - er * 1.6 + tilt * er * 0.35);

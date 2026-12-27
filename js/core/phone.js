@@ -232,6 +232,10 @@
       } else if (m.t === 'pong' && typeof m.ts === 'number') {
         const r = performance.now() - m.ts;
         if (r >= 0 && r < 5000) this.rtt = this.rtt ? this.rtt * 0.7 + r * 0.3 : r;
+      } else if (m.t === 'pick' && typeof m.id === 'string' && /^[a-z0-9]{1,8}$/.test(m.id)) {
+        // telefondaki soru kartından dokunuş: oyun bir sonraki karede okur
+        const k = this.dev.picks || (this.dev.picks = []);
+        if (k.length < 8) k.push(m.id);
       }
     }
     // Telefona oyuncu bilgisi ve ekran durumu

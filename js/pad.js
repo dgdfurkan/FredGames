@@ -231,15 +231,82 @@
       const was = ctx.s;
       ctx = { s: String(m.s || ''), g: String(m.g || '').slice(0, 40) };
       header();
+      panelView();
       // oyun başladıysa titreşim penceresi kolun üstünü kapatmasın
       if (vibMode && ctx.s !== was && ctx.s !== 'lobby') { vibMode = ''; vibView(); }
       askVibe();
+    } else if (m.t === 'panel') {
+      setPanel(m.p && typeof m.p === 'object' ? m.p : null);
     } else if (m.t === 'buzz') {
       rumble(clamp(+m.ms || 80, 10, 600), clamp(m.s == null ? 0.5 : +m.s || 0, 0, 1));
     } else if (m.t === 'feel') {
       feel(String(m.k || ''), String(m.m || '').slice(0, 24), !!m.q);
     }
   }
+  // ---------- Soru kartı ----------
+  // Bilgi yarışmasında oyun, bu telefonun rolüne göre bir kart yollar:
+  // {r: rol, h: başlık, s: saniye, q: soru, o: [{t, s: durum, k}], n: not, a: [[kimlik, yazı, ana]], tap}
+  // Metinler yalnızca textContent ile yazılır.
+  let panel = null, panelKey = '';
+  const PK_STATE = { ok: 1, no: 1, mark: 1, off: 1, soon: 1, mine: 1, hide: 1 };
+  const panelOn = () => !!panel && ctx.s === 'game';
+  function setPanel(p) {
+    if (!p) {
+      if (!panel) return;
+      panel = null;
+      panelKey = '';
+      panelView();
+      return;
+    }
+    const sec = p.s | 0;
+    p.s = 0;
+    const key = JSON.stringify(p);
+    const first = !panel;
+    panel = p;
+    const qt = $('qtime');
+    qt.textContent = sec > 0 ? String(sec) : '';
+    qt.classList.toggle('hot', sec > 0 && sec <= 10);
+    if (key === panelKey) return;
+    panelKey = key;
+    $('qp').dataset.r = /^(host|seat|crowd)$/.test(p.r) ? p.r : '';
+    $('qhead').textContent = String(p.h || '').slice(0, 60);
+    $('qtext').textContent = String(p.q || '').slice(0, 200);
+    $('qnote').textContent = String(p.n || '').slice(0, 200);
+    const opts = $('qopts'), acts = $('qacts');
+    opts.textContent = '';
+    (Array.isArray(p.o) ? p.o.slice(0, 4) : []).forEach((o, i) => {
+      const live = !!p.tap && !!o.t && (!o.s || o.s === 'mark' || o.s === 'mine');
+      const el = document.createElement(live ? 'button' : 'div');
+      el.className = 'qb' + (PK_STATE[o.s] ? ' ' + o.s : '') + (o.k ? ' key' : '') + (live ? ' live' : '');
+      if (live) { el.type = 'button'; el.dataset.pk = (p.tap === 'v' ? 'v' : 'o') + i; }
+      const l = document.createElement('i'), t = document.createElement('span');
+      l.textContent = 'ABCD'[i];
+      t.textContent = String(o.t || '').slice(0, 60);
+      el.append(l, t);
+      opts.appendChild(el);
+    });
+    acts.textContent = '';
+    (Array.isArray(p.a) ? p.a.slice(0, 8) : []).forEach((a) => {
+      if (!Array.isArray(a) || !/^[a-z0-9]{1,8}$/.test(a[0])) return;
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'qk' + (a[2] ? ' main' : '');
+      el.dataset.pk = a[0];
+      el.textContent = String(a[1] || '').slice(0, 60);
+      acts.appendChild(el);
+    });
+    if (first) panelView();
+  }
+  function panelView() {
+    const on = panelOn(), was = padEl.classList.contains('paneled');
+    if (on === was) return;
+    // kart açılırken basılı kalan çubuk ya da düğme bırakılmış sayılır
+    release(true);
+    padEl.classList.toggle('paneled', on);
+    $('qp').classList.toggle('hidden', !on);
+    if (!on) requestAnimationFrame(layout);
+  }
+
   // oyuncu seçilmemişken avatar yerine logo
   function avatarMark(on) {
     const av = $('avatar');
@@ -299,7 +366,7 @@
   }
   function release(sendNow) {
     pointers.clear();
-    for (const el of document.querySelectorAll('[data-ui].on')) el.classList.remove('on');
+    for (const el of document.querySelectorAll('[data-ui].on, [data-pk].on')) el.classList.remove('on');
     st.x = st.y = 0;
     stickOff();
     paintButtons(0);
@@ -445,6 +512,16 @@
     // titreşim penceresi açıkken kolun geri kalanı basılmaz
     if (vibMode) { e.preventDefault(); return; }
     const sys = e.target.closest && e.target.closest('[data-sys]');
+    if (panelOn() && !sys) {
+      const pk = e.target.closest && e.target.closest('[data-pk]');
+      if (pk) {
+        pointers.set(e.pointerId, { kind: 'pick', id: pk.dataset.pk });
+        pk.classList.add('on');
+        vibe(28);
+      }
+      e.preventDefault();
+      return;
+    }
     const [lx, ly] = toLocal(e);
     let p;
     if (sys) p = { kind: 'sys', b: SYS_BIT[sys.dataset.sys] };
@@ -493,6 +570,14 @@
       p.el.classList.remove('on');
       const over = document.elementFromPoint(e.clientX, e.clientY);
       if (e.type === 'pointerup' && over && p.el.contains(over)) uiAct(p.el.dataset.ui);
+      e.preventDefault();
+      return;
+    }
+    if (p.kind === 'pick') {
+      // kart bu sırada yenilenmiş olabilir: parmağın kalktığı yerde aynı seçenek varsa sayılır
+      for (const el of padEl.querySelectorAll('[data-pk].on')) el.classList.remove('on');
+      const over = document.elementFromPoint(e.clientX, e.clientY), pk = over && over.closest('[data-pk]');
+      if (e.type === 'pointerup' && pk && pk.dataset.pk === p.id) send({ t: 'pick', id: p.id });
       e.preventDefault();
       return;
     }

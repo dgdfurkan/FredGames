@@ -482,6 +482,15 @@
     A.bank[name] = b;
     A.built = ORDER.every((k) => A.bank[k]);
   }
+  // Oyunlar kendi seslerini buradan ekler: rec = [saniye, örnekleme hızı, (d, rate) => void]
+  // o.root: tamponun MIDI kök notası (note ile çalınacaksa), o.loop: son 0,5 sn'si başına karışan döngü
+  A.define = function (name, rec, o) {
+    R[name] = rec;
+    if (!ORDER.includes(name)) ORDER.push(name);
+    if (o && o.root) ROOT[name] = o.root;
+    if (o && o.loop) LOOPS.add(name);
+  };
+  A.dsp = { biquad, norm, noise, fadeEdges, loopR };
   // Açılış ekranı bu işleri parça parça çalıştırır (her biri birkaç ms)
   A.buildTasks = function () {
     if (!A.ctx || A.built) return [];

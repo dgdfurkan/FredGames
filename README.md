@@ -1,6 +1,6 @@
 # Fred Party
 
-Fred Games imzalı, aynı ekranda 1 ile 4 kişinin oynadığı 25 oyunluk bir parti koleksiyonu. Oyun kolu, klavye, telefon ya da hepsi karışık oynanır. Kurulum ve hesap gerekmez. İnternet yalnızca telefonu kol yapmak için gerekir. Bütün görseller ve sesler kodla üretilir, dışarıdan dosya yüklenmez.
+Fred Games imzalı, aynı ekranda 1 ile 4 kişinin oynadığı 26 oyunluk bir parti koleksiyonu. Oyun kolu, klavye, telefon ya da hepsi karışık oynanır. Kurulum ve hesap gerekmez. İnternet yalnızca telefonu kol yapmak için gerekir. Bütün görseller, müzikler ve efektler kodla üretilir; yalnızca kısa anonslar kayıttır.
 
 ## Nasıl Açılır
 
@@ -95,6 +95,7 @@ Kuralı on saniyede anlaşılan, iki kişinin karşılıklı oynaması için yap
 | Yapboz Yarışı | Bulmaca | 1-4 | Fırça darbeli tabloları gerçek yapboz parçalarıyla tamamla. Parçayı al, yerine götür, bırak. Her tabloda parça sayısı artar. Çiftler aynı tabloyu iki imleçle birlikte çözer. |
 | Hazine Adası | Macera | 1-4 | Bölünmüş ekranda ortak macera: maden, mağara, batık gemi, köy. Aşağıda ayrıntılı anlatılıyor. |
 | Blok Dünya 3D | 3D Macera | 1-4 | Blok dünyasında kaz, kendi renginde blok koy, kule yapıp gökteki altın kristallere ulaş. |
+| Altın Koltuk | Bilgi Yarışması | 1-4 | Biri sunar, biri altın koltuğa oturur, diğerleri salondan izler. Her doğru cevap parayı büyütür, son soru bir milyonluk. Aşağıda ayrıntılı anlatılıyor. |
 
 Menüdeki **Rastgele** kartı oyunu sizin yerinize seçer.
 
@@ -162,6 +163,24 @@ Gün bitince ekrana bir telefon gelir. Uygulamaları:
 Bahçe ve katlar açıldıkça ayrı birer alan olur. Hepsi aynı anda küçük küçük gösterilmez. Herkes zemin kattaysa ekranda tek görüntü var: solda avlu, ortada mutfak, sağda salon. Bir garson bahçeye ya da üst kata geçince mutfak olduğu yerde kalır, ekranın sağ tarafı garsonun girdiği yeri gösterir; merdivenden inince ya da bahçeden dönünce salon geri gelir. İki garson farklı yerlerdeyse sağ taraf ikiye bölünür. Mutfakta kimse yoksa ekran eşit bölünür. Bahçeye salondaki cam kapıdan, üst katlara merdivenden geçilir; kapıdan geçince yeni alan kısa bir karartmadan açılır ve adı belirir.
 
 Ses seviyeleri **Ayarlar** ekranında ve oyun sırasında duraklatma menüsünde ayrı ayrı ayarlanır: müzik ve radyo, efektler, ortam ve pişirme sesleri, anons sesi. **Anons İçeriği** satırı anonsları kapatır, yalnızca olaylara indirir ya da sipariş içeriğini de okutur.
+
+### Altın Koltuk
+
+Sahnesi, ışıkları ve seyircisiyle bir televizyon yarışması. 301 soruluk bankası var, sorulan soru uzun süre tekrar gelmez.
+
+**Roller.** Oyun rol seçimiyle başlar, sağ ve solla rol değiştirilir:
+
+- **Sunucu:** soruyu yüksek sesle okur, şıkları tek tek açar, cevabı istediği anda açıklar. "Emin misin?" diye sıkıştırabilir, alkış ve davul çaldırabilir. Oyun soruları seslendirmez, okumak sunucunun işidir.
+- **Yarışmacı:** şıkkı seçer, "Son kararın mı?" sorusunu onaylar. İstediği an çekilip o anki parayı alabilir.
+- **Seyirci:** locada oturur, her soruda gizlice tahmin eder, alkışlar. Seyirci jokerinde oyu sayılır.
+
+Açılışta kısa bir karşılama duyulur. Sunucu erkekse erkek, kadınsa kadın sesiyle söylenir. **Anons Sesi** ve **Anons İçeriği** ayarları bunu da kısar ya da kapatır. Sunucu yoksa yarışmayı Penguen Bey yürütür, sorular yazıyla kendiliğinden açılır.
+
+**Para, Süre ve Jokerler.** Kısa 8, Normal 12, Uzun 15 soru sürer. İlk baraja kadar her soruya 20, ikinci baraja kadar 45 saniye verilir, ondan sonra süre sınırı kalkar. Barajı geçen yanlış yapsa da barajdaki parayı alır. Yarı Yarıya, Seyirci ve Telefon jokerleri baştan açıktır; ilk barajdan sonra Çift Cevap, ikinciden sonra Soru Değiştir gelir. Süre biterken bir şık işaretliyse o şık son karar sayılır.
+
+**Yarışma** satırı kimin oturacağını seçer: **Herkes Sırayla** (herkes koltuğa oturur, en çok parayı alan kazanır) ya da **Tek Yarışmacı** (bir kişi yarışır, diğerleri sunar ve izler).
+
+Telefonla oynayanlarda çubuk ve düğmelerin yerine role göre bir soru kartı açılır. Sunucu soruyu ve şıkları kendi telefonundan okur, son karardan sonra doğru cevabı yeşil çerçeveyle yalnızca o görür. Yarışmacı cevaba ve jokerlere telefonundan dokunur.
 
 ### Hazine Adası
 
@@ -258,8 +277,8 @@ Sağ ve sol tuşları döndürür, ileri ve geri yürütür. **B**'yi basılı t
 ## Geliştirici Notları
 
 - Saf HTML, CSS ve JavaScript. Derleme adımı ve bağımlılık yok.
-- `js/core`: giriş, ses, efekt, karakterler, çizimler, oyun yürütücü. `js/games`: her oyun ayrı dosya (Hazine Adası üç dosya: dünya, oyun, çizim). `js/games/quick`: Say, Gör, Bas oyunları; ortak tur, puan ve oyuncu bandı `q-base.js` içinde, yeni oyun `Q.Game` sınıfından türetilir. `js/ui`: menüler.
-- `dev/`: önbelleksiz yerel sunucu, test araçları ve çizim önizleme sayfaları. Oyun için gerekli değildir.
+- `js/core`: giriş, ses, efekt, karakterler, çizimler, oyun yürütücü. `js/games`: her oyun ayrı dosya (Hazine Adası üç dosya: dünya, oyun, çizim). `js/games/quick`: Say, Gör, Bas oyunları; ortak tur, puan ve oyuncu bandı `q-base.js` içinde, yeni oyun `Q.Game` sınıfından türetilir. `js/games/show`: Altın Koltuk; sorular `s-bank.js`, sesler `s-sound.js`, sahne `s-stage.js` içinde. `js/ui`: menüler.
+- `dev/`: önbelleksiz yerel sunucu, test araçları, anons üretici (`dev/voice`) ve çizim önizleme sayfaları. Oyun için gerekli değildir.
 - Yapboz tabloları (`js/games/puzzle-art.js`) koddan çizilir. Oyun açılırken "Nasıl oynanır" ekranında kare başına birkaç milisaniye ayrılarak üretilir, oyun sırasında takılma olmaz.
 - `index.html?dev=1` açılışı atlar. `index.html?game=island&p=4&mode=couples` bir oyunu sanal oyuncularla doğrudan açar.
 - Dosya değiştirince `index.html` içindeki `?v=` sayısını artır, tarayıcı eski dosyayı göstermesin.

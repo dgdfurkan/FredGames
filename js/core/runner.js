@@ -205,7 +205,8 @@
     g.lineWidth = 10;
     g.strokeStyle = FX.INK;
     g.stroke();
-    FX.text(g, 'Süre Doldu', 0, 6, 110, FX.INK, { shadow: false });
+    const word = (R.game && R.game.endText) || 'Süre Doldu';
+    FX.text(g, word, 0, 6, Math.min(110, (110 * 580) / FX.textWidth(g, word, 110)), FX.INK, { shadow: false });
     g.restore();
   };
 

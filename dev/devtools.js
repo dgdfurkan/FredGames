@@ -53,7 +53,7 @@
 
   // Kare süresi ölçümü ile oyun çalıştırma (zaman uyumlu)
   // mutfakta oyun rol seçimiyle başlar: testlerde herkes varsayılan rolüyle hazır sayılır
-  const skipRoles = () => { const q = FG.Runner.game; if (q && q.phase === 'roles' && q.confirmRoles) q.confirmRoles(); };
+  const skipRoles = () => { const q = FG.Runner.game; if (q && (q.phase === 'roles' || q.phase === 'wait') && q.confirmRoles) q.confirmRoles(); };
   D.skipRoles = skipRoles;
   D.runGame = function (id, n, mode, secs, len) {
     setupPlayers(n, mode);

@@ -13,7 +13,7 @@
   <link rel="icon" href="assets/icon.svg">
   <link rel="apple-touch-icon" href="assets/pad-icon.png">
   <link rel="manifest" href="pad.webmanifest">
-  <link rel="stylesheet" href="css/pad.css?v=19">
+  <link rel="stylesheet" href="css/pad.css?v=20">
 </head>
 <body>
   <main id="join" class="screen">
@@ -77,6 +77,14 @@
       <div class="fb b" data-b="1"><i class="rip"></i><span>B</span></div>
       <div class="fb a" data-b="0"><i class="rip"></i><span>A</span></div>
     </section>
+    <!-- Bilgi yarışmasında çubuk ve düğmelerin yerine role göre soru kartı gelir -->
+    <section class="qp hidden" id="qp" aria-label="Soru kartı">
+      <div class="qh"><b id="qhead"></b><span class="qt" id="qtime"></span></div>
+      <p class="qq" id="qtext"></p>
+      <div class="qo" id="qopts"></div>
+      <p class="qn" id="qnote"></p>
+      <div class="qa" id="qacts"></div>
+    </section>
     <div class="hitfx" id="hitfx" aria-hidden="true"><b></b></div>
     <div class="vibs hidden" id="vibs" role="dialog" aria-label="Titreşim">
       <div class="vbox">
@@ -94,8 +102,8 @@
     <div class="lost hidden" id="lost"><i class="spin"></i><span>Bağlantı koptu, yeniden bağlanıyor</span></div>
   </main>
 
-  <script src="js/core/net.js?v=19"></script>
-  <script src="js/qrscan.js?v=19"></script>
-  <script src="js/pad.js?v=19"></script>
+  <script src="js/core/net.js?v=20"></script>
+  <script src="js/qrscan.js?v=20"></script>
+  <script src="js/pad.js?v=20"></script>
 </body>
 </html>

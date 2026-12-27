@@ -236,6 +236,58 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   padding: 14px 20px; border-radius: 16px; background: rgba(20, 24, 39, 0.94); border: 2px solid rgba(255, 91, 74, 0.5);
   font-family: var(--display); font-weight: 700; font-size: 18px; white-space: nowrap; z-index: 5;
 }
+/* ---------- Soru kartı (bilgi yarışması) ---------- */
+#pad.paneled .sz, #pad.paneled .bz { visibility: hidden; }
+#pad.paneled { background: radial-gradient(90% 90% at 50% 0%, rgba(138, 36, 70, 0.45), transparent 70%), linear-gradient(180deg, #2a1838, #150c20); }
+.qp {
+  position: absolute; inset: 0; grid-area: 2 / 1 / 3 / 3; z-index: 3; display: flex; flex-direction: column; gap: 8px; min-height: 0;
+  padding: 10px calc(16px + var(--safe-r)) calc(12px + var(--safe-b)) calc(16px + var(--safe-l));
+}
+.qh { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; min-height: 28px; }
+.qh b { font-family: var(--display); font-weight: 700; font-size: 20px; color: var(--sun); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qt { font-family: var(--display); font-weight: 700; font-size: 26px; line-height: 1; color: var(--cream); font-variant-numeric: tabular-nums; }
+.qt.hot { color: #ff7a68; }
+.qq { flex: none; font-weight: 700; font-size: 19px; line-height: 1.25; color: var(--ink); background: var(--cream); border-radius: 14px; padding: 10px 14px; }
+.qp[data-r="host"] .qq { font-size: 22px; }
+.qq:empty, .qn:empty, .qo:empty, .qa:empty { display: none; }
+.qo { flex: 1 1 auto; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(40px, 74px); gap: 8px; min-height: 0; align-content: center; }
+.qb {
+  display: flex; align-items: center; gap: 10px; min-width: 0; padding: 4px 12px 4px 6px; border-radius: 13px; text-align: left;
+  background: #432a5a; border: 2px solid rgba(255, 200, 61, 0.35); font-family: var(--display); font-weight: 700; font-size: 19px; line-height: 1.1; color: var(--cream);
+}
+.qb i { flex: none; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--sun); color: var(--ink); font-style: normal; font-size: 21px; }
+.qb span { min-width: 0; overflow-wrap: anywhere; }
+.qb.soon { opacity: 0.62; border-style: dashed; }
+.qb.hide, .qb.off { opacity: 0.3; }
+.qb.mark { background: var(--sun); color: var(--ink); border-color: #fff; }
+.qb.mark i { background: var(--ink); color: var(--sun); }
+.qb.mine { border-color: var(--pc); }
+.qb.ok { background: #1f9a58; border-color: #b8f5d2; color: #fff; }
+.qb.no { background: #c73a28; border-color: #ffc4b8; color: #fff; }
+.qb.ok i, .qb.no i { background: #fff; }
+.qb.key { border: 3px solid #4fe08f; }
+.qb.live.on, .qk.on { transform: translateY(2px); filter: brightness(1.18); }
+.qn { flex: none; font-size: 15px; line-height: 1.35; color: rgba(244, 236, 220, 0.82); text-align: center; }
+.qa { flex: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.qk {
+  flex: 1 1 auto; min-height: 46px; padding: 6px 14px; border-radius: 13px; font-family: var(--display); font-weight: 700; font-size: 17px; line-height: 1.1;
+  color: var(--cream); background: rgba(244, 236, 220, 0.12); border: 2px solid rgba(244, 236, 220, 0.2);
+}
+.qk.main { flex: 2 1 40%; font-size: 21px; background: var(--sun); color: var(--ink); border-color: var(--ink); }
+#pad.vert .qp { padding-top: 14px; gap: 12px; }
+#pad.vert .qo { grid-template-columns: 1fr; grid-auto-rows: minmax(48px, 78px); }
+#pad.vert .qq { font-size: 21px; padding: 14px 16px; }
+#pad.vert .qp[data-r="host"] .qq { font-size: 25px; }
+#pad.vert .qk { min-height: 54px; }
+#pad.vert .qk.main { flex-basis: 100%; min-height: 66px; }
+#pad.short .qp { gap: 5px; padding-top: 6px; }
+#pad.short .qh { min-height: 22px; }
+#pad.short .qq, #pad.short .qp[data-r="host"] .qq { font-size: 17px; padding: 6px 12px; }
+#pad.short .qo { grid-auto-rows: minmax(34px, 52px); gap: 6px; }
+#pad.short .qb { font-size: 16px; } #pad.short .qb i { width: 26px; height: 26px; font-size: 17px; }
+#pad.short .qk { min-height: 36px; font-size: 15px; } #pad.short .qk.main { font-size: 18px; }
+#pad.short .qn { font-size: 13px; }
+
 /* kaybetme ve kazanma: ekran parlar, düğmeler sarsılır */
 .hitfx { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; display: flex; align-items: center; justify-content: center; }
 .hitfx b { font-family: var(--display); font-weight: 700; font-size: clamp(34px, 9vmin, 64px); color: #fff; padding: 0.1em 0.5em 0.16em; border-radius: 0.3em; background: var(--ink); }

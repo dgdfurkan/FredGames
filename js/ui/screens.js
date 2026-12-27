@@ -324,7 +324,7 @@
     const box = h('div', 'ocard wide pause');
     const R = FG.Runner;
     const def = R.def;
-    box.innerHTML = '<div class="pz-l"><div class="kicker">Duraklatıldı</div><h2>' + esc(def.name) + '</h2><div class="os">' + esc(S.modeLabel()) + (def.lengths ? ' · ' + esc(lenName(def, S.lenOf(def))) + ' (' + esc(def.lengths[S.lenOf(def)]) + ')' : '') + (def.option && R.ctx.opt && R.ctx.players.length >= (def.option.minPlayers || 1) ? ' · ' + esc(def.option.names[R.ctx.opt]) + ' Ekran' : '') + ' · ' + U.fmtTime(R.t) + ' oynandı</div><div class="pz-btns"></div></div>' +
+    box.innerHTML = '<div class="pz-l"><div class="kicker">Duraklatıldı</div><h2>' + esc(def.name) + '</h2><div class="os">' + esc(S.modeLabel()) + (def.lengths ? ' · ' + esc(lenName(def, S.lenOf(def))) + ' (' + esc(def.lengths[S.lenOf(def)]) + ')' : '') + (def.option && R.ctx.opt && R.ctx.players.length >= (def.option.minPlayers || 1) ? ' · ' + esc(def.option.names[R.ctx.opt]) + (def.option.label === 'Yarışma' ? '' : ' Ekran') : '') + ' · ' + U.fmtTime(R.t) + ' oynandı</div><div class="pz-btns"></div></div>' +
       '<div class="pz-r"><div class="pz-cols"></div></div>';
     const bb = box.querySelector('.pz-btns');
     bb.appendChild(UI.btn('Devam Et', acts.resume, { cls: 'btn primary', icon: 'play' }));

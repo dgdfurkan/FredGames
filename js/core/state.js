@@ -255,7 +255,14 @@
       out.rows.push({ p, place, score: scores[p.slot] || 0, text: (res.display && res.display[p.slot]) || '', pts: 0 });
     });
     const teams = S.teams();
-    if (teams && S.mode !== 'ffa') {
+    if (res.coop) {
+      // birlikte oynanan yarışma: kaybeden yok, puanları oyun kendisi verir
+      out.draw = true;
+      out.headline = res.coop.headline;
+      out.winnerColor = res.coop.color || out.winnerColor;
+      out.winners = res.coop.winners || [];
+      out.rows.forEach((r) => (r.pts = (res.coop.pts && res.coop.pts[r.p.slot]) || 0));
+    } else if (teams && S.mode !== 'ffa') {
       const ts = {};
       teams.forEach((t) => {
         ts[t.id] = res.teamScores && res.teamScores[t.id] != null
@@ -284,7 +291,8 @@
       out.winners = top.map((r) => r.p.slot);
       if (n === 1) out.headline = 'Skorun: ' + (out.rows[0].text || out.rows[0].score);
       else if (top.length > 1) {
-        out.headline = top.map((r) => r.p.name).join(' ve ') + ' Berabere';
+        const nm = top.map((r) => r.p.name);
+        out.headline = nm.slice(0, -1).join(', ') + ' ve ' + nm[nm.length - 1] + ' Berabere';
         out.draw = true;
       } else {
         out.headline = top[0].p.name + ' Kazandı';
