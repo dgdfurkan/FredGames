@@ -666,29 +666,79 @@
     return c.type === 'kb' ? 'keyboard' : c.phone ? 'phone' : c.type === 'pad' ? 'pad' : 'user';
   };
 
-  I.rumble = (id, strong, ms) => {
-    if (!FG.State || !FG.State.settings.rumble) return;
-    const c = I.devs.get(id);
-    if (!c || c.type !== 'pad' || !c.connected) return;
-    if (c.phone) {
-      const now = performance.now();
-      if (c.send && now - (c.buzzAt || 0) > 70) {
-        c.buzzAt = now;
-        c.send({ t: 'buzz', ms: Math.round(U.clamp(ms || 120, 20, 600)), s: U.clamp(strong == null ? 0.5 : strong, 0, 1) });
-      }
-      return;
-    }
+  // ---------- Titreşim ----------
+  // Her cihazın bir önceliği vardır: güçlü bir desen çalarken zayıf sarsıntı onu kesemez.
+  // Desen: [titre, bekle, titre, ...] ms
+  const FEEL = {
+    lose: { s: 1, w: 1, lv: 4, pat: [240, 70, 240, 70, 460] },   // turu kaybetti
+    oops: { s: 0.9, w: 1, lv: 3, pat: [180, 60, 180] },          // yanlış ya da erken bastı
+    win: { s: 0.35, w: 0.7, lv: 2, pat: [60, 70, 110] },         // turu aldı
+    beat: { s: 0.55, w: 0.2, lv: 1, pat: [60, 90, 80] },         // kalp atışı: gerilim
+  };
+  const canFeel = (c) => !!c && c.type === 'pad' && c.connected && FG.State && FG.State.settings.rumble;
+  // Yeni titreşim çalan titreşimi ezebilir mi? Ezebiliyorsa süresini kaydeder
+  function claim(c, lv, ms) {
+    const now = performance.now();
+    if (now < (c.feelUntil || 0) && lv < (c.feelLv || 0)) return false;
+    c.feelLv = lv;
+    c.feelUntil = now + ms;
+    c.feelId = (c.feelId || 0) + 1;
+    return true;
+  }
+  function padPulse(c, strong, weak, ms) {
     try {
       const gp = navigator.getGamepads()[c.index];
-      const va = gp && gp.vibrationActuator;
+      if (!gp) return;
+      const va = gp.vibrationActuator;
       if (va && va.playEffect) {
-        va.playEffect('dual-rumble', {
-          startDelay: 0, duration: ms || 120,
-          strongMagnitude: U.clamp(strong == null ? 0.5 : strong, 0, 1),
-          weakMagnitude: U.clamp((strong == null ? 0.5 : strong) * 0.8, 0, 1),
-        }).catch(() => {});
+        const r = va.playEffect('dual-rumble', { startDelay: 0, duration: ms, strongMagnitude: U.clamp(strong, 0, 1), weakMagnitude: U.clamp(weak, 0, 1) });
+        if (r && r.catch) r.catch(() => {});
+      } else if (gp.hapticActuators && gp.hapticActuators[0] && gp.hapticActuators[0].pulse) {
+        gp.hapticActuators[0].pulse(U.clamp(strong, 0, 1), ms);
       }
     } catch (e) { /* titreşim desteklenmiyor */ }
+  }
+  I.rumble = (id, strong, ms) => {
+    const c = I.devs.get(id);
+    if (!canFeel(c)) return;
+    const s = U.clamp(strong == null ? 0.5 : strong, 0, 1);
+    const d = Math.round(U.clamp(ms || 120, 20, 600));
+    const now = performance.now();
+    // telefona art arda gelen küçük sarsıntılar seyreltilir; daha güçlüsü her zaman geçer
+    if (c.phone && now - (c.buzzAt || 0) < 70 && s <= (c.buzzS || 0) + 0.1) return;
+    if (!claim(c, s >= 0.7 ? 2 : 1, d)) return;
+    if (c.phone) {
+      if (!c.send) return;
+      c.buzzAt = now;
+      c.buzzS = s;
+      c.send({ t: 'buzz', ms: d, s });
+    } else padPulse(c, s, s * 0.8, d);
+  };
+  // Hazır desen: 'lose' | 'oops' | 'win' | 'beat'. msg telefonda büyük yazıyla görünür ("Geç Kaldın" gibi)
+  I.feel = (id, kind, msg) => {
+    const c = I.devs.get(id), f = FEEL[kind];
+    if (!f || !c || !c.connected) return false;
+    // yazı ve ekran parlaması titreşim ayarı kapalıyken de telefona gider
+    if (c.phone && FG.State && !FG.State.settings.rumble) {
+      if (msg && c.send) c.send({ t: 'feel', k: kind, m: String(msg).slice(0, 24), q: 1 });
+      return false;
+    }
+    if (!canFeel(c)) return false;
+    if (!claim(c, f.lv, f.pat.reduce((a, b) => a + b, 0))) return false;
+    if (c.phone) {
+      if (c.send) c.send({ t: 'feel', k: kind, m: msg ? String(msg).slice(0, 24) : '' });
+      return true;
+    }
+    const my = c.feelId;
+    let at = 0;
+    f.pat.forEach((d, i) => {
+      if (i % 2 === 0) {
+        if (!at) padPulse(c, f.s, f.w, d);
+        else setTimeout(() => { if (c.feelId === my) padPulse(c, f.s, f.w, d); }, at);
+      }
+      at += d;
+    });
+    return true;
   };
 
   // Test ve geliştirme için sanal kol

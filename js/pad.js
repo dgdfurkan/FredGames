@@ -226,11 +226,18 @@
       document.documentElement.style.setProperty('--pc', you.color || '#ffc83d');
       if (had !== you.slot && you.slot >= 0) vibe([22, 50, 34]);
       header();
+      askVibe();
     } else if (m.t === 'ctx') {
+      const was = ctx.s;
       ctx = { s: String(m.s || ''), g: String(m.g || '').slice(0, 40) };
       header();
+      // oyun başladıysa titreşim penceresi kolun üstünü kapatmasın
+      if (vibMode && ctx.s !== was && ctx.s !== 'lobby') { vibMode = ''; vibView(); }
+      askVibe();
     } else if (m.t === 'buzz') {
       rumble(clamp(+m.ms || 80, 10, 600), clamp(m.s == null ? 0.5 : +m.s || 0, 0, 1));
+    } else if (m.t === 'feel') {
+      feel(String(m.k || ''), String(m.m || '').slice(0, 24), !!m.q);
     }
   }
   // oyuncu seçilmemişken avatar yerine logo
@@ -255,15 +262,7 @@
     else if (ctx.s === 'game') hint = ctx.g || 'Oyunda';
     else if (ctx.s === 'pause') hint = 'Oyun duraklatıldı';
     else hint = 'Oyuncu ' + (you.slot + 1);
-    if (now() < noteUntil) return;
     $('phint').textContent = hint;
-  }
-  // üst çubukta kısa bir not: birkaç saniye sonra olağan yazıya döner
-  let noteUntil = 0;
-  function toast(msg) {
-    noteUntil = now() + 4500;
-    $('phint').textContent = msg;
-    setTimeout(() => { noteUntil = 0; header(); }, 4600);
   }
 
   // =========================================================
@@ -434,6 +433,7 @@
 
   function onDown(e) {
     if (!pointers.size) wake();
+    unlockAudio();
     const ui = e.target.closest && e.target.closest('[data-ui]');
     if (ui) {
       pointers.set(e.pointerId, { kind: 'ui', el: ui });
@@ -442,6 +442,8 @@
       e.preventDefault();
       return;
     }
+    // titreşim penceresi açıkken kolun geri kalanı basılmaz
+    if (vibMode) { e.preventDefault(); return; }
     const sys = e.target.closest && e.target.closest('[data-sys]');
     const [lx, ly] = toLocal(e);
     let p;
@@ -614,32 +616,115 @@
   // Telefon motorları 20 ms'den kısa titreşimde dönmeye fırsat bulmaz, hiç hissedilmez.
   // Bu yüzden her titreşim en az VMIN sürer; desende titreşen adımlar da öyle.
   const VMIN = 22;
-  let vibeWarned = false;
-  function vibe(pattern) {
+  // Chrome'un eski sürümleri Android 13 ve sonrasında 1 saniyeden kısa web titreşimini
+  // "dokunma titreşimi" sayar ve telefonda o ayar kapalıysa hiç çalıştırmaz. Bu yüzden
+  // titreşim bilerek uzun başlatılır, süresi dolunca kesilir: iki durumda da hissedilir.
+  const VLONG = 1200;
+  let vibId = 0, vibUntil = 0, vibLv = 0;
+  const activated = () => !navigator.userActivation || navigator.userActivation.hasBeenActive;
+  function playVibe(pat, lv) {
+    const t = now();
+    // güçlü desen çalarken zayıf titreşim (düğme tıkı gibi) onu kesmez
+    if (t < vibUntil && lv < vibLv) return;
+    const id = ++vibId;
+    vibLv = lv;
+    vibUntil = t + pat.reduce((x, y) => x + y, 0);
+    const step = (i) => {
+      if (id !== vibId || i >= pat.length) return;
+      const on = pat[i];
+      try { navigator.vibrate(on + VLONG); } catch (e) { return; }
+      setTimeout(() => {
+        if (id !== vibId) return;
+        try { navigator.vibrate(0); } catch (e) { /* durdu */ }
+        if (i + 2 < pat.length) setTimeout(() => step(i + 2), pat[i + 1]);
+      }, on);
+    };
+    step(0);
+  }
+  function vibe(pattern, lv) {
     if (!hapticsOn) return;
     if (canVibe) {
       // tarayıcı, ilk dokunuştan önceki titreşimi engeller ve uyarı basar
-      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
-      const pat = Array.isArray(pattern) ? pattern.map((v, i) => (i % 2 ? Math.max(0, v | 0) : Math.max(VMIN, v | 0))) : Math.max(VMIN, pattern | 0);
-      let ok = true;
-      try { ok = navigator.vibrate(pat); } catch (e) { ok = false; }
-      // tarayıcı izin vermediyse bir kez söyle: çoğunlukla telefonun dokunma titreşimi kapalıdır
-      if (ok === false && !vibeWarned && navigator.userActivation && navigator.userActivation.hasBeenActive) {
-        vibeWarned = true;
-        toast('Titreşim çalışmadı: telefonun ayarlarında dokunma titreşimini aç');
-      }
+      if (!activated()) return;
+      const pat = (Array.isArray(pattern) ? pattern : [pattern]).map((v, i) => (i % 2 ? Math.max(0, v | 0) : Math.max(VMIN, v | 0)));
+      playVibe(pat, lv || 0);
     } else if (iosTap && pointers.size) iosTick();
   }
   // oyundan gelen sarsıntı: telefon motorunun gücü ayarlanamaz, güç süreyle verilir
-  let rumbleUntil = 0;
   function rumble(ms, s) {
     if (!canVibe || !hapticsOn) return;
-    const t = now();
-    if (t < rumbleUntil - 40 && s < 0.7) return; // güçlü sarsıntı zayıfı ezer, tersi değil
-    const d = s >= 0.7 ? Math.max(45, ms) : Math.max(28, Math.round(ms * (0.35 + s * 0.5)));
-    rumbleUntil = t + d;
+    const d = s >= 0.7 ? Math.max(70, ms) : Math.max(30, Math.round(ms * (0.4 + s * 0.6)));
     // güçlü sarsıntı iki vuruşla daha belirgin hissedilir
-    vibe(s >= 0.85 && d > 160 ? [Math.round(d * 0.55), 40, Math.round(d * 0.4)] : d);
+    vibe(s >= 0.85 && d > 160 ? [Math.round(d * 0.55), 40, Math.round(d * 0.4)] : d, s >= 0.7 ? 2 : 1);
+  }
+  // ---------- Kaybetme ve kazanma ----------
+  // Titreşim + ekran parlaması + kısa yazı. Titreşimi olmayan telefonda (iPhone) motor
+  // yerine hoparlörden kalın bir vızıltı çıkar.
+  const FEEL = {
+    lose: { lv: 4, pat: [240, 70, 240, 70, 460], cls: 'lose' },
+    oops: { lv: 3, pat: [180, 60, 180], cls: 'lose' },
+    win: { lv: 2, pat: [60, 70, 110], cls: 'win' },
+    beat: { lv: 1, pat: [45, 90, 60], cls: '' },
+  };
+  let ac = null;
+  function unlockAudio() {
+    if (canVibe || ac) return;
+    const K = window.AudioContext || window.webkitAudioContext;
+    if (!K) return;
+    try {
+      // iPhone sessizdeyken de duyulsun
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+      ac = new K();
+      if (ac.state === 'suspended') ac.resume().catch(() => {});
+    } catch (e) { ac = null; }
+  }
+  function buzzSound(pat, vol) {
+    if (!ac || !hapticsOn) return;
+    if (ac.state !== 'running') { ac.resume().catch(() => {}); if (ac.state !== 'running') return; }
+    let t = ac.currentTime + 0.01;
+    pat.forEach((d, i) => {
+      if (i % 2 === 0) {
+        const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain();
+        o.type = 'sawtooth';
+        o.frequency.value = 155;
+        o2.type = 'square';
+        o2.frequency.value = 233;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.012);
+        g.gain.setValueAtTime(vol, t + d / 1000 - 0.02);
+        g.gain.linearRampToValueAtTime(0.0001, t + d / 1000);
+        o.connect(g);
+        o2.connect(g);
+        g.connect(ac.destination);
+        o.start(t);
+        o2.start(t);
+        o.stop(t + d / 1000 + 0.02);
+        o2.stop(t + d / 1000 + 0.02);
+      }
+      t += d / 1000;
+    });
+  }
+  let hitT = 0;
+  function feel(kind, msg, quiet) {
+    const f = Object.prototype.hasOwnProperty.call(FEEL, kind) ? FEEL[kind] : null;
+    if (!f) return;
+    if (!quiet) {
+      vibe(f.pat, f.lv);
+      if (!canVibe) {
+        if (kind === 'lose' || kind === 'oops') buzzSound(f.pat, 0.5);
+        else if (kind === 'beat') buzzSound([50], 0.16);
+      }
+    }
+    if (!f.cls) return;
+    const h = $('hitfx');
+    clearTimeout(hitT);
+    h.className = 'hitfx';
+    padEl.classList.remove('quake');
+    void h.offsetWidth;
+    h.querySelector('b').textContent = msg || '';
+    h.className = 'hitfx on ' + f.cls;
+    if (f.cls === 'lose') padEl.classList.add('quake');
+    hitT = setTimeout(() => { h.className = 'hitfx'; padEl.classList.remove('quake'); }, f.cls === 'lose' ? 1150 : 900);
   }
   const FB_VIBE = [34, 28, 26, 26];
   function pressFx(added) {
@@ -660,7 +745,56 @@
     hapticsOn = on;
     store.set('fgpad.vib', on ? '1' : '0');
     $('vibb').classList.toggle('off', !on);
-    if (on) vibe([40, 60, 40]);
+    if (!on && canVibe) {
+      vibId++;
+      vibUntil = 0;
+      try { navigator.vibrate(0); } catch (e) { /* durdu */ }
+    }
+    vibView();
+  }
+  // Titreşim penceresi: ilk katılışta bir kez "hissettin mi" diye sorar, sonra düğmeden açılır
+  let vibMode = '';
+  function vibView() {
+    const box = $('vibs');
+    box.classList.toggle('hidden', !vibMode);
+    if (!vibMode) return;
+    const ask = vibMode === 'ask';
+    $('vibt').textContent = ask ? 'Titreşimi Hissettin mi?' : 'Titreşim';
+    $('vibyes').classList.toggle('hidden', !ask);
+    $('vibno').classList.toggle('hidden', !ask);
+    $('vibtog').classList.toggle('hidden', ask);
+    $('vibtest').classList.toggle('hidden', false);
+    $('vibok').classList.toggle('hidden', ask);
+    $('vibtog').textContent = hapticsOn ? 'Açık' : 'Kapalı';
+    $('vibtog').classList.toggle('act', hapticsOn);
+    const tips = canVibe
+      ? ['Telefonu <b>sessizden çıkar</b>. Sessizdeyken Chrome titreşimi çalıştırmaz. Sesli ya da Titreşim modu olur.', 'Telefonun ayarlarında <b>titreşim gücünü</b> kontrol et, pil tasarrufu açıksa kapat.', 'Chrome\'u güncelle, sayfayı yenile.']
+      : PLATFORM === 'ios'
+        ? ['iPhone\'un tarayıcısı oyunlara titreşim izni vermiyor.', 'Onun yerine kaybettiğinde <b>ekran kırmızı yanar</b> ve telefon <b>vızıldar</b>. Telefonun sesini aç.']
+        : ['Bu tarayıcı titreşim vermiyor. Sayfayı <b>Chrome</b> ile aç.', 'O zamana kadar kaybettiğinde ekran kırmızı yanar ve telefon vızıldar.'];
+    $('viblist').innerHTML = ask ? '<li>Kaybedince telefonun böyle titreyecek.</li>' : tips.map((x) => '<li>' + x + '</li>').join('');
+  }
+  function openVib(mode) {
+    release(true);
+    vibMode = mode;
+    vibView();
+  }
+  function closeVib() {
+    vibMode = '';
+    store.set('fgpad.vibok', '1');
+    vibView();
+  }
+  function testVib() {
+    if (!hapticsOn) setHaptics(true);
+    unlockAudio();
+    vibUntil = 0;
+    feel('lose', '');
+  }
+  function askVibe() {
+    if (vibMode || store.get('fgpad.vibok') === '1' || PLATFORM === 'other') return;
+    if (you.slot < 0 || ctx.s !== 'lobby' || !hapticsOn || $('pad').classList.contains('hidden')) return;
+    openVib(canVibe ? 'ask' : 'help');
+    if (canVibe) testVib();
   }
 
   // ---------- Tam ekran ve yatay kilit ----------
@@ -704,14 +838,20 @@
     if (which === 'orient') {
       setOrient(orient === 'h' ? 'v' : 'h');
       vibe(26);
-    } else if (which === 'vib') setHaptics(!hapticsOn);
+    } else if (which === 'vib') openVib('help');
+    else if (which === 'vibtog') setHaptics(!hapticsOn);
+    else if (which === 'vibtest') testVib();
+    else if (which === 'vibyes' || which === 'vibok') closeVib();
+    else if (which === 'vibno') {
+      vibMode = 'help';
+      vibView();
+    }
     else if (which === 'fs') {
       if (isFull()) exitFull();
       else goFull();
     }
   }
   $('vibb').classList.toggle('off', !hapticsOn);
-  $('vibb').classList.toggle('hidden', !canVibe && !iosTap);
   if (PLATFORM === 'ios' && !standalone && !fsEnabled) $('iostip').classList.remove('hidden');
   fsUI();
   let lock = null;

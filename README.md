@@ -1,6 +1,6 @@
 # Fred Party
 
-Fred Games imzalı, aynı ekranda 1 ile 4 kişinin oynadığı 13 oyunluk bir parti koleksiyonu. Oyun kolu, klavye, telefon ya da hepsi karışık oynanır. Kurulum ve hesap gerekmez. İnternet yalnızca telefonu kol yapmak için gerekir. Bütün görseller ve sesler kodla üretilir, dışarıdan dosya yüklenmez.
+Fred Games imzalı, aynı ekranda 1 ile 4 kişinin oynadığı 25 oyunluk bir parti koleksiyonu. Oyun kolu, klavye, telefon ya da hepsi karışık oynanır. Kurulum ve hesap gerekmez. İnternet yalnızca telefonu kol yapmak için gerekir. Bütün görseller ve sesler kodla üretilir, dışarıdan dosya yüklenmez.
 
 ## Nasıl Açılır
 
@@ -56,6 +56,29 @@ Her oyundan önce o oyunun tanıtım ekranı çıkar. Her oyuncunun kendi sütun
 Her oyunun sonunda kürsü ve turnuva tablosu çıkar. Puanlar tarayıcıda saklanır, **Turnuva Tablosu** ekranındaki **Tabloyu Sıfırla** ile sıfırlanır.
 
 ## Oyunlar
+
+Oyun ekranında iki sekme var, **LB / RB** ile (klavyede L ve R tuşları) geçilir.
+
+### Say, Gör, Bas
+
+Kuralı on saniyede anlaşılan, iki kişinin karşılıklı oynaması için yapılmış 12 oyun. Hepsi 3 ve 4 kişiyle, çiftler ve gruplar halinde de oynanır. Tur tur ilerler, her tur biraz daha hızlı ve zordur, son turda puanlar iki katıdır. Turu kaybedenin kolu ya da telefonu titrer.
+
+| Oyun | Tür | Kişi | Kısaca |
+|---|---|---|---|
+| Çiftlik Sayımı | Sayma | 1-4 | Hayvanlar çitin üstünden atlayıp geçer. Hangisinin sorulacağı ileride en sona kalır: kaç koyun, kaç tavuk, kaç şapkalı? |
+| Göl Nöbeti | Say ve Bas | 1-4 | Ördekler çıkar, dalar. Gölde tam istenen sayı kadar ördek olduğu an ilk basan alır. Kurbağalar sayılmaz. |
+| Küp Kulesi | 3 Boyutlu | 1-4 | Dönen küp kulesinde kaç küp var? İleride yalnızca bir renk sorulur. |
+| Görünce Bas | Refleks | 1-4 | Kartlar hızla açılır, kural her tur değişir: tavuk görünce, zarlar yedi edince, ikisi aynıysa, yazı kendi rengindeyse bas. |
+| Farklı Olan Kim | Dikkat | 1-4 | Kalabalığın içinde biri farklı: şapkası, rengi, bakışı ya da yüzü. Üstüne ilk giden alır. |
+| Bardak Altı | Takip | 1-4 | Topun girdiği bardağı gözünle izle, karışma bitince göster. Bardak sayısı 3'ten 5'e çıkar. |
+| Kim Kayboldu | Hafıza | 1-4 | Sahneyi ezberle. Perde kapanıp açılınca biri eksik, kim olduğunu bul. |
+| Gölge Avı | Tahmin | 1-4 | Dönen, küçülen ya da bir an görünen gölge kime ait? |
+| Pasta Düellosu | Refleks | 2-4 | Guguklu saatten kuş çıkınca ilk basan pastayı rakibin yüzüne atar. Yemlere aldanıp erken basan kendi pastasını yer. |
+| Tüneldeki Tren | Tahmin | 1-4 | Tren tünelde görünmez. Burnu bayrağın altına geldi dediğin an bas, en yakın kazanır. |
+| Bomba Kimde | Gerilim | 2-4 | Bomba sendeyse okları sırayla basıp başkasına at. Kimdeyse onun kolu kalp gibi atar. |
+| Halat Çekme | Kapışma | 2-4 | İşaret yeşile girince asıl, rakibini çamura çek. Üç ve dört kişi tek başına da çeker. |
+
+### Büyük Oyunlar
 
 | Oyun | Tür | Kişi | Kısaca |
 |---|---|---|---|
@@ -201,7 +224,10 @@ Kol yetmiyorsa telefon da kol olur. Uygulama kurmak gerekmez, iPhone ve Android'
 3. Solda başparmağınla sürüklediğin bir çubuk, sağda A B X Y düğmeleri var. Oyuncular ekranında A'ya basınca oyuna katılırsın.
 
 - Telefon ekranında oyuncunun karakteri, adı ve o an ne yapması gerektiği yazar. Sağ üstte gecikme milisaniye olarak görünür.
-- Telefon gerçek kol gibi titrer: düğmeye basınca, çubuk kenara dayanınca ve oyunda bir şey çarpınca. Üstteki titreşim simgesi titreşimi açıp kapatır. iPhone'da yalnızca dokunuşlarda hafif bir tık hissedilir (iOS 18 ve sonrası).
+- Telefon gerçek kol gibi titrer: düğmeye basınca, çubuk kenara dayanınca ve oyunda bir şey çarpınca. Turu ya da oyunu kaybeden kişinin telefonu uzun ve güçlü titrer, ekranı kırmızı yanar.
+- Üstteki titreşim simgesi titreşimi açıp kapatır ve denetir. Telefon Oyuncular ekranında ilk kez bağlanınca bir kez deneme titreşimi yapıp hissedip hissetmediğini sorar.
+- **Android'de titreşim yoksa:** telefonu sessizden çıkar. Chrome, telefon sessizdeyken sayfaların titreşimini hiç çalıştırmaz; Titreşim modu ya da sesli mod olur. Titreşim gücü telefonun ayarlarında kapalı olmamalı.
+- **iPhone titremez:** Safari sayfalara titreşim izni vermiyor. Onun yerine kaybedince ekran kırmızı yanar, sallanır ve telefon hoparlörden vızıldar. Telefonun sesi açık olmalı.
 - Üstteki **Yatay / Dikey** düğmesi kolun düzenini seçer. Seçilen düzen oynarken telefon dönse de değişmez. Varsayılan yataydır.
 - Android'de kol ilk dokunuşta tam ekrana geçer ve seçilen düzende kilitlenir. Tam ekrandan çıkarsan üstteki simgeyle geri dönebilirsin.
 - iPhone'da Safari sayfaları tam ekran açamaz. Tam ekran için Safari'de **Paylaş › Ana Ekrana Ekle**'ye dokun ve kolu ana ekrandaki **Fred Kol** simgesinden aç. İlk açılışta kodu bir kez yazman gerekir.
@@ -232,7 +258,7 @@ Sağ ve sol tuşları döndürür, ileri ve geri yürütür. **B**'yi basılı t
 ## Geliştirici Notları
 
 - Saf HTML, CSS ve JavaScript. Derleme adımı ve bağımlılık yok.
-- `js/core`: giriş, ses, efekt, karakterler, çizimler, oyun yürütücü. `js/games`: her oyun ayrı dosya (Hazine Adası üç dosya: dünya, oyun, çizim). `js/ui`: menüler.
+- `js/core`: giriş, ses, efekt, karakterler, çizimler, oyun yürütücü. `js/games`: her oyun ayrı dosya (Hazine Adası üç dosya: dünya, oyun, çizim). `js/games/quick`: Say, Gör, Bas oyunları; ortak tur, puan ve oyuncu bandı `q-base.js` içinde, yeni oyun `Q.Game` sınıfından türetilir. `js/ui`: menüler.
 - `dev/`: önbelleksiz yerel sunucu, test araçları ve çizim önizleme sayfaları. Oyun için gerekli değildir.
 - Yapboz tabloları (`js/games/puzzle-art.js`) koddan çizilir. Oyun açılırken "Nasıl oynanır" ekranında kare başına birkaç milisaniye ayrılarak üretilir, oyun sırasında takılma olmaz.
 - `index.html?dev=1` açılışı atlar. `index.html?game=island&p=4&mode=couples` bir oyunu sanal oyuncularla doğrudan açar.

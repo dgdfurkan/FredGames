@@ -439,6 +439,9 @@
       if (winner != null) this.wins[winner]++;
       this.phase = 'inter';
       this.t = 2.8;
+      if (winner != null && this.keys.length > 1) {
+        for (const p of this.ctx.players) if (this.keyOf(p) !== winner) FG.Input.feel(p.device, 'lose', 'Turu Kaybettin');
+      }
       FG.Audio.play(winner != null ? 'ready' : 'fail');
       if ((winner != null && this.wins[winner] >= this.need) || (this.ctx.players.length === 1)) {
         this.over = true;

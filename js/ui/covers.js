@@ -471,6 +471,7 @@
   };
 
   const Covers = (FG.Covers = {});
+  Covers.add = (id, fn) => { D[id] = fn; };
   Covers.draw = function (g, def, w, h, t) {
     g.save();
     g.scale(w / 320, h / 180);

@@ -165,6 +165,7 @@
   // Genel ipucu çubuğu: kol düğmesi + klavye karşılığı
   const KB_EQ = { a: 'Enter', b: 'Esc', x: 'Q', y: 'R', start: 'Esc' };
   UI.hintsHTML = (items) => '<div class="hints">' + items.map(([b, t]) => {
+    if (b === 'lr') return '<span class="h"><span class="btnglyph st">LB</span><span class="btnglyph st">RB</span><b>' + t + '</b></span>';
     if (b === 'move') return '<span class="h"><span class="btnglyph st">◀ ▶</span><b>' + t + '</b></span>';
     const g = b === 'start' ? '<span class="btnglyph st">Menü</span>' : '<span class="btnglyph ' + b + '">' + b.toUpperCase() + '</span>';
     return '<span class="h">' + g + '<span class="or">/</span><span class="cap dark">' + (KB_EQ[b] || b) + '</span><b>' + t + '</b></span>';

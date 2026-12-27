@@ -18,11 +18,34 @@
   // =========================================================
   const games = UI.screen('games', 'games');
   games.el.innerHTML = UI.head('Adım 3', 'Oyunu Seç', null, 3) +
-    '<div class="games-grid"></div>' +
+    '<div class="gtabs"></div><div class="games-grid"></div>' +
     '<div class="ginfo"><canvas width="560" height="324"></canvas><div class="gtext"><div class="gin"></div><div class="gid"></div><div class="gmeta"></div></div></div>' +
     '<div class="side"><h3>' + ico('trophy') + 'Turnuva</h3><div class="mode-pill"></div><div class="side-st"></div><div class="tw"></div></div>' +
     '<div class="side-btns"></div>' +
-    UI.hintsHTML([['a', 'Oyna'], ['b', 'Geri'], ['y', 'Rastgele']]);
+    UI.hintsHTML([['a', 'Oyna'], ['b', 'Geri'], ['y', 'Rastgele'], ['lr', 'Sekme Değiştir']]);
+  // Oyunlar iki sekmede durur: hepsi kaydırmadan tek ekrana sığar
+  const TABS = [['quick', 'Say, Gör, Bas'], ['big', 'Büyük Oyunlar']];
+  const tabOf = (def) => (def.cat === 'quick' ? 'quick' : 'big');
+  games.tab = 'quick';
+  const tabs = games.el.querySelector('.gtabs');
+  tabs.innerHTML = '<span class="btnglyph st">LB</span>';
+  const tabEls = TABS.map(([id, name]) => {
+    const b = UI.btn('<b>' + name + '</b><i>' + FG.Games.list.filter((d) => tabOf(d) === id).length + '</i>', () => games.setTab(id), { cls: 'gtab' });
+    b._tab = id;
+    tabs.appendChild(b);
+    return b;
+  });
+  tabs.appendChild(h('span', 'btnglyph st', 'RB'));
+  games.setTab = (id, keep) => {
+    if (games.tab === id && !keep) return;
+    games.tab = id;
+    tabEls.forEach((b) => b.classList.toggle('on', b._tab === id));
+    if (keep) return;
+    A.play('page');
+    const onTab = UI.focus && UI.focus._tab;
+    games.build();
+    UI.setFocus(onTab ? tabEls.find((b) => b._tab === id) : games.defaultFocus(), true);
+  };
   const grid = games.el.querySelector('.games-grid');
   const infoCv = games.el.querySelector('.ginfo canvas');
   const infoG = infoCv.getContext('2d');
@@ -39,7 +62,7 @@
   }
   games.build = () => {
     grid.innerHTML = '';
-    FG.Games.list.forEach((def) => {
+    FG.Games.list.filter((d) => tabOf(d) === games.tab).forEach((def) => {
       const why = playable(def);
       const card = UI.btn('<canvas width="400" height="236"></canvas><span class="gtag">' + esc(def.tag) + '</span><span class="gn">' + esc(def.name) + '</span>' + (why ? '<span class="glock">' + ico('lock') + esc(why) + '</span>' : ''), () => {
         if (why) {
@@ -75,6 +98,7 @@
     const ok = FG.Games.list.filter((d) => !playable(d) && d.id !== S.lastGame);
     if (!ok.length) return;
     const def = U.pick(ok);
+    if (tabOf(def) !== games.tab) games.setTab(tabOf(def));
     const card = [...grid.children].find((c) => c._def === def);
     if (card) UI.setFocus(card);
     A.play('whoosh');
@@ -86,6 +110,8 @@
     }, 700);
   };
   games.enter = () => {
+    const last = S.lastGame && FG.Games.get(S.lastGame);
+    games.setTab(last ? tabOf(last) : games.tab, true);
     games.build();
     games.el.querySelector('.mode-pill').textContent = S.modeLabel();
     games.el.querySelector('.side-st').innerHTML = standingsHTML(4);
@@ -114,7 +140,10 @@
     }
   };
   games.update = () => {
-    for (const c of I.list()) if (c.pressed('y')) { games.random(); return true; }
+    for (const c of I.list()) {
+      if (c.pressed('y')) { games.random(); return true; }
+      if (c.pressed('l') || c.pressed('r')) { games.setTab(games.tab === 'quick' ? 'big' : 'quick'); return true; }
+    }
     return false;
   };
   games.back = () => UI.show('mode');
@@ -470,7 +499,7 @@
     setList.appendChild(row('vibrate', 'Kol Titreşimi', () => tog(S.settings.rumble), () => {
       S.settings.rumble = !S.settings.rumble;
       S.save();
-      I.pads().forEach((c) => I.rumble(c.id, 0.6, 200));
+      I.pads().forEach((c) => I.feel(c.id, 'lose', 'Titreşim Denemesi'));
     }));
     setList.appendChild(row('shake', 'Ekran Sarsıntısı', () => tog(S.settings.shake), () => {
       S.settings.shake = !S.settings.shake;
@@ -802,7 +831,7 @@
   // KOL TESTİ: tarayıcının gördüğü kolları ve tuşlarını canlı gösterir
   // =========================================================
   const pt = UI.screen('padtest', 'settings');
-  pt.el.innerHTML = UI.head('Kontroller', 'Kol Testi', 'Koldaki tuşlara bas: karşılığı ve alttaki numarası yanmalı.') +
+  pt.el.innerHTML = UI.head('Kontroller', 'Kol Testi', 'Tuşlara bas: karşılığı ve numarası yanmalı. A\'ya basınca kol titrer.') +
     '<div class="pt-grid"></div>' +
     '<div class="pt-side panel"><h4>Kol Görünmüyorsa</h4><ol class="ph-steps">' +
     '<li><b>1</b><span>Koldaki bir tuşa bas. Tarayıcı kolu ilk tuşla tanır.</span></li>' +
@@ -1021,6 +1050,10 @@
       let seen = ptSeen[i];
       if (!seen) seen = ptSeen[i] = { sig, at: now, any: false, txt: '' };
       else if (sig !== seen.sig) { seen.sig = sig; seen.at = now; seen.any = true; }
+      // A'ya her basışta kol titrer: titreşimin de çalıştığı buradan görülür
+      const aNow = on(0, 'a');
+      if (aNow && !seen.a) { const dv = I.get('gp' + gp.index); if (dv && dv.type === 'pad') { dv.feelUntil = 0; I.feel(dv.id, 'lose'); } }
+      seen.a = aNow;
       const age = (now - seen.at) / 1000;
       const flow = !seen.any ? '<span class="wait">Tuşa bas: veri bekleniyor</span>'
         : age < 1.5 ? '<span class="ok">Veri geliyor</span>'

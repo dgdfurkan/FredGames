@@ -13,7 +13,7 @@
   <link rel="icon" href="assets/icon.svg">
   <link rel="apple-touch-icon" href="assets/pad-icon.png">
   <link rel="manifest" href="pad.webmanifest">
-  <link rel="stylesheet" href="css/pad.css?v=18">
+  <link rel="stylesheet" href="css/pad.css?v=19">
 </head>
 <body>
   <main id="join" class="screen">
@@ -77,11 +77,25 @@
       <div class="fb b" data-b="1"><i class="rip"></i><span>B</span></div>
       <div class="fb a" data-b="0"><i class="rip"></i><span>A</span></div>
     </section>
+    <div class="hitfx" id="hitfx" aria-hidden="true"><b></b></div>
+    <div class="vibs hidden" id="vibs" role="dialog" aria-label="Titreşim">
+      <div class="vbox">
+        <h2 id="vibt">Titreşim</h2>
+        <ul id="viblist"></ul>
+        <div class="vrow">
+          <button class="vbtn main" data-ui="vibyes" id="vibyes" type="button">Evet</button>
+          <button class="vbtn" data-ui="vibno" id="vibno" type="button">Hayır</button>
+          <button class="vbtn tog" data-ui="vibtog" id="vibtog" type="button">Açık</button>
+          <button class="vbtn" data-ui="vibtest" id="vibtest" type="button">Dene</button>
+          <button class="vbtn main" data-ui="vibok" id="vibok" type="button">Tamam</button>
+        </div>
+      </div>
+    </div>
     <div class="lost hidden" id="lost"><i class="spin"></i><span>Bağlantı koptu, yeniden bağlanıyor</span></div>
   </main>
 
-  <script src="js/core/net.js?v=18"></script>
-  <script src="js/qrscan.js?v=18"></script>
-  <script src="js/pad.js?v=18"></script>
+  <script src="js/core/net.js?v=19"></script>
+  <script src="js/qrscan.js?v=19"></script>
+  <script src="js/pad.js?v=19"></script>
 </body>
 </html>

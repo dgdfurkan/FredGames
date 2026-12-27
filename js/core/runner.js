@@ -282,6 +282,13 @@
   R.showResults = function () {
     const def = R.def, players = R.ctx.players;
     const out = S.award(R.result, players, def);
+    // sonuç ele de gelsin: kaybedenlerin kolu ya da telefonu güçlü, kazananınki hafif titrer
+    if (players.length > 1 && !out.draw) {
+      for (const p of players) {
+        const won = out.winners.includes(p.slot);
+        I.feel(p.device, won ? 'win' : 'lose', won ? 'Kazandın' : 'Kaybettin');
+      }
+    }
     R.cleanup();
     R.active = false;
     R.state = 'none';

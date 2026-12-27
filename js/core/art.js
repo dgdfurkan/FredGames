@@ -131,7 +131,7 @@
     g.strokeStyle = INK;
     g.lineJoin = 'round';
     g.lineCap = 'round';
-    return Math.max(1, s * 0.065);
+    return o && o.thin ? Math.min(9, s * 0.065) : Math.max(1, s * 0.065);
   }
   function starPath(g, r, r2, n) {
     g.beginPath();
